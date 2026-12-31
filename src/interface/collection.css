@@ -6,56 +6,6 @@
 #stage #crate button:disabled,#stage footer button:disabled{opacity:.34;cursor:default}
 #removeRecord{position:fixed;z-index:40;background:color-mix(in srgb,#f1f0eb,#222 var(--night));color:color-mix(in srgb,#222,#fff var(--night));box-shadow:0 5px 26px #0003;outline:1px solid #8884;font-size:13px;height:36px;padding:0 14px;border-radius:6px}
 #removeRecord:hover{color:#ef5929}
-#stage aside{padding:12px 15px 15px;border-radius:11px;font:13px/1.35 Inter,'Segoe UI',sans-serif;overscroll-behavior:contain}
-#stage aside .row{border-bottom:1px solid var(--edge);padding-bottom:11px;margin-bottom:13px;gap:6px}
-#stage aside #close{height:30px;border-radius:5px}
-#stage aside #close{min-width:30px;padding:0}
-#stage aside #designs,#stage aside #moods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:100%;gap:var(--tile-gap);margin:8px 0 15px;background:var(--well);padding:4px;border-radius:8px;position:static;transform:none}
-#stage[data-mode=browse] aside #designs,#stage aside #moods{grid-template-columns:repeat(4,minmax(0,1fr))}
-#stage aside #designs button,#stage aside #moods button{font:500 12px Inter,'Segoe UI',sans-serif;min-width:0;width:100%;height:32px;padding:0;border-radius:5px;gap:4px}
-#stage aside #designs button{height:53px;display:flex;flex-direction:column}
-#stage aside #designs button svg{height:21px;width:32px;stroke:none;fill:currentColor}
-#stage aside :is(#designs,#moods) button.on{color:var(--bg);background:var(--fg);box-shadow:0 1px 2px #0001}
-#stage aside label,#stage aside strong,#stage aside small{font:inherit}
-#stage aside strong{font-weight:650}
-#stage aside label{min-height:33px;display:flex;justify-content:space-between;align-items:center}
-#stage aside input[type=checkbox]{appearance:none;border:0;width:31px;height:18px;background:color-mix(in srgb,var(--fg) 23%,transparent);padding:3px;border-radius:15px;cursor:pointer;margin:0}
-#stage aside input[type=checkbox]:checked{background:var(--key)}
-#stage aside input[type=checkbox]:before{content:'';display:block;width:12px;height:12px;border-radius:50%;background:white;box-shadow:0 1px 2px #0003;transition:transform .15s}
-#stage aside input[type=checkbox]:checked:before{transform:translateX(13px)}
-#stage aside input[type=range]{appearance:none;width:100%;margin:0 0 6px;height:24px;background:transparent;cursor:ew-resize;touch-action:none}
-#stage aside input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--edge);border-radius:2px}
-#stage aside input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;margin-top:-5px;border-radius:50%;background:var(--fg)}
-#stage aside output{font:12px monospace;color:var(--sub)}
-#stage aside #studies,#stage aside details{padding-top:7px;border-top:1px solid var(--edge);margin-top:8px}
-#stage aside summary{cursor:pointer;color:var(--sub);padding-block:6px}
-#stage aside small{color:var(--sub);font-size:12px}
-#stage aside #quality{font:inherit;color:var(--fg);background:var(--well);padding:0 9px;border-radius:5px;height:29px}
-
-@media(hover:hover){
- #stage aside :is(#designs,#moods) button:enabled:not(.on):hover{color:var(--fg);background:var(--hover)}
-}
-/* One Records panel shared by the collection and player. */
-#stage aside{width:min(370px,calc(100% - 16px));max-height:calc(100% - 76px);scrollbar-gutter:stable}
-#stage aside .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;padding-bottom:6px;font-size:15px}
-#stage aside :is(#designs,#swaps,#moods){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;background:var(--well);margin:5px 0 11px;border-radius:8px}
-#stage aside :is(#designs,#swaps) button{height:48px;min-width:0;width:100%;font:500 12px Inter,'Segoe UI',sans-serif;display:flex;flex-direction:column;gap:3px;padding:0;border-radius:5px}
-#stage aside #swaps button svg{width:32px;height:21px;fill:currentColor;stroke:none}
-#stage aside #swaps button.on{background:var(--fg);color:var(--bg)}
-#stage aside #swaps button:not(.on):hover{background:var(--hover)}
-#stage aside .labelHead{display:flex;gap:8px;align-items:center}
-#stage aside #labelTools{margin:0 0 0 auto;display:flex;gap:2px}
-#stage aside #labelTools button{font-size:12px;height:26px;padding-inline:6px}
-#stage aside #stockName{font:12px Inter,sans-serif;color:var(--sub);margin:0}
-#stage aside #proof{width:23px;height:23px;display:block;margin:0;box-shadow:none}
-@container(width<380px){#stage aside #stockName{display:none}}
-#stage aside #stockChoices{margin:4px 0 5px}
-#stage aside #stockChoices button{padding-block:5px}
-#stage aside #stockChoices canvas{width:min(80%,38px)}
-#stage aside #pressMessage:empty{display:none}
-#stage aside #studies{border-top:0;padding-top:0;margin-top:0}
-#stage aside [hidden]{display:none!important}
-@container(width<360px){#stage aside :is(#designs,#swaps,#moods) button{font-size:10px}}
 #stage[data-mode] #crate{top:var(--shelf-top,28px)!important;padding-bottom:60px}
 #stage #browseStrip{
  width:100%;height:32px;flex:none;justify-content:center;gap:6px;margin-top:clamp(14px,3cqh,42px);
@@ -112,12 +62,6 @@
  #stage #shelves.wall button[aria-pressed=true] canvas{filter:brightness(1.14)}}
 #stage #shelves.measuring button{transform:none!important}
 
-/* The anchor and shell stay put as label status or Advanced changes. */
-#stage aside{height:min(626px,calc(100% - 76px));overflow-anchor:none;overflow-y:auto}
-#stage aside #mockRow.off{opacity:.42}
-#stage aside #labelTools{flex:none}
-#stage aside #stockName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-
 /* Grid owns the artwork until the stack is formed. Keep the hidden table
    out of compositing, including during delayed startup and interrupted trips. */
 #stage[data-mode=browse]:not(.riding) #disc{visibility:hidden!important;transition:none}
@@ -126,33 +70,85 @@
 #stage.riding #jacket{z-index:2}
 #stage.riding #disc{z-index:1;pointer-events:none}
 #stage #shelves.arranging button{transition:none;isolation:isolate}
-#stage aside{width:min(412px,calc(100% - 2 * var(--pad)));padding:12px 16px 16px;scrollbar-width:thin;font:500 14px/1.3 Albert,Inter,sans-serif}
-#stage aside .row strong{font-size:18px}
-#stage aside strong{font-size:16px;letter-spacing:-.25px}
-#stage aside :is(#designs,#moods,#swaps){grid-template-columns:repeat(4,minmax(0,1fr));background:none;padding:0;margin:7px 0 11px;gap:3px}
-#stage aside :is(#designs,#moods,#swaps) button{display:flex;flex-direction:column;align-items:center;height:52px;font:500 12px Albert,Inter,sans-serif;gap:4px;transition:color .14s,background .14s}
+
+/* Records. All three preset banks share the same columns and tap targets. */
+#stage aside{
+ --tile:41px;--row:30px;--space:5px;--label:36px;--glyph-h:18px;--caption:12px;
+ width:min(386px,100% - 16px);padding:6px 14px 8px;transform-origin:0 0;
+ font:500 13px/1.25 Albert,Inter,sans-serif;letter-spacing:-.1px;
+ border-radius:11px;overscroll-behavior:contain
+}
+#stage aside [hidden],#stage aside :is(#stockName,#proof),#stage aside small:empty,
+#stage aside:not(:has(#debug:checked)) #sensor,#stage aside .row:has(#pressMessage:not(:empty)) #sensor{display:none}
+#stage aside .row{gap:8px;border-bottom:1px solid var(--edge);padding-bottom:4px;margin-bottom:var(--space)}
+#stage aside .row strong{font-size:16px}
+#stage aside strong{font:650 14px/1.25 Albert,Inter,sans-serif;letter-spacing:-.24px}
+#stage aside small{font:500 11px/1.25 Albert,Inter,sans-serif;color:var(--sub);text-align:right;margin-left:auto}
+#stage aside #close{flex:none;height:30px}
+#stage aside :is(.presetColumn,.optionColumn)>div+div,#stage aside .optionColumn{
+ border-top:1px solid var(--edge);margin-top:var(--space);padding-top:var(--space)
+}
+#stage aside :is(#designs,#moods,#swaps,#stockChoices){
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;
+ width:100%;margin:4px 0 0;padding:0;background:none;position:static;transform:none;height:auto
+}
+#stage aside :is(#designs,#moods,#swaps,#stockChoices) button{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
+ min-width:0;width:100%;height:var(--tile);padding:0;border-radius:5px;touch-action:manipulation;
+ font:520 var(--caption)/1.1 Albert,Inter,sans-serif;transition:background-color .14s,color .14s
+}
+#stage aside :is(#designs,#swaps) svg{height:var(--glyph-h);width:30px;fill:currentColor;stroke:none}
+#stage aside #moods svg{height:var(--glyph-h);width:48px}
+#stage aside button svg{pointer-events:none}
 #stage aside :is(#designs,#moods,#swaps) button.on{color:var(--bg);background:var(--fg)}
-#stage aside #moods svg{width:54px;height:23px}
-#stage aside #motion26,#stage aside #pressPanel,#stage aside .playOptions,#stage aside #studies{border-top:1px solid var(--edge);padding-top:10px;margin-top:9px}
-#stage aside #motion26{border-bottom:1px solid var(--edge);margin-bottom:10px}
-#stage aside #stockChoices canvas{width:min(86%,57px)}
-#stage aside #stockChoices button{font:500 12px Albert,Inter,sans-serif;gap:8px}
+#stage aside #stockChoices{grid-template-columns:repeat(5,minmax(0,1fr))}
+#stage aside #stockChoices button{height:auto;padding-block:4px;gap:6px}
+#stage aside #stockChoices canvas{width:min(80%,var(--label));height:auto}
 #stage aside #stockChoices [aria-pressed=true] canvas{outline-color:var(--fg)}
-#stage aside :is(#stockName,#proof){display:none}
-#stage aside .labelHead:has(#customStock[aria-pressed=true]) #proof{display:block}
-#stage aside #labelTools{padding:0;border:0}
-#stage aside #labelTools button{font:inherit}
-#stage aside label{min-height:39px;font-weight:580}
+#stage aside .labelHead,#stage aside #labelTools{display:flex;gap:4px;align-items:center}
+#stage aside #labelTools{margin:0 0 0 auto;border:none;padding:0}
+#stage aside #labelTools button{font:inherit;min-width:0;height:24px;padding-inline:5px}
+#stage aside .labelHead:has(#customStock[aria-pressed=true]) #proof{width:20px;height:20px;display:block;margin:0}
+#stage aside label{display:flex;align-items:center;justify-content:space-between;min-height:var(--row);font:560 1em/1.2 Albert,Inter,sans-serif;cursor:pointer}
+#stage aside #quality{font:inherit;min-width:0;height:var(--row);padding:0;gap:6px}
+#stage aside #quality:after{content:'⌄'}
+#stage aside #orientation:has(:disabled),#stage aside #mockRow.off{opacity:.6}
+#stage aside output{color:var(--sub)}
+#stage aside input[type=checkbox]{appearance:none;border:0;width:31px;height:18px;background:color-mix(in srgb,var(--fg) 23%,transparent);padding:3px;border-radius:15px;cursor:pointer;margin:0}
+#stage aside input[type=checkbox]:checked{background:var(--key)}
+#stage aside input[type=checkbox]:before{content:'';display:block;width:12px;height:12px;border-radius:50%;background:white;box-shadow:0 1px 2px #0003;transition:transform .15s}
+#stage aside input[type=checkbox]:checked:before{transform:translateX(13px)}
+#stage aside input[type=range]{appearance:none;width:100%;margin:0 0 6px;height:24px;background:transparent;cursor:ew-resize;touch-action:none}
 #stage aside label.measureRow{display:grid;grid-template-columns:7.6em minmax(0,1fr) 44px;gap:8px;align-items:center}
 #stage aside label.measureRow output{font:13px DM,monospace;text-align:right}
 #stage aside .measureRow input[type=range]{--handle:6px;margin:0;min-width:0;height:26px;background:repeating-linear-gradient(90deg,var(--sub) 0 1px,transparent 1px 7px) left 19px/100% 4px no-repeat}
 #stage aside .measureRow input::-webkit-slider-runnable-track{height:1px;background:var(--fg)}
-#stage aside .measureRow input::-webkit-slider-thumb{height:15px;width:6px;margin-top:-7px;box-shadow:0 0 0 1px var(--bg);border-radius:1px}
+#stage aside .measureRow input::-webkit-slider-thumb{appearance:none;background:var(--fg);border:0;height:15px;width:6px;margin-top:-7px;box-shadow:0 0 0 1px var(--bg);border-radius:1px}
 #stage aside .measureRow input::-moz-range-thumb{width:6px;height:15px;border-radius:1px;border:1px solid var(--bg);background:var(--fg)}
-#stage aside #orientation:has(:disabled),#stage aside #mockRow.off{opacity:.6}
-#stage aside #quality{background:none;padding:0}
-#stage aside #quality:after{content:'⌄';margin-left:7px}
-@container(width<430px){
- #stage aside{right:8px;width:calc(100% - 16px);padding-inline:10px;font-size:13px}
- #stage aside :is(#designs,#moods,#swaps,#stockChoices) button{font-size:11px}
+
+@media(hover:hover){
+ #stage aside :is(#designs,#moods,#swaps,#stockChoices) button:not(.on):hover{background:var(--hover)}
+}
+@media(pointer:coarse){#stage aside button::after{display:none}}
+@media(prefers-reduced-motion:reduce){#stage aside *{transition:none}}
+@container (width < 365px) or (height < 720px){
+ #stage aside{--caption:11px;--tile:40px;--row:30px;--space:5px;--label:35px;--glyph-h:17px;padding:6px 10px 8px;font-size:12px}
+}
+@container (width >= 520px) and (height < 668px){
+ #stage aside{width:min(674px,100% - 16px);--space:7px;--row:34px;--tile:52px;--glyph-h:20px;--label:39px;--caption:12px;padding-inline:14px}
+ #stage aside #playbackPanel{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ #stage aside .optionColumn{border-top:none;margin:0;border-left:1px solid var(--edge);padding:0 0 0 12px}
+}
+@container (height < 445px) or ((width < 520px) and (height < 640px)){
+ #stage aside{--space:4px;--row:28px;--tile:38px;--label:32px;--glyph-h:16px;--caption:11px;padding:4px 9px 6px}
+ #stage aside #close{height:26px}
+ #stage aside strong{font-size:13px}
+}
+
+@container (520px <= width < 630px) and (height < 668px){
+ #stage aside{--caption:11px;--label:30px;--tile:44px;--row:30px;--space:5px;padding-inline:8px}
+ #stage aside #playbackPanel{gap:8px}
+ #stage aside .optionColumn{padding-left:8px}
+ #stage aside label.measureRow{grid-template-columns:7em minmax(0,1fr) 34px;gap:5px}
+ #stage aside .labelHead:has(#customStock[aria-pressed=true]) #proof{display:none}
 }
