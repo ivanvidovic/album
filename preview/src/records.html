@@ -369,7 +369,7 @@ body.keys #wave:focus-visible #head{width:3px}
 <div id="motion26"><strong>Motion</strong><div id="moods"></div></div>
 <strong>Transition</strong><div id="swaps"></div>
 <div id="pressPanel">
- <div class="labelHead"><strong>Record Label</strong><canvas width="112" height="112" id="proof" aria-label="Current record label"></canvas><span id="stockName"></span><div id="labelTools"><button hidden id="customStock">Custom</button><button id="chooseStock" title="Import a square record label · PNG, JPEG or WebP">Import…</button></div></div>
+ <div class="labelHead"><strong>Record Label</strong><canvas width="112" height="112" id="proof" aria-label="Current record label"></canvas><span id="stockName"></span><div id="labelTools"><button hidden id="customStock">Custom</button><button id="chooseStock" title="Import a square record label · PNG, JPEG or WebP">Import</button></div></div>
 
 
  <div id="stockChoices" role="group" aria-label="Label designs"></div>
@@ -377,16 +377,15 @@ body.keys #wave:focus-visible #head{width:3px}
  <input type="file" hidden id="stockFile" accept="image/png,image/jpeg,image/webp">
  <small id="pressMessage" role="status"></small>
 </div>
-<label>Immerse After <output id="delay"></output></label>
-<input type="range" min="0" max="6" step="1" id="idle" aria-label="Immersion delay" title="Enter Immersive after this much idle playback">
+<div class="playOptions">
+<label class="measureRow">Immerse After<input type="range" min="0" max="6" step="1" id="idle" aria-label="Immersion delay" title="Enter Immerse after this much idle playback"><output id="delay"></output></label>
 <label id="orientation">Automatic Orientation<input id="auto" type="checkbox"></label>
-<details><summary>Advanced</summary>
-<label>Interface Grain<button id="stockGrain">Satin</button></label>
+<label>Rendering Quality<button id="quality" title="Cycle Adaptive, Native and Light preview quality"></button></label>
+</div>
 <div id="studies"><label>Example Projects<input type="checkbox" id="mockups"></label>
-<div id="mockRow"><label for="mockCount">Count <output id="mockTotal"></output></label><input type="range" id="mockCount" aria-label="Example count" min="3" max="30" step="1"></div></div>
-<label>Rendering Quality <button id="quality"></button></label>
-<label>Diagnostics & touch points<input type="checkbox" id="debug"></label>
-<small id="sensor"></small></details></div>
+<label class="measureRow" id="mockRow">Count<input type="range" id="mockCount" aria-label="Example count" min="3" max="30" step="1"><output id="mockTotal"></output></label></div>
+<label>Diagnostics &amp; Touch Points<input type="checkbox" id="debug"></label>
+<small id="sensor"></small></div>
 </aside>
 <pre id="stats" hidden></pre></main><button hidden id="removeRecord">Remove from Records</button><div id="touch"></div>
 <script>
@@ -471,7 +470,7 @@ function setDesign(name){
 }
 for(const name of labelPress.labels){
  const b=document.createElement('button'),tile=document.createElement('canvas')
- tile.width=tile.height=100;b.append(tile);b.dataset.style=name;b.title=name+' · Record label';b.setAttribute('aria-label',name)
+ tile.width=tile.height=100;b.append(tile,name);b.dataset.style=name;b.title=name+' · Record label';b.setAttribute('aria-label',name)
  b.onclick=()=>setDesign(name);$('stockChoices').append(b)
 }
 function proof(){
@@ -489,7 +488,10 @@ function showPress(){
  proof()
  $('pressPanel').scrollIntoView({block:'nearest'})
 }
-$('orientation').hidden=!('DeviceOrientationEvent' in window&&navigator.maxTouchPoints>0)
+if(!('DeviceOrientationEvent' in window&&navigator.maxTouchPoints>0)){
+ // The preference also applies on future touch-capable displays.
+ $('orientation').title='Automatic orientation requires a device with orientation sensors.'
+}
 $('customStock').onclick=()=>setDesign('Custom')
 $('chooseStock').onclick=()=>$('stockFile').click()
 $('stockFile').onchange=async e=>{
@@ -885,8 +887,7 @@ $('shelves').oncontextmenu=e=>{
 }
 document.addEventListener('pointerdown',e=>{if(e.target!==removeButton)removeButton.hidden=true},true)
 on('theme',host.toggleTheme)
-host.grain(parent.document.documentElement.dataset.grain)
-on('stockGrain',()=>host.grain(host.textures[(host.textures.indexOf(document.documentElement.dataset.grain)+1)%host.textures.length]))
+document.documentElement.dataset.grain='Fine'
 host.connectTheme((night,dark,running)=>{
  const root=document.documentElement
  root.style.setProperty('--night',night)
@@ -945,10 +946,10 @@ function designMark(i,browse){
    const y=i===2?3:i===3?19-h:11-h/2,x=k===0?1:k===2?35-h:18-h/2
    svg.innerHTML+='<rect x="'+x+'" y="'+y+'" width="'+h+'" height="'+h+'" opacity="'+(k===1?1:.48)+'"/>'
   })
- }else svg.innerHTML=['<path d="M6 4l11-3v20L6 18zm13-3 11 3v14l-11 3z"/>','<path fill-rule="evenodd" d="M8 1h20v20H8zM12 11a6 6 0 1 0 12 0 6 6 0 1 0-12 0"/>','<path d="M5 2h18v18H5zm20 1a8 8 0 0 1 0 16z"/>','<path d="M6 2h10v18H6z"/><path opacity=".55" d="M18 2h12v18H18z"/>'][i]
+ }else svg.innerHTML=['<path d="M6 4l11-3v20L6 18zm13-3 11 3v14l-11 3z"/>','<path fill-rule="evenodd" d="M8 1h20v20H8zM12 11a6 6 0 1 0 12 0 6 6 0 1 0-12 0"/>','<path d="M5 2h18v18H5zm20 1a8 8 0 0 1 0 16z"/>','<path d="M4 1h21v4h-2V3H6v13h4v2H4z"/><path fill-rule="evenodd" d="M12 6h20v16H12zm2 2v12h16V8z"/><path d="M16 13h8l-2-2 1-1.4 4.5 4.4-4.5 4.4-1-1.4 2-2h-8z"/>'][i]
  return svg
 }
-const swaps=['Gatefold','Iris','Sleeve','Slide']
+const swaps=['Gatefold','Circle','Sleeve','Slide']
 const collectionHints=['A straight line of covers at equal scale','Magnify the selected sleeve','Align the top edges','Align the bottom edges','Step down from the center','Keep distant sleeves on the horizon','Focus tightly on the selected sleeve','Grid · Use the full space for covers. Click to play or use the arrow keys and Enter']
 const transitionHints=['Open the cover along its spine','Reveal the next sleeve through a circular opening','Pull the sleeve off the next record','Slide both prints inside the jacket as the vinyl moves in and out']
 function tabs(){
@@ -1084,10 +1085,30 @@ function selectFeel(i){
  if(shuttle||drag)return;
  motionFor(i);demoFlick();showPacks()
 }
+// A single playback of the drawn path on pointer or keyboard entry.
+function motionDiagram(b,i){
+ const path={0:'M3 24L61 4',2:'M3 24C40 24 50 23 61 4',3:'M3 24Q10 -14 19 11T33 14T44 14T53 14L61 14',4:'M3 24C9 3 27 4 61 4'}[i]
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 66 28');svg.setAttribute('aria-hidden','true')
+ svg.innerHTML='<path stroke-width="2.2" d="'+path+'"/><circle cx="61" cy="'+(i===3?14:4)+'" r="3" fill="currentColor" stroke="none"/>'
+ const dot=svg.lastChild
+ function run(){
+  if(reduced.matches||!CSS.supports('offset-path','path("M0 0L1 1")'))return
+  dot.setAttribute('cx',0);dot.setAttribute('cy',0)
+  dot.style.offsetPath='path("'+path+'")';dot.style.offsetDistance='100%'
+  for(const a of dot.getAnimations())a.cancel()
+  dot.animate([{offsetDistance:'0%'},{offsetDistance:'100%'}],{duration:680,easing:'ease-in-out'})
+ }
+ b.prepend(svg);b.addEventListener('pointerenter',run);b.addEventListener('focus',run)
+}
 function showPacks(){
- const p=$('moods');p.replaceChildren()
+ const p=$('moods')
+ if(p.childElementCount){
+  for(const b of p.children){const on=+b.dataset.pack===s.pick;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  return
+ }
  for(const i of [0,2,3,4]){
-  const b=document.createElement('button');b.textContent=pack[i][0];b.title=b.textContent+' · Shift + [ / ]';b.setAttribute('aria-pressed',s.pick===i);b.classList.toggle('on',s.pick===i)
+  const b=document.createElement('button');b.textContent=pack[i][0];b.dataset.pack=i;motionDiagram(b,i);b.title=b.textContent+' · Shift + [ / ]';b.setAttribute('aria-pressed',s.pick===i);b.classList.toggle('on',s.pick===i)
   b.onclick=()=>{
    if(shuttle||host.moving||drag)return
    s.byLayout[s.layout]=i
@@ -1311,6 +1332,9 @@ function shapeWall(i){
     const safe=(follow(2)-scale*side)/2-Math.max(Math.abs(x-follow(0)),Math.abs(y-follow(1)))
     frame.opacity*=1-host.travelCurve(safe,0,Math.min(12,.10*follow(2)))
    }
+   // Avoid an opaque flash from unmatched mirror sleeves at the cutover.
+   if(!a&&!hero)frame.opacity*=host.travelCurve(t,0,.16)
+   if(!z&&!hero)frame.opacity*=1-host.travelCurve(t,.84,1)
    if(!j||j===32){
     const v=j?z:a
     frame.filter=v?.filter||'none'
@@ -1617,7 +1641,7 @@ function trip(toPlayer){
  const card=s.index<s.count&&[...$('shelves').children].find(b=>!b.hidden&&Math.abs(+b.dataset.slot-selection+offset)<.501);
  const transient=[-stage.clientWidth*.5,stage.clientHeight*.5,stage.clientWidth*.45]
  const src=card?rectLocal(card):transient,a=rectLocal(j),b=rectLocal(vinyl);
- const grid=styleB===7&&!!card,curve=host.travelCurve
+ const grid=styleB===7,curve=host.travelCurve
  const duration=grid?host.gridDuration:host.travelDuration,group=[];
  const flow='linear('+Array.from({length:41},(_,i)=>host.travelCurve(i/40).toFixed(5)).join(',')+')';
  function move(el,frames){
@@ -1634,7 +1658,7 @@ function trip(toPlayer){
  const mix=(x,y,u)=>x+(y-x)*u
  const between=(start,end,u)=>start.map((x,i)=>mix(x,end[i],u))
  const view=grid?shelfView():null
- const held=grid&&toPlayer&&captureLift(card)
+ const held=grid&&card&&toPlayer&&captureLift(card)
  lower()
  if(grid){
   // Coordinates run from the wall to Player. The return is this exact path
@@ -1650,10 +1674,10 @@ function trip(toPlayer){
   const tilt=t=>easeLift(held,1-curve(t,0,.42))
   move(j,keys(t=>({transform:place(pose(t))+tilt(t)})))
   move(vinyl,keys(t=>{
-   const p=pose(t),ratio=p[2]/a[2],slide=curve(t,.50,1)
+   const p=pose(t),ratio=p[2]/a[2],slide=curve(t,.585,1)
    const center=[p[0]+(b[0]-a[0])*ratio*slide,p[1]+(b[1]-a[1])*ratio*slide,b[2]*ratio]
    // The disc has already passed the inside edge before its shadow retires.
-   return {transform:place(center)+tilt(t),opacity:curve(t,.485,.54)}
+   return {transform:place(center)+tilt(t),opacity:curve(t,.555,.61),visibility:t<.54?'hidden':'visible'}
   }))
   const diagonal=Math.max(1,Math.hypot(stage.clientWidth,stage.clientHeight))
   for(const b of shelf.children){
@@ -1704,6 +1728,9 @@ function trip(toPlayer){
   if(node!==transport&&node!==$('song')&&node!==$('album'))move(node,keys(fn))
  })
  }
+ // Lock all tracks to one clock even if preparing a large wall spans frames.
+ const begin=document.timeline.currentTime
+ if(begin!=null)for(const a of group)a.startTime=begin
  stage.classList.add('riding');shuttle=group[0];shuttle.group=group;shuttle.destination=toPlayer;
  shuttle.onfinish=()=>{const final=shuttle.destination;crate.hidden=final;
  window.sweepPosition(+final)

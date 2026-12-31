@@ -117,3 +117,42 @@
 #stage aside #mockRow.off{opacity:.42}
 #stage aside #labelTools{flex:none}
 #stage aside #stockName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* Grid owns the artwork until the stack is formed. Keep the hidden table
+   out of compositing, including during delayed startup and interrupted trips. */
+#stage[data-mode=browse]:not(.riding) #disc{visibility:hidden!important;transition:none}
+#stage[data-mode=browse]:not(.riding):not(.direct) #table{visibility:hidden;transition:none}
+#stage.riding #table{isolation:isolate;transition:none}
+#stage.riding #jacket{z-index:2}
+#stage.riding #disc{z-index:1;pointer-events:none}
+#stage #shelves.arranging button{transition:none;isolation:isolate}
+#stage aside{width:min(412px,calc(100% - 2 * var(--pad)));padding:12px 16px 16px;scrollbar-width:thin;font:500 14px/1.3 Albert,Inter,sans-serif}
+#stage aside .row strong{font-size:18px}
+#stage aside strong{font-size:16px;letter-spacing:-.25px}
+#stage aside :is(#designs,#moods,#swaps){grid-template-columns:repeat(4,minmax(0,1fr));background:none;padding:0;margin:7px 0 11px;gap:3px}
+#stage aside :is(#designs,#moods,#swaps) button{display:flex;flex-direction:column;align-items:center;height:52px;font:500 12px Albert,Inter,sans-serif;gap:4px;transition:color .14s,background .14s}
+#stage aside :is(#designs,#moods,#swaps) button.on{color:var(--bg);background:var(--fg)}
+#stage aside #moods svg{width:54px;height:23px}
+#stage aside #motion26,#stage aside #pressPanel,#stage aside .playOptions,#stage aside #studies{border-top:1px solid var(--edge);padding-top:10px;margin-top:9px}
+#stage aside #motion26{border-bottom:1px solid var(--edge);margin-bottom:10px}
+#stage aside #stockChoices canvas{width:min(86%,57px)}
+#stage aside #stockChoices button{font:500 12px Albert,Inter,sans-serif;gap:8px}
+#stage aside #stockChoices [aria-pressed=true] canvas{outline-color:var(--fg)}
+#stage aside :is(#stockName,#proof){display:none}
+#stage aside .labelHead:has(#customStock[aria-pressed=true]) #proof{display:block}
+#stage aside #labelTools{padding:0;border:0}
+#stage aside #labelTools button{font:inherit}
+#stage aside label{min-height:39px;font-weight:580}
+#stage aside label.measureRow{display:grid;grid-template-columns:7.6em minmax(0,1fr) 44px;gap:8px;align-items:center}
+#stage aside label.measureRow output{font:13px DM,monospace;text-align:right}
+#stage aside .measureRow input[type=range]{--handle:6px;margin:0;min-width:0;height:26px;background:repeating-linear-gradient(90deg,var(--sub) 0 1px,transparent 1px 7px) left 19px/100% 4px no-repeat}
+#stage aside .measureRow input::-webkit-slider-runnable-track{height:1px;background:var(--fg)}
+#stage aside .measureRow input::-webkit-slider-thumb{height:15px;width:6px;margin-top:-7px;box-shadow:0 0 0 1px var(--bg);border-radius:1px}
+#stage aside .measureRow input::-moz-range-thumb{width:6px;height:15px;border-radius:1px;border:1px solid var(--bg);background:var(--fg)}
+#stage aside #orientation:has(:disabled),#stage aside #mockRow.off{opacity:.6}
+#stage aside #quality{background:none;padding:0}
+#stage aside #quality:after{content:'⌄';margin-left:7px}
+@container(width<430px){
+ #stage aside{right:8px;width:calc(100% - 16px);padding-inline:10px;font-size:13px}
+ #stage aside :is(#designs,#moods,#swaps,#stockChoices) button{font-size:11px}
+}

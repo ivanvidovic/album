@@ -67,7 +67,7 @@ export function projectPanel(api,initial=''){
  const trigger=add(wrap,'Import','folder',()=>showOptions(options.hidden))
  function showOptions(open){options.hidden=!open;trigger.setAttribute('aria-expanded',String(open))}
  trigger.id='importMedia';trigger.setAttribute('aria-controls','importItems')
- options.id='importItems';showOptions(false);wrap.append(options);foot.append(wrap)
+ options.id='importItems';showOptions(false);wrap.append(options);body.append(wrap)
  body.onpointerdown=e=>{if(!wrap.contains(e.target))showOptions(false)}
  wrap.onkeydown=e=>{if(e.key==='Escape'&&!options.hidden){e.preventDefault();e.stopPropagation();showOptions(false);trigger.focus()}}
  wrap.onfocusout=e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))showOptions(false)}
@@ -174,7 +174,7 @@ export function projectPanel(api,initial=''){
   copy.width=art.width;copy.height=art.height;copy.getContext('2d').drawImage(art,0,0)
   return copy
  }
- const protectedItem=x=>x.example||x.id===id||x.id===api.home
+ const protectedItem=x=>x.id===api.bloomId||x.example||x.id===id||x.id===api.home
  const move=(items,on)=>{
   const ids=items.filter(x=>!protectedItem(x)).map(x=>x.id)
   if(!ids.length)return
@@ -236,9 +236,13 @@ export function projectPanel(api,initial=''){
   }
   filter.disabled=page!==0;paint.disabled=page===2
   const records=library.recent(page===2).filter(x=>!api.isEdition(x.id))
-  const list=page===1?api.examples:page===2?records:records.filter(x=>!api.bundledTests.includes(x.id))
+  // Only the factory ID belongs to Examples. User copies and templates
+  // retain their original IDs and stay in Projects, even under the same name.
+  const bloom=records.find(x=>x.id===api.bloomId)||{id:api.bloomId,name:'Night Bloom',artist:'Soft Relay',frames:960,hasLyrics:true}
+  const list=page===1?[bloom,...api.examples]:page===2?records:records.filter(x=>x.id!==api.bloomId&&!api.bundledTests.includes(x.id))
   rows=list.filter(x=>[true,api.listed(x.id),x.pinned,x.hasLyrics,x.hasAudio===false][filter.selectedIndex]&&[x.name,x.by,x.artist,x.source].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
   rows.sort((a,b)=>[()=>page===1?0:Number(!!b.pinned)-Number(!!a.pinned)||(b.at||0)-(a.at||0),()=>a.name.localeCompare(b.name),()=>(a.frames||960)-(b.frames||960),()=>String(a.artist||a.by||'').localeCompare(b.artist||b.by||'')][sort.selectedIndex]())
+  if(page===1&&rows.includes(bloom))rows.unshift(...rows.splice(rows.indexOf(bloom),1))
   for(const [index,item] of rows.entries()){
    const active=item.id===id,locked=item.template
    const tile=el('div','projectTile'+(active?' isCurrent':''))
