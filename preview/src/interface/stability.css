@@ -1,0 +1,111 @@
+/* One frame per viewport. Only the collection scrolls. Reserve the same rows
+   for names/prompts, tabs, search, the live results, and contextual actions. */
+#sheetDialog[open]:has(>#sheetContent.projects){
+ display:grid;grid-template-rows:auto minmax(0,1fr);
+ height:min(94dvh,calc(374px + clamp(170px,37dvh,378px)));overflow:hidden;
+ max-width:calc(100vw - 16px);scrollbar-gutter:auto
+}
+#sheetContent.projects{
+ --top:40px;--tools:38px;--tabs:49px;--search:32px;--foot:46px;--note:26px;
+ grid-template-rows:var(--top) var(--tools) var(--tabs) var(--search) minmax(0,1fr) var(--foot) var(--note);
+ min-height:0;min-width:0;position:relative
+}
+#sheetContent.projects>*{min-width:0;min-height:0;grid-column:1}
+.projects :is(.currentFile,.projectPrompt){grid-row:1;flex-wrap:nowrap}
+.projects .projectTools{grid-row:2}
+#sheetDialog .projects .collectionTitle{
+ grid-row:3;flex-wrap:nowrap;white-space:nowrap;overflow:auto hidden;scrollbar-width:thin;
+ padding-top:calc(var(--tabs) - 33px)
+}
+.projects .browserTools{
+ grid-row:4;display:grid;grid-template-columns:minmax(0,1fr) 136px 96px 98px 86px;gap:5px
+}
+#sheetContent.projects .browserTools>*{margin:0;min-width:0;width:100%;height:32px;max-width:none}
+.projects .browserTools :disabled{opacity:.4}
+.projects .projectStage{position:relative;overflow:hidden;grid-row:5;isolation:isolate}
+#sheetContent.projects .projectWall{
+ position:absolute;inset:0;max-height:none;align-content:start;overflow:hidden auto;
+ scrollbar-gutter:stable;overscroll-behavior:contain;overflow-anchor:none
+}
+#sheetContent.projects .projectWall.departing{pointer-events:none;background:var(--bg);user-select:none}
+#sheetContent.projects .projectWall.showHistory{grid-template-columns:minmax(0,1fr)}
+.projects .projectWall:not([data-view=list]) .openTile :is(canvas,img){
+ height:auto;width:100%;aspect-ratio:1;margin-bottom:7px
+}
+.projects .projectWall .hint{grid-column:1/-1}
+#sheetDialog .projects .projectMedia{
+ grid-row:6;flex-wrap:nowrap;align-items:center;padding-top:5px;gap:8px
+}
+.projects .import48{flex:none}
+#sheetDialog .projects .batchActions{
+ flex:1;flex-wrap:nowrap;min-width:0;height:100%;overflow:auto hidden;
+ scrollbar-width:thin;overscroll-behavior:contain;white-space:nowrap
+}
+#sheetDialog .projects .batchActions>*{flex:none;font-size:12px;padding-inline:6px}
+#sheetDialog .projects .batchActions b{margin:0;padding:0 3px}
+#sheetContent.projects .libraryHint,#sheetContent.projects>[role=alert]{
+ grid-row:7;display:flex;gap:8px;align-items:center;margin:0;line-height:1.26;overflow:auto;
+ scrollbar-width:thin;overflow-wrap:anywhere
+}
+#sheetContent.projects>[role=alert]{z-index:1;background:var(--bg);color:var(--warn)}
+#sheetContent.projects .libraryHint button{min-height:24px;height:24px;padding:2px 8px}
+@media(max-width:850px){
+ #sheetContent.projects{gap:9px;--tabs:40px;--note:32px}
+ #sheetDialog[open]:has(>#sheetContent.projects){padding:13px}
+ #sheetContent.projects .projectTools button{padding-inline:3px;gap:4px}
+}
+@media(max-width:690px){
+ #sheetContent.projects{--tools:73px;--tabs:36px;--note:34px;gap:8px}
+ #sheetContent.projects .projectTools button{height:34px}
+ #sheetContent.projects .browserTools{grid-template-columns:minmax(0,1fr) 108px 82px 82px 66px}
+ #sheetContent.projects .browserTools>*,#sheetDialog .projects .collectionTitle button{padding-inline:6px;font-size:12px}
+ #sheetDialog .projects .collectionTitle{scrollbar-width:none}
+ #sheetContent.projects .projectWall[data-view=list] .openTile{grid-template-columns:42px minmax(0,1fr);padding:6px 80px 6px 36px}
+ #sheetContent.projects [data-view=list] .openTile :is(canvas,img){width:42px;height:42px;grid-row:1/4}
+ #sheetContent.projects [data-view=list] .openTile small{grid-column:2}
+ #sheetContent.projects [data-view=list] .trash44{right:6px;bottom:6px}
+ #sheetContent.projects .revision{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:590px){
+ #sheetDialog[open]:has(>#sheetContent.projects){height:94dvh;padding:10px}
+ #sheetContent.projects{--top:70px;--search:68px;--note:42px;gap:7px;margin-top:6px}
+ #sheetContent.projects .currentFile{display:grid;grid-template-columns:1fr auto;grid-template-rows:34px 32px;gap:4px}
+ #sheetContent.projects .currentTitle{width:100%;grid-column:1/-1}
+ #sheetContent.projects .currentFile .listing{justify-self:start;padding:0 5px}
+ #sheetContent.projects .currentFile .saveState{grid-column:2;min-width:0}
+ #sheetContent.projects .browserTools{grid-template-columns:minmax(0,1.15fr) repeat(2,minmax(0,1fr)) minmax(0,.87fr);gap:4px}
+ #sheetContent.projects .browserTools input{grid-column:1/-1}
+ #sheetContent.projects .browserTools>*{padding-inline:3px;font-size:11px}
+ #sheetContent.projects .projectMedia{gap:4px}
+ #sheetContent.projects .projectPrompt{gap:4px}
+ #sheetContent.projects .projectPrompt .primary{font-size:12px;padding:0 5px}
+ #sheetContent.projects .projectPrompt .primary svg{display:none}
+ #sheetContent.projects .projectWall{gap:9px 7px}
+ #sheetContent.projects .openTile :is(b,small){padding-inline:5px;font-size:12px}
+ #sheetContent.projects .openTile small,#sheetContent.projects .libraryHint{font-size:11px}
+}
+@media(max-height:600px){
+ #sheetDialog[open]:has(>#sheetContent.projects){height:96dvh;max-height:96dvh;padding:6px 10px}
+ #sheetContent.projects{gap:4px;margin-top:2px;--top:32px;--tabs:34px;--tools:32px;--foot:36px;--note:24px}
+ #sheetContent.projects .projectTools{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #sheetContent.projects .projectTools button{height:32px;padding:0}
+ #sheetDialog .projects .projectMedia{padding-top:1px}
+ #sheetContent.projects .currentFile{display:flex;flex-wrap:nowrap}
+ #sheetContent.projects .currentTitle{height:32px;flex:1 1 0!important}
+}
+@media(max-width:690px) and (max-height:600px){
+ #sheetContent.projects .projectTools button,#sheetContent.projects .currentFile .listing{font-size:0;gap:0;min-width:26px}
+ #sheetContent.projects .currentFile .saveState{font-size:10px;min-width:0}
+ #sheetContent.projects .libraryHint{font-size:11px}
+}
+@media(max-height:350px),(max-width:590px) and (max-height:410px){
+ #sheetDialog[open]:has(>#sheetContent.projects){overflow:auto;scrollbar-gutter:stable;grid-template-rows:auto minmax(300px,1fr)}
+}
+
+/* Keep search headers and list columns in place as the result count changes. */
+#help36:not([hidden]){
+ display:grid;grid-template-rows:auto auto minmax(0,1fr);
+ height:min(650px,calc(100dvh - var(--head) - 15px));overflow:hidden
+}
+#help36 .guideList{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#help36 .guideList,.dispatch .exportList,.samples83{scrollbar-gutter:stable;overflow-anchor:none}
