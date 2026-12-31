@@ -1015,15 +1015,15 @@ function getArt(v,i){
  }
  return loaded.get(key)
 }
-let artKey=0,artInks=fallbackInk,proof,keyBefore,coverBefore
+let artKey=0,artInks=fallbackInk,proof,keyBefore,coverBefore,projectBefore
 export function paletteSource(fn){proof=fn}
 export function albumPalette(state,cover){
  const n=state.edition==null?undefined:state.settings.palette??state.edition,s=state.settings
  const custom=state.cover&&cover
- const key=JSON.stringify([state.name,state.artist,n,state.edition,state.albumCover,state.coverFrame,
+ const key=JSON.stringify([state.artwork,state.name,state.artist,n,state.edition,state.albumCover,state.coverFrame,
   state.delivery?.profiles?.[state.albumCover]?.frame,state.delivery?.shared,s.fills,s.sleevePattern,s.design,
   s.plateX,s.plateY,s.motifScale,s.showMotif,s.showType,s.signal,s.carSize,s.skyOffset,s.amount,s.depth,s.speed,s.response,state.cues?.findLast(q=>q.frame<=(state.coverFrame||0))?.values])
- if(custom===coverBefore&&key===keyBefore)return
+ if(projectBefore===state&&custom===coverBefore&&key===keyBefore)return
  const picture=proof?.(state)||custom
  let set=[]
  if(picture){
@@ -1048,7 +1048,7 @@ export function albumPalette(state,cover){
   set=chosen.map(a=>a.c)
  }
  if(!set.length)set=Number.isInteger(n)?colors(n):['#dfa321','#028ec0','#ec4b25','#624534']
- keyBefore=key;coverBefore=custom;artKey++
+ projectBefore=state;keyBefore=key;coverBefore=custom;artKey++
  artInks=[false,true].map(light=>[0,0,1,2,3].map((k,i)=>{
   const [,c,h]=polar(set[k%set.length])
   return pigment(coverLevels[light?0:1][i],c<.023?c:min(.27,c*(i===1?1.45:1)),h).slice(1)
