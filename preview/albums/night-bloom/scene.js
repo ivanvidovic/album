@@ -2,6 +2,7 @@
 // One petal is a curved fan of veins. Its pitch, depth, opening and position are
 // projected anew at the transport time. No pre-rendered animation or photography.
 import {canvas,filmTile,hash,clamp} from '../../src/engine/scene.js'
+import {letterpress,aspectPose} from './lettering.js'
 import {bloomDefaults} from './project.js'
 const {sin,cos,PI,abs,min,max,pow}=Math,tau=PI*2
 const noise=n=>hash(n+754919)/4294967296
@@ -65,12 +66,6 @@ function star(g,x,y,r,c){
  }
  g.closePath();g.fillStyle=c;g.fill()
 }
-function type(g,words,x,y,size,maxWidth,face,ink,align='center',spacing=0){
- g.save();g.fillStyle=ink;g.textAlign=align;g.textBaseline='middle'
- g.font=face.replace('@',size+'px')
- if('letterSpacing' in g)g.letterSpacing=spacing+'px'
- g.fillText(words,x,y,maxWidth);g.restore()
-}
 function spectrum(g,ink,amount,t,features,index,beat,gain){
  g.save();g.strokeStyle=ink;g.lineWidth=1.85;g.beginPath()
  for(let j=0;j<144;j++){
@@ -114,7 +109,7 @@ function seedhead(g,size,t,light,ember,beat){
  }
  circ(g,0,0,14,ember);star(g,0,0,11,light);g.restore()
 }
-function design(g,v,dim,settings,moment,features,index,beat,title,artist,mini){
+function design(g,v,dim,settings,moment,features,index,beat,mini){
  const s={...bloomDefaults,...settings}
  const {w,h}=dim
  const [,dark,mid,light,rim,ember]=pigments[v[0]],paper=pigments[v[3]][0]
@@ -151,34 +146,13 @@ function design(g,v,dim,settings,moment,features,index,beat,title,artist,mini){
  g.globalCompositeOperation='source-over'
  seedhead(g,s.pistil/100,t,pigments[v[3]][4],pigments[v[3]][5],beat)
  g.restore()
- if(!mini&&s.lockup&&s.brand!==false){
-  const cream='#fff6dc',mono='500 @ Recursive,monospace',serif='400 @ SerifItalic,Georgia,serif'
-  const x=W/2-57,y=H/2-60
-  g.globalAlpha=s.lockup/100
-  if(spread>0){
-   g.globalAlpha*=spread
-   const lines=title.trim().split(/\s+/),a=lines.shift()
-   type(g,a,-x,-y+40,135,W*.27,serif,cream,'left',-4)
-   if(lines.length)type(g,lines.join(' '),-x+31,-y+171,135,W*.265,serif,cream,'left',-4)
-   type(g,artist.toUpperCase(),x,y-5,31,W*.28,mono,cream,'right',5)
-   star(g,x-22,-y+22,28,ember)
-   type(g,'SR   /   01',-x,y-4,17,W*.16,mono,light,'left',2)
-  }
-  if(spread<1){
-   g.globalAlpha=s.lockup/100*(1-spread)
-   const offset=H*(.398-.05*upright),footer=H*(.453-.05*upright)
-   type(g,title,0,-offset,111+upright*29,815,serif,cream,'center',-3.5)
-   type(g,artist.toUpperCase(),0,footer,26+upright*6,710,mono,cream,'center',8)
-   star(g,-407,footer,19,ember);star(g,407,footer,19,ember)
-  }
- }
  g.restore()
 }
 // Ink expands radially, brush wipes diagonally, tear follows a seeded edge.
 // The same mask is used for offline frames, seeking and the loop return.
-export function drawBloom(g,params){
+function drawPrint(g,params){
  const {from,to,mix,kind,s,dim}=params
- const draw=v=>design(g,v,dim,s,params.phase,params.features,params.index,params.beat,params.title,params.artist,false)
+ const draw=v=>design(g,v,dim,s,params.phase,params.features,params.index,params.beat,false)
  if(!from||mix>=1)return draw(to)
  draw(from)
  if(mix<=0)return
@@ -199,6 +173,17 @@ export function drawBloom(g,params){
  }
  g.closePath();g.clip();draw(to);g.restore()
 }
+// Compose the live text once, outside all cut masks.
+export function drawBloom(g,params){
+ drawPrint(g,params)
+ const {dim:{w,h},title,artist,s,layout}=params
+ const ink=s.lockup??bloomDefaults.lockup
+ if(!ink||s.brand===false)return
+ const unit=min(w,h)/1000
+ g.save();g.scale(unit,unit);g.globalAlpha*=ink/100
+ letterpress(g,w/unit,h/unit,title,artist,layout??aspectPose(w/h),star)
+ g.restore()
+}
 function separation(ink){
  const c=canvas(960,540),g=c.getContext('2d'),image=g.createImageData(960,540)
  const data=image.data
@@ -213,7 +198,7 @@ export function createBloom(){
  const thumb=(c,values)=>{
   const g=c.getContext('2d')
   g.save();g.translate(c.width/2,c.height/2)
-  design(g,values,{w:c.width,h:c.height},{},0,null,0,0,'','',true);g.restore()
+  design(g,values,{w:c.width,h:c.height},{},0,null,0,0,true);g.restore()
  }
  const sample=canvas(196,196);thumb(sample,[0,0,0,0,0,0])
  return {art:{stock:separation(false),press:separation(true),sun:sample},grain:filmTile(4715),

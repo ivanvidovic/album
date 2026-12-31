@@ -1,7 +1,5 @@
 import {clamp} from '../engine/scene.js';
 import {unzipSync,strFromU8} from '../../lib/zip.js';
-export const demoLines=['The open road','Folds into the blue','Poppies on the shoulder','Dust on the radio','A motel sign at noon','Windows down','One last bend','Shadows on the gold','The open road'];
-export const sampleLyrics=frames=>demoLines.map((text,i)=>({text,frame:Math.round((i*4.84+.7)*24),end:Math.min(frames,Math.round((i*4.84+4.61)*24)),sample:true})).filter(x=>x.frame<x.end);
 const norm=w=>w.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu,'');
 const stamp=t=>t.replace(',','.').split(':').reduce((s,x)=>s*60+Number(x),0);
 export async function readSheet(file){

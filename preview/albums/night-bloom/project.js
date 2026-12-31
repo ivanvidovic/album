@@ -1,5 +1,5 @@
 // A separate project identity lets a new installation start on the single
-// without changing the old demo, imported records or an artist's edits.
+// without changing imported records or an artist's edits.
 export const bloomId='night-bloom'
 export const isBloom=s=>s?.artwork===bloomId
 export const bloomURL=new URL('../../assets/audio/night-bloom.mp3',import.meta.url)
@@ -25,6 +25,9 @@ const words=[
  ['Night bloom',750,810,0,22],
  ['Turn your face to mine',810,886,0,9,17,32,46]
 ]
+export const bloomCues=()=>[[0,0,'cut'],[120,1,'ink'],[240,2,'brush'],[360,5,'step'],[480,3,'ink'],[600,4,'tear'],[720,1,'brush'],[840,0,'ink']].map(([frame,n,cut],i)=>({
+  id:'bloom-look-'+i,frame,values:bloomLooks[n].values.slice(),cut,placement:'center',span:i===3?24:32,seed:871+i*143
+ }))
 export function seedBloom(s,newPart,formats=[]){
  s.name='Night Bloom'
  s.artist='Soft Relay'
@@ -34,9 +37,7 @@ export function seedBloom(s,newPart,formats=[]){
   face:4,size:53,spacing:1,pattern:0,inkSize:100,print:12,fiber:18,independent:false,texture:44,
   flecks:12,grain:13,wiggle:0,gain:93,seconds:8,canvasStart:480})
  s.delivery={profiles:Object.fromEntries(formats.map(id=>[id,{brand:true}]))}
- s.cues=[[0,0,'cut'],[120,1,'ink'],[240,2,'brush'],[360,5,'step'],[480,3,'ink'],[600,4,'tear'],[720,1,'brush'],[840,0,'ink']].map(([frame,n,cut],i)=>({
-  id:'bloom-look-'+i,frame,values:bloomLooks[n].values.slice(),cut,placement:'center',span:i===3?24:32,seed:871+i*143
- }))
+ s.cues=bloomCues()
  s.lines=words.map(([text,frame,end,...offsets],i)=>({id:'bloom-line-'+i,text,frame,end,starts:offsets.map(k=>k/(end-frame))}))
  s.sourceText=s.lines.map(l=>l.text).join('\n')
  s.sections=[['Intro',0,120],['Verse',120,360],['Instrumental',360,480],['Chorus',480,720],['Outro',720,960]].map(([name,a,b],i)=>{

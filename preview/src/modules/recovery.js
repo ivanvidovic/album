@@ -1,3 +1,5 @@
+// Retire only reserved factory keys. Stored takes, templates and independent copies keep their own IDs.
+export const retiredFactory=id=>id==='demo'||id==='starter'
 import {revisions} from './versions.js';
 // Keep existing song records readable. A small synchronous journal covers
 // immediate reloads. Large files and committed history live in IndexedDB.
@@ -20,7 +22,7 @@ export function recovery(root,media,issue,assets=()=>({}),journal=null){
   try{return JSON.parse((journal||localStorage).getItem(k))??fallback}catch{return fallback}
  }
  function allRecent(){return read(root+'recent',[]).filter(r=>typeof r?.id==='string')}
- function recent(trash=false){return allRecent().filter(r=>!!r.trashed===trash)}
+ function recent(trash=false){return allRecent().filter(r=>!retiredFactory(r.id)&&!!r.trashed===trash)}
  function trash(ids,on){
   const list=allRecent()
   for(const item of list)if(ids.includes(item.id)&&item.id!==current)item.trashed=!!on

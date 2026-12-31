@@ -3,7 +3,7 @@
 This private test build includes original Studio code, album-specific assets and third-party components. The component licenses apply to their respective files. Artwork rights remain with the original owners.
 
 - Fonts include individual SIL Open Font License notices in assets/fonts.
-- The demo instrumental The Open Road was created with Sound. The illustrated lyric cues are test copy.
+- Night Bloom is an original demo instrumental created with Sound. Its lyric cues are original demonstration text.
 - [fflate 0.8.2](https://github.com/101arrowz/fflate) and [mp4-muxer 5.2.2](https://github.com/Vanilagy/mp4-muxer) handle file packaging.
 - [PDF.js 4.10.38](https://github.com/mozilla/pdf.js) reads selectable text.
 - [Transformers.js 2.17.2](https://github.com/huggingface/transformers.js), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) and the quantized English [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny.en) model run the local speech pass.
