@@ -12,7 +12,7 @@ if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw Error('Local 
   url.search='?canvas'
   await p.goto(url.href)
   await p.waitForFunction(()=>document.querySelector('#busy').hidden)
-  await p.click('#outputs');await p.click('[data-view=both]')
+  await p.click('#outputs');await p.click('button[data-view=both]')
   async function enter(id){
    await p.click('[data-board='+id+']')
    await p.click('#recordsOpen')

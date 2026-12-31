@@ -1,24 +1,20 @@
-# Album Visualizer Studio v0.2.0-beta.48.9
+# Album Visualizer Studio v0.2.0-beta.48.10
 
 ## Browser edition
 
 [Open Studio](https://ivanvidovic.github.io/album/) · [Open the test build](https://ivanvidovic.github.io/album/preview/) · [Start the demo](https://ivanvidovic.github.io/album/?demo)
 
-Studio starts with the 44-second demo on a fresh browser. Browse the 30 example sleeves and recordings from Records settings. Open a private project by dropping its .avs file onto Studio or pressing Command+O on Mac or Ctrl+O on Windows. The normal link reloads your last locally stored project at frame zero in the same browser profile. Save a separate .avs copy to keep your work.
+A fresh browser opens [Night Bloom by Soft Relay](docs/BETA-48.10.md), a 40-second original instrumental with six animated botanical Looks and ten timed lines. Press Space to start playback. Browse the 30 example sleeves and recordings from Records settings. Open a private project by dropping its .avs file onto Studio or pressing Command+O on Mac or Ctrl+O on Windows. The normal link reloads your last locally stored project at frame zero in the same browser profile. Save a separate .avs copy to keep your work.
 
-The preview URL has separate project storage and preferences. Both links are publicly accessible. The original master, private project files, launchers and native encoders are excluded from this repository. See [GitHub Pages testing](docs/GITHUB-PAGES.md).
+The preview URL has separate project storage and preferences. Both links are publicly accessible. Imported projects stay on your device. See [GitHub Pages testing](docs/GITHUB-PAGES.md).
 
-## Desktop edition
+## Getting started
 
-The complete local package includes the master and platform launchers. The remaining desktop instructions describe that package.
+Use **Song Map** to jump between sections. Pick a Look or change the petals in **Compose → Motion**. Choose **Outputs** to compare formats. The top-center **Records** button takes the current artwork into Player. Press Escape to return to Studio.
 
-Studio opens the recorded American Fable master with synchronized lyrics and editable artwork. The separate demo is 44 seconds. Choose **Help → Quick Tour** to practice on a separate copy of that demo. Close the practice tab to return to your work.
+## Beta 48.10
 
-Extract the entire folder. Open **Start Here.html** for setup and the Mac permission fix. On Windows run **Launch Studio.bat**. On Mac run **Launch Studio.command**. Keep the console open. The editor should say beta.48.9. The local server displays its own version.
-
-**Song Map → American Fable** opens the recorded master. **Rehearsal** opens the previous silent version. Assign a Look beside a line or section. Choose Fill gaps to generate the remaining shots. Ctrl S saves a portable .avs. **Song map → Demo** opens The Open Road, the instrumental test with nine sample lines.
-
-The center toolbar button switches between **Records** and **Studio** in place. The selected preview travels into Player. Click the button, moving cover or Escape during travel to reverse it. **Outputs** prepares a release package. See [Build 02](docs/BUILD-02.md) for timing, project recovery and sharing. Keep this build private with the project team. It includes Jonny Ashcroft’s artwork, the supplied lyrics and the NOLIM master.
+[Demo guide and verification](docs/BETA-48.10.md)
 
 ## Beta 48.9
 
@@ -80,13 +76,13 @@ Choose a transition to preview it once. Click the waveform icon for Album Artwor
 
 [Lyric Flow, passage review and transition placement](docs/BETA-47.md)
 
-Open **Compose → Lyrics → Find Difficult Passages** to hear a fast passage. The clean master uses Adaptive and centered transitions. Open **American-Fable.avs** with Ctrl O for a fresh copy if Studio restored your last edit.
+Open **Compose → Lyrics → Find Difficult Passages** to hear a fast passage.
 
 ## Beta 46
 
 [Master, source audit and collection guide](docs/BETA-46.md)
 
-Open **American-Fable.avs** with Ctrl O to create an independent copy of the clean master. Click a mountain to see **Mountain Fills**. The 12 new cover designs are in **Projects → Examples**. Try Vesper, Ochre, Pollen, Parallax and Northline.
+Click a mountain to see **Mountain Fills**. The 12 new cover designs are in **Projects → Examples**. Try Vesper, Ochre, Pollen, Parallax and Northline.
 
 
 Player opens with Standard unless you have saved a themed appearance.
@@ -119,7 +115,7 @@ New outputs follow the starred composition. Framing an individual output makes t
 
 Use **Records** in the center of the toolbar, then reveal the toolbar at the top edge to choose **Browse** or **Player**. On small screens the grid and play icons represent those views. Tap the sleeve to enter Immerse. Tap again to return.
 
-**Projects → Include in Records** controls each local project's membership. The recorded American Fable master starts included. Attaching a recording in Song map transfers its membership to the new working copy. Duplicates start hidden. Right-click a sleeve in Browse to remove it from the collection. Your project remains in Studio.
+**Projects → Include in Records** controls each local project's membership. Attaching a recording in Song map transfers its membership to the new working copy. Duplicates start hidden. Right-click a sleeve in Browse to remove it from the collection. Your project remains in Studio.
 
 **Browse → Settings → Example projects** adds 12 records by default. Choose 3 to 30 or turn them off. Open all 30 through **Projects → Examples**. Each has an original instrumental, editable artwork, motion and a song map. Some use original timed text to demonstrate lyric design. The Lyrics button is disabled for instrumental examples without a text design.
 
@@ -379,10 +375,10 @@ The art has a 1920 × 1080 landscape coordinate system. The original layers were
 - The local renderer uses the included Windows x64 FFmpeg or a compatible system FFmpeg on the other platforms. ARM Windows can use a native FFmpeg on PATH. Auto tests available H.264 encoders and falls back to software. Choose Local CPU if a driver rejects a render. Local movies use temporary disk space. Download finished movies before closing Studio.
 - On a static site, or without a local encoder, choose browser H.264 with AAC or Opus where supported, or a PNG sequence. ProRes and HEVC require local FFmpeg. Browser movies are held in memory. Use short ranges on memory-constrained devices. PNG ZIPs stop below 4 GB. Use multiple ranges for longer sequences. Availability and speed depend on the browser, free memory, codecs and graphics limits.
 - The top-left folder can load an alternate flat cover. Artwork, audio and a local typeface can be included in a collected project. The layered American Fable assets remain part of Studio. Imported fonts and recordings stay on the local device. A collected project includes your media, so treat it as private.
-- For a future static site, serve index.html and the albums, assets, src, lib, models and licenses directories together at the same relative paths. Include .nojekyll. The local directory and launchers are desktop tools. The browser version also works under a repository subpath. Review the artwork and font permissions before publishing. This package is for local testing.
+- For a static site, serve index.html and the albums, assets, src, lib, models and licenses directories together at the same relative paths. Include .nojekyll. The local directory and launchers are desktop tools. The browser version also works under a repository subpath. Review the artwork and font permissions before publishing.
 
 ## Build notes
 
 The transport, frame math and compositing live under src/engine. The inspector and timeline share project state. Selection, timing and snapping live in src/modules/edit.js. The editor overlays in src/interface/tools.js are separate from the render canvas. Audio analysis, lyrics, sequencing and export live in src/modules. The American Fable project supplies the current panel masks and motion logic. A different layered album requires its own scene adapter. MIDI, behavior crossfading and a multi-album library remain future work.
 
-Lowdrag Narrow is the supplied lyric face for American Fable. Keep its OTF with this private build. Other projects retain their own typography. Use Type → + to load a local TTF, OTF, WOFF or WOFF2. Font notices are beside the fonts. Dependency details and licensing are under licenses.
+Lowdrag Narrow is the supplied lyric face for American Fable. Other projects retain their own typography. Use Type → + to load a local TTF, OTF, WOFF or WOFF2. Font notices are beside the fonts. Dependency details and licensing are under licenses.

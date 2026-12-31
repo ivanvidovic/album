@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-beta.48.10
+
+- New default project, Night Bloom by Soft Relay. Six editable botanical Looks accompany an original 40-second score, timed words and a moving chorus marker.
+- Draw the same botanical layers for Studio, Records, immersion and export. Keep the print and title controls editable.
+- Load legacy artwork only when requested. Separate demo storage preserves older projects and supports portable .avs copies.
+
 ## 0.2.0-beta.48.9
 
 - Corrected Grid transitions in both directions for all seven other layouts. Kept the bottom row visible, respected the selected record and handled interrupted switches and rotation.

@@ -68,8 +68,10 @@ function routes({at=0,scroll=null,mid=false}={}){
    })
   })
   assert(proof.flat().every(Boolean))
-  await p.click('#tab-motion');await p.click('#skyOpen')
-  const slider=p.locator('#pick-skyOffset')
+  await p.click('#tab-motion')
+  const flower=await p.locator('#bloomPanel').isVisible()
+  if(!flower)await p.click('#skyOpen')
+  const slider=p.locator(flower?'#bloomDials-corolla':'#pick-skyOffset')
   await slider.click()
   const clean=el=>{
    el.focus({preventScroll:true})

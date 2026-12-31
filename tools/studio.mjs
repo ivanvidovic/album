@@ -21,7 +21,7 @@ async function run([cmd,input,planFile,destination,...extra]){
  }});
  if(!entries.song?.length||!entries['project.json'])throw Error('Expected a collected Studio project');
  const data=JSON.parse(strFromU8(entries['project.json']));
- if(data.version!==1||data.album!==catalog().album||data.rate!==24||data.surfaceRevision!==2)
+ if(data.version!==1||(data.album!==catalog().album&&!(data.album==='night-bloom'&&data.state?.artwork===data.album))||data.rate!==24||data.surfaceRevision!==2)
   throw Error('Open and collect the project with the matching Studio build first.');
  for(const key of ['song','art','font'])if(!!entries[key]!==!!data.files?.[key]||entries[key]&&typeof data.files[key].name!=='string')throw Error('Media metadata mismatch');
  if(cmd==='inspect')return say(inspectState(data.state,data.frames));

@@ -72,7 +72,7 @@ export function projectPanel(api,initial=''){
  for(const [title,control,glyph,help] of [['Song','audioFile','wave','Choose a Song'],['Lyrics','sheetFile','lyrics','Import lyrics'],['Cover','imageFile','looks','Use a different cover'],['Font','fontFile','type','Load Font']]){
   add(options,title,glyph,()=>api.pick(control),help)
  }
- if(api.hasArt)add(options,api.cover?'American Fable Artwork':'Show Imported Cover',api.cover?'layers':'looks',api.toggleArt);
+ if(api.hasArt)add(options,api.cover?'Restore Artwork':'Show Imported Cover',api.cover?'layers':'looks',api.toggleArt);
  let batch=[],rows=[],page=api.isEdition(id)?1:0,brush=false
  const bar=el('div','browserTools'),search=el('input'),actions=el('div','batchActions')
  search.type='search';search.placeholder='Find a Project';search.setAttribute('aria-label',search.placeholder)
@@ -155,7 +155,7 @@ export function projectPanel(api,initial=''){
    }))
   }
   filter.hidden=page!==0;paint.hidden=page===2
-  const records=library.recent(page===2).filter(x=>!api.isEdition(x.id)&&x.id!=='demo')
+  const records=library.recent(page===2).filter(x=>!api.isEdition(x.id))
   const list=page===1?api.examples:page===2?records:records.filter(x=>!api.bundledTests.includes(x.id))
   rows=list.filter(x=>[true,api.listed(x.id)&&!x.starter,x.pinned,x.hasLyrics,x.hasAudio===false][filter.selectedIndex]&&[x.name,x.by,x.artist,x.source].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
   rows.sort((a,b)=>[()=>page===1?0:Number(!!b.pinned)-Number(!!a.pinned)||(b.at||0)-(a.at||0),()=>a.name.localeCompare(b.name),()=>(a.frames||1056)-(b.frames||1056),()=>String(a.artist||a.by||'').localeCompare(b.artist||b.by||'')][sort.selectedIndex]())

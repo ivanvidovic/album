@@ -11,7 +11,7 @@ const report=(...a)=>console.log(new Date().toISOString().slice(11,19),...a)
  try{
   const p=await b.newPage({viewport:{width:1344,height:860}})
   p.setDefaultTimeout(140000)
-  const errors=[],audio=[];let interrupted,attempts=0
+  const errors=[],audio=[];let interrupted,attempts=0;const foreign=[]
   p.on('pageerror',e=>{errors.push(e.message);report('ERROR',e.stack?.slice(0,480))})
   p.on('response',res=>{if(res.status()>=400){errors.push(res.url());report(res.status(),res.url())}})
   p.on('console',m=>{if(m.type()==='error')report(m.type(),m.text().slice(0,265))})
@@ -19,7 +19,8 @@ const report=(...a)=>console.log(new Date().toISOString().slice(11,19),...a)
   await p.route('**/*',route=>{
    const url=route.request().url(),u=new URL(url)
    if(!url.startsWith(home)||route.request().method()!=='GET'){errors.push('unexpected '+url);return route.abort()}
-   if(section==='demo'&&u.pathname.includes('/preview/albums/american-fable/art/')&&u.pathname.endsWith('.png')){
+   if(/american-fable|Lowdrag-Narrow|road-test|eye\.webp/.test(u.pathname))foreign.push(u.pathname)
+   if(section==='rehearsal'&&u.pathname.includes('/albums/american-fable/art/')&&u.pathname.endsWith('.png')){
     if(!interrupted){interrupted=u.pathname;return route.abort('failed')}
     if(u.pathname===interrupted&&u.searchParams.get('retry')==='1')attempts++
    }
@@ -37,9 +38,9 @@ const report=(...a)=>console.log(new Date().toISOString().slice(11,19),...a)
   const lines=n=>p.waitForFunction(n=>document.querySelectorAll('#lineTrack button').length===n,n)
   await boot(section==='rehearsal'?'?rehearsal&canvas':'?canvas')
   if(section==='rehearsal'){
-   await lines(36);assert.deepEqual(audio,[])
+   await lines(36);assert.deepEqual(audio,[]);assert.ok(interrupted);assert.equal(attempts,1)
   }else{
-   await lines(9);assert.deepEqual(audio,['/album/assets/audio/road-test.mp3'])
+   await lines(10);assert.deepEqual(audio,['/album/assets/audio/night-bloom.mp3'])
    await p.keyboard.press('Space');await p.waitForFunction(()=>document.querySelector('#play').getAttribute('aria-label')==='Pause')
    await p.waitForTimeout(700);report('playing',await status());await p.keyboard.press('Space')
 
@@ -54,8 +55,8 @@ const report=(...a)=>console.log(new Date().toISOString().slice(11,19),...a)
    assert.equal(await item.textContent(),before)
    await boot('preview/?canvas')
    assert.ok(await p.evaluate(()=>document.title.includes('Preview')))
-   assert.ok(interrupted);assert.equal(attempts,1);await lines(9)
-   report('preview recovered from one interrupted artwork request')
+   await lines(10);assert.deepEqual(foreign,[])
+   report('live + preview start without legacy media')
   }
   if(section==='records'){
    await p.click('#recordsOpen')
@@ -90,11 +91,11 @@ const report=(...a)=>console.log(new Date().toISOString().slice(11,19),...a)
    assert.equal(await p.evaluate(()=>recordsBridge.id()),'edition-1')
    await p.evaluate(async()=>{await recordsBridge.open(recordsBridge.examples[28].id)})
    assert.equal(await p.evaluate(()=>recordsBridge.id()),'edition-28-undertow')
-   await p.evaluate(async()=>{await recordsBridge.open('demo')})
-   assert.equal(await p.evaluate(()=>recordsBridge.id()),'demo')
+   await p.evaluate(async()=>{await recordsBridge.open('night-bloom')})
+   assert.equal(await p.evaluate(()=>recordsBridge.id()),'night-bloom')
   }
   assert.deepEqual(errors,[])
-  assert.ok(audio.every(u=>/^\/album\/(preview\/)?(assets\/audio\/road-test|albums\/editions\/(\d+|undertow))\.mp3$/.test(u)))
+  assert.ok(audio.every(u=>/^\/album\/(preview\/)?(assets\/audio\/night-bloom|albums\/editions\/(\d+|undertow))\.mp3$/.test(u)))
   if(section==='records')for(const id of ['0','1','undertow'])assert.ok(audio.includes('/album/albums/editions/'+id+'.mp3'))
   report('PASS',section)
  }finally{await b.close()}

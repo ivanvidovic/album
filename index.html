@@ -14,7 +14,11 @@
 <link rel="stylesheet" href="./src/interface/shortcuts.css">
 <link rel="stylesheet" href="./src/interface/edition.css">
 <link rel="stylesheet" href="./src/interface/arrange.css">
-<link rel="stylesheet" href="src/connected.css"><link rel="stylesheet" href="src/interface/controls.css"><link rel="stylesheet" href="src/interface/studio36.css"><link rel="stylesheet" href="src/interface/commands.css"><link rel="stylesheet" href="src/interface/panels.css"><link rel="stylesheet" href="src/interface/beta44.css"><link rel="stylesheet" href="./src/interface/beta47.css"><link rel="stylesheet" href="./src/interface/beta48.css"><link rel="stylesheet" href="src/interface/beta483.css"></head>
+<link rel="stylesheet" href="src/connected.css"><link rel="stylesheet" href="src/interface/controls.css"><link rel="stylesheet" href="src/interface/studio36.css"><link rel="stylesheet" href="src/interface/commands.css"><link rel="stylesheet" href="src/interface/panels.css"><link rel="stylesheet" href="src/interface/beta44.css"><link rel="stylesheet" href="./src/interface/beta47.css"><link rel="stylesheet" href="./src/interface/beta48.css"><link rel="stylesheet" href="src/interface/beta483.css"><style>
+body.bloom #inspectOpen,body.bloom #motionDials [data-key="sky"],body.bloom #wiggleDials,body.bloom #heldMotion,body.bloom #movement,body.bloom #motionDials,body.bloom #motionDials~hr,body.bloom #inspectOpen~.section,body.bloom #materials,body.bloom #typePlace{display:none!important}
+body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .pad .patch canvas{height:100%;object-fit:cover}
+#bloomPanel{margin-top:14px} #bloomPhrase{width:100%;margin:8px 0}
+</style></head>
 <body>
 <div id="tour" hidden></div>
 <header class="bar">
@@ -25,8 +29,8 @@
       <i></i><button id="undo" data-icon="undo" title="Undo · Ctrl Z"></button><button id="redo" data-icon="redo" title="Redo · Ctrl Shift Z"></button>
     </div>
     <div id="songMeta">
-      <div class="identity"><b id="songTitle">The Open Road</b><span id="projectTitle">American Fable</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
-      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.9</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
+      <div class="identity"><b id="songTitle">Night Bloom</b><span id="projectTitle">Soft Relay</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
+      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.10</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
     </div>
   </div>
   <span hidden id="title"></span><span hidden id="artist"></span>
@@ -100,7 +104,7 @@
     <div class="rack">
       <section id="looks" role="tabpanel">
         <div id="editionTools" hidden></div>
-        <div class="section"><b id="albumName">American Fable</b><span class="subtle mono">1–6</span></div>
+        <div class="section"><b id="albumName">Night Bloom</b><span class="subtle mono">1–6</span></div>
         <div class="shelfSwitch"><div id="lookGroups"></div><button id="saveLook" data-icon="add" title="Save current arrangement · Custom"></button></div>
         <div class="pads" id="pads"></div><div id="otherPads" class="pads" hidden></div>
         <div class="padHint" id="padHint">Drag to Looks · Click to apply</div>
@@ -111,6 +115,7 @@
       </section>
       <section id="motion" role="tabpanel" hidden>
         <div id="editionMotion"></div>
+        <section id="bloomPanel" hidden><div class="section"><b>Botanical motion</b><button class="mini" id="resetBloom" data-icon="reset" title="Reset botanical controls"></button></div><div id="bloomDials"></div></section>
         <div id="spanDial"><section id="cuts">
          <div class="toolRow"><b id="cutHeading">Transitions</b><span id="cutName"></span><button id="listenCut" data-icon="audition" class="mini" title="Audition transition · A"></button></div>
          <div id="cutType"></div>
@@ -141,6 +146,7 @@
         <div class="lineEdit"><input type="text" id="line" maxlength="120" aria-label="Text on the sun" placeholder="Type a line…" autocomplete="off"></div>
         <div id="patterns"></div>
         <div id="sizeDials"></div>
+        <button id="bloomPhrase" hidden aria-pressed="false" title="Hold the verse and animate the chorus">Motion on chorus</button>
         <div id="fixedOptions" class="toolRow" hidden><b>Fixed</b><button id="fixedWords" aria-pressed="false">Highlight word</button><button id="fixedFade" aria-pressed="false">Crossfade</button></div>
         <div id="letterFlow">
          <div class="toolRow"><b>Motion</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
@@ -188,7 +194,7 @@
 
     </div>
     <div class="timeWing">
-    <div id="counter" class="mono"><span id="position" role="button" tabindex="0" title="Drag to scrub · Click to enter minutes:seconds:frames">00:00:00</span><span class="total"> / <span id="duration">00:44:00</span></span></div>
+    <div id="counter" class="mono"><span id="position" role="button" tabindex="0" title="Drag to scrub · Click to enter minutes:seconds:frames">00:00:00</span><span class="total"> / <span id="duration">00:40:00</span></span></div>
     </div>
     <div class="controls" role="group" aria-label="Playback">
       <button id="songStart" data-icon="prev" title="Beginning"></button><button id="back" data-icon="stepL" title="Previous frame"></button><button id="play" data-icon="play" title="Play · Space"></button><button id="ahead" data-icon="stepR" title="Next frame"></button><button id="songEnd" data-icon="next" title="End"></button>
@@ -217,8 +223,8 @@
       <div class="track bandHead"><button class="trackName" data-icon="structure" id="newSection" title="New section · Shift M">Sections</button><button class="mini" data-icon="add" id="addSection" title="Define a song section"></button></div>
       <div class="track bandHead"><button class="trackName" data-icon="markCue" id="addMarker" title="Mark this moment · M">Markers</button><button class="mini" data-icon="noteCue" id="addNote" title="Client Note"></button></div>
       <div class="track">
-        <button id="audioOpen"  title="Open audio or drop it anywhere" class="trackName" data-icon="wave"><span><b id="audioName">The Open Road</b><small id="audioInfo">Test Audio</small></span></button>
-        <button class="mini" id="demo" data-icon="reset" title="Open demo · The Open Road (00:44)" hidden></button>
+        <button id="audioOpen"  title="Open audio or drop it anywhere" class="trackName" data-icon="wave"><span><b id="audioName">Night Bloom</b><small id="audioInfo">Test Audio</small></span></button>
+        <button class="mini" id="demo" data-icon="reset" title="Open demo · Night Bloom (00:40)" hidden></button>
         <button class="mini" id="browse" data-icon="folder" title="Import Audio"></button>
       </div>
       <div class="track">

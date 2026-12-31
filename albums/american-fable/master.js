@@ -3,8 +3,8 @@ import {album} from './project.js'
 import {newPart,sheetText} from '../../src/modules/structure.js'
 import {lowdragIndex} from '../../assets/fonts/library.js'
 
-export const masterId='american-fable-take-6b'
-export const recordedFrames=Math.ceil(11179736*24/48000)
+import {masterId,recordedFrames} from '../../src/modules/legacy.js'
+export {masterId,recordedFrames,legacyTest} from '../../src/modules/legacy.js'
 const frame=s=>Math.round(s*24)
 const map=[
  ['Intro',0,0,'cut'],['Verse 1',22.44,1,'tear'],['Chorus 1',52.69,4,'ink'],
@@ -66,13 +66,3 @@ export function upgradeFactoryMap(s,history){
 }
 
 // Match known test titles across file-name IDs, project UUIDs and old punctuation.
-// Do not use artwork, recency, length or a generic "Demo" suffix alone.
-export function legacyTest(x){
- if(x.template||[masterId,'demo','starter','american-fable-02-210'].includes(x.id)||x.id.startsWith('edition-'))return false
- const norm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/\.(wav|mp3|flac|aiff?|m4a|avs)$/,'').replace(/[^a-z0-9]+/g,' ').trim()
- const name=norm(x.name||x.source)
- if(/^(?:02 |2 )?high scalers$/.test(name))return true
- if(/^(?:american fable|the open road) (?:demo|rehearsal|untimed|test)(?: (?:copy )?\d+| copy)?$/.test(name))return true
- if(name==='american fable')return [1056,5040].includes(x.frames)||x.hasAudio===false||/^(02 high scalers|american fable untimed|the open road|road test)$/.test(norm(x.source))
- return name==='the open road'&&x.frames===1056
-}

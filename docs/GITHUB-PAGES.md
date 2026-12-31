@@ -4,7 +4,7 @@
 | --- | --- |
 | [Studio](https://ivanvidovic.github.io/album/) | Live release |
 | [Preview](https://ivanvidovic.github.io/album/preview/) | Test the next build separately before promotion |
-| [Demo](https://ivanvidovic.github.io/album/?demo) | Open the 44-second demo in the live release |
+| [Demo](https://ivanvidovic.github.io/album/?demo) | Open Night Bloom, the 40-second demo |
 | [Rehearsal](https://ivanvidovic.github.io/album/?rehearsal) | Open the silent 3:30 rehearsal |
 
 The preview is a separate copy of the web app. It begins with the same version as live. Its project library, settings and shortcuts have separate storage keys. Both URLs are public and share one web origin. Keep recordings and private project copies out of the repository.
@@ -19,13 +19,17 @@ The preview is a separate copy of the web app. It begins with the same version a
 
 The project includes its audio. The site reads it locally. A link to Studio does not include the file. Automatic recovery depends on available browser storage. The browser version has no native encoder service.
 
+## Test the demo
+
+Use [the preview demo](https://ivanvidovic.github.io/album/preview/?demo) to try the [Night Bloom walkthrough](BETA-48.10.md). The regular link restores local work.
+
 ## Test the example albums
 
 Open Records and select Browse. In settings, enable Example Projects and raise Count to 30 to show every example. The released collection uses the Undertow file for example index 28. The silent rehearsal is generated locally.
 
 ## Publish a candidate
 
-Keep the root release unchanged while testing. Update the preview directory with the candidate runtime, including index.html and the src, albums, assets, lib, licenses and models directories. Retain relative URLs and the preview storage guard. Use only the approved demo and 30 example MP3s. Never include the American Fable WAV, .avs files, local servers or project archives. Inspect the staged file list and preserve .nojekyll. Push only after checking that main is still at the expected commit.
+Keep the root release unchanged while testing. Update the preview directory with the candidate runtime, including index.html and the src, albums, assets, lib, licenses and models directories. Retain relative URLs and the preview storage guard. Use only Night Bloom, the earlier practice instrumental and the 30 approved example MP3s. Never include the American Fable WAV, .avs files, local servers or project archives. Inspect the staged file list and preserve .nojekyll. Push only after checking that main is still at the expected commit.
 
 Once Pages finishes deploying, verify the release number and both URLs in fresh browser profiles. Check playback, artwork, Records, private project import, refresh and isolation. After approval, promote the tested runtime to the root and leave the test link available. Roll back by reverting the deployment commit.
 
