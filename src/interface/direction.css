@@ -1,0 +1,127 @@
+/* Keep the bottom of the palette, commands, and following inspector rows
+   fixed while switching techniques. The duration always owns the top row. */
+.transitionFoot{
+ --wheel:88px;--space:12px;position:relative;isolation:isolate;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px 44px;
+ align-content:center;height:94px;overflow-anchor:none;margin-top:5px
+}
+.transitionFoot>.dial{grid-column:1;grid-row:1;align-self:end;min-width:0}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .transitionFoot>.dial{margin-top:0}
+.transitionFoot.hasStroke>.dial{margin-left:calc(var(--wheel) + var(--space))}
+.durationScale{grid-column:1;grid-row:2;align-self:start;display:flex;justify-content:space-between;
+ color:var(--quiet);margin:0 6px;font:10px/1 DM,monospace;pointer-events:none;
+ padding-top:9px;background:repeating-linear-gradient(90deg,var(--range) 0 1px,transparent 1px calc(100% / 24)) top left/100% 4px no-repeat}
+.durationScale span{position:relative;width:0;text-indent:-.55em}
+.durationScale span:before{content:'';background:var(--quiet);position:absolute;left:0;bottom:calc(100% + 2px);height:7px;width:1px}
+.hasStroke .durationScale{display:none}
+.transitionFoot:has(.pausedDial) .durationScale{opacity:.36}
+.strokeRack{display:contents}
+.strokeRack[hidden]{display:none}
+.strokeData{grid-column:1;grid-row:2;min-width:0;margin-left:calc(var(--wheel) + var(--space));align-self:center}
+.strokeNumbers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px 25px;gap:2px;align-items:center}
+:is(#quickMenu,#motion,#sheetContent) .strokeNumbers button{
+ display:flex;align-items:center;justify-content:center;padding:0;margin:0;height:28px;
+ min-width:0;width:100%;color:var(--muted);border:none;background:none;box-shadow:none;border-radius:4px
+}
+:is(#quickMenu,#motion,#sheetContent) .strokeNumbers button.measure{
+ flex-direction:column;align-items:start;gap:2px;height:40px;padding:0 2px;
+ text-align:left;cursor:ew-resize;touch-action:none;user-select:none
+}
+.strokeNumbers .measure span{font:520 11px/1.15 Albert,sans-serif}
+.strokeNumbers .measure b{font:400 12.5px/1.25 DM,monospace;color:var(--fg);font-variant-numeric:tabular-nums}
+:is(#quickMenu,#motion,#sheetContent) .strokeNumbers button:hover:not(:disabled){background:var(--hover);color:var(--fg)}
+:is(#quickMenu,#motion,#sheetContent) .strokeNumbers button.rollStroke{color:var(--fg);background:var(--well)}
+:is(#quickMenu,#motion,#sheetContent) .strokeNumbers button.rollStroke:hover{background:var(--on)}
+:is(#quickMenu,#motion,#sheetContent) .strokeNumbers button:focus-visible{outline:1px solid var(--fg);outline-offset:1px}
+:is(#quickMenu,#motion,#sheetContent) .strokeNumbers button svg{width:17px;height:17px}
+:is(#quickMenu,#motion,#sheetContent) .strokeNumbers .resetStroke svg{width:14px;height:14px}
+:is(#quickMenu,#motion,#sheetContent) .strokeNumbers .resetStroke:disabled{opacity:.22}
+.strokeFace{grid-column:1;grid-row:1/3;align-self:center;justify-self:start;
+ width:var(--wheel);height:var(--wheel);border-radius:50%;cursor:grab;touch-action:none;
+ user-select:none;-webkit-touch-callout:none}
+.strokeFace>svg{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+.strokeFace .disc{fill:var(--well);stroke:var(--edge);stroke-width:1.5}
+.strokeFace .ticks{stroke:var(--muted)}
+.strokeFace .sector{fill:var(--warn);opacity:.18}
+.strokeFace .sides{stroke:var(--warn);stroke-width:1;opacity:.68;fill:none}
+.strokeFace .track{fill:none;stroke:var(--quiet);stroke-opacity:.42;stroke-width:1}
+.strokeFace .arrow{fill:none;stroke:var(--fg);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.strokeFace .hub{fill:var(--fg);stroke:var(--well);stroke-width:1.4}
+.strokeFace .limits{fill:var(--fg);stroke:var(--well);stroke-width:1.3}
+.strokeFace .picks{fill:var(--warn);stroke:var(--well);stroke-width:1.1}
+.strokeFace:hover .disc,.strokeRack.turning .disc{stroke:var(--muted)}
+.strokeRack.turning .strokeFace{cursor:grabbing}
+.strokeRack.turning[data-mode="spread"] .limits{fill:var(--warn)}
+.strokeRack.locked>*{opacity:.44;pointer-events:none}
+.transitionFoot{container-type:inline-size}
+@container (max-width:292px){
+ .transitionFoot.hasStroke>.dial,.strokeData{margin-left:86px}
+ .strokeFace{height:80px;width:80px}
+ .strokeNumbers{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 26px 21px;gap:0}
+ .strokeNumbers .measure span{font-size:10px}
+ .strokeNumbers .measure b{font-size:11.5px}
+}
+
+/* Twelve choices stay in identical keyboard and pointer positions across
+   Motion, Auto and the timeline. The third column separates the families. */
+:is(#quickMenu,#sheetContent) .choices.cutBank.tiles{
+ grid-template-columns:repeat(6,minmax(0,1fr));padding:3px;gap:2px;position:relative;
+ background:var(--well);isolation:isolate;overflow:visible
+}
+:is(#cuts,#quickMenu,#sheetContent) .cutBank.tiles:after{
+ content:'';position:absolute;inset:7px auto 7px 50%;width:1px;background:var(--edge);pointer-events:none
+}
+:is(#cuts,#quickMenu,#sheetContent) .cutBank.tiles button{height:44px;gap:4px;overflow:visible;font:550 11px/1.1 Albert,sans-serif;padding:0;white-space:nowrap}
+:is(#cuts,#quickMenu,#sheetContent) .cutBank.tiles button:nth-child(6n+3){width:calc(100% - 2px);margin-right:2px}
+:is(#cuts,#quickMenu,#sheetContent) .cutBank.tiles button:nth-child(6n+4){width:calc(100% - 2px);margin-left:2px}
+:is(#cuts,#quickMenu,#sheetContent) .cutBank.tiles button svg{height:20px;width:20px}
+:is(#quickMenu,#motion,#sheetContent) .toolRow.cutHead{height:30px;min-height:30px;gap:6px;margin:0 0 5px;flex-wrap:nowrap}
+.cutHead>b,.cutHead>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cutHead.hasDirection>b{display:none}
+.cutHead.hasDirection>span{margin:0 auto 0 0;color:var(--fg);font:600 13px/1.22 Albert,sans-serif}
+:is(#quickMenu,#motion,#sheetContent) .toolRow .cutVariation{display:flex;align-items:center;justify-content:center;background:none;min-width:24px;width:24px;height:24px;padding:0;color:var(--muted)}
+:is(#quickMenu,#motion,#sheetContent) .toolRow .cutVariation svg{width:17px;height:17px}
+:is(#quickMenu,#motion,#sheetContent) .toolRow .cutVariation:hover:not(:disabled){color:var(--fg);background:var(--hover)}
+.cutHead .strokeData{margin:0;align-self:center}
+.cutHead .strokeNumbers{grid-template-columns:47px 48px 26px 20px;gap:2px}
+:is(#quickMenu,#motion,#sheetContent) .cutHead .strokeNumbers button.measure{align-items:center;height:26px}
+.cutHead .measure span{display:none}
+.cutHead .strokeNumbers .measure b{font:400 11.5px/1.2 DM,monospace}
+.cutHead .strokeData[inert]{opacity:.46}
+.transitionFoot{--wheel:82px;--space:14px;grid-template-rows:46px 46px;height:102px;align-content:center}
+.transitionFoot>.dial,.transitionFoot .materialControl,.transitionFoot.hasStroke>.dial{margin-left:calc(var(--wheel) + var(--space))}
+.transitionFoot .materialControl{grid-row:2;grid-column:1;align-self:end;min-width:0}
+.transitionFoot .transitionLoupe{grid-column:1;grid-row:1/3;align-self:center;width:var(--wheel);height:var(--wheel);border-radius:50%;background:var(--well);box-shadow:0 0 0 1px var(--edge);pointer-events:auto}
+.transitionFoot .strokeFace{width:var(--wheel);height:var(--wheel)}
+.transitionFoot .transitionNote{display:flex;align-items:center;min-height:41px;font:500 12px/1.2 Albert;color:var(--muted)}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .transitionFoot .dial{margin-block:0;row-gap:0;min-width:0;color:var(--muted);font:520 12px/1.23 Albert,sans-serif}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .transitionFoot output{font:400 11.5px/1.2 DM,monospace;color:var(--fg);white-space:nowrap}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .transitionFoot .dial button.revert{display:flex;align-items:center;justify-content:center;width:19px;height:20px;padding:0}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .transitionFoot .dial button.revert svg{width:14px;height:14px}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .transitionFoot .dial input[type=range]{height:20px}
+:is(#quickMenu,#motion,#sheetContent) .transitionFoot :is([hidden]),:is(#quickMenu,#motion,#sheetContent) .cutHead [hidden]{display:none!important}
+@container(max-width:303px){.transitionFoot>.dial,.transitionFoot .materialControl,.transitionFoot.hasStroke>.dial{margin-left:80px}.transitionFoot .strokeFace,.transitionFoot .transitionLoupe{height:70px;width:70px}}
+@media(max-width:380px){:is(#cuts,#quickMenu,#sheetContent) .cutBank.tiles button{font-size:10.5px}}
+
+/* Tear fits the same footprint as the other transitions. */
+.transitionFoot.paperTools .transitionLoupe{grid-row:1;width:42px;height:42px;justify-self:start;margin-left:calc((var(--wheel) - 42px) / 2)}
+.transitionFoot.paperTools .materialControl{margin-left:0;width:var(--wheel);justify-self:start}
+.transitionFoot .paperControl{grid-column:1;grid-row:2;align-self:end;min-width:0;margin-left:calc(var(--wheel) + var(--space))}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .paperTools .materialControl .dial{grid-template-columns:minmax(0,1fr) auto 16px;column-gap:1px;font-size:11.5px}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .paperTools .materialControl .dial .revert{width:16px;min-width:0}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .paperTools .materialControl output{font-size:10.5px}
+.paperControl .dial{grid-template-columns:auto minmax(0,1fr) auto 19px;column-gap:3px}
+.paperControl .dial output{grid-column:2;grid-row:1;justify-self:center}
+.transitionFoot .paperControl .dial button.revert{grid-column:4;grid-row:1}
+.paperControl .dial .toStrips{grid-column:1;grid-row:1}
+.paperControl .dial .toScraps{grid-column:3;grid-row:1}
+.paperControl .dial input{grid-column:1/-1;grid-row:2}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .transitionFoot .paperControl .dial button.tearEnd{display:flex;align-items:center;justify-content:center;background:transparent;padding:0;height:20px;font:560 12px/1 Albert,sans-serif;min-width:0;width:auto;color:var(--muted)}
+:is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .transitionFoot .paperControl .dial button.tearEnd:is(:hover,[aria-pressed=true]){color:var(--fg)}
+@container(max-width:303px){
+ .transitionFoot.paperTools .materialControl{width:73px}
+ .transitionFoot.paperTools .transitionLoupe{margin-left:15px}
+ .transitionFoot.paperTools .paperControl{margin-left:80px}
+ :is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .paperTools .materialControl .dial{font-size:10.5px;column-gap:0}
+ :is(#quickMenu .quickTools,#sheetContent .recipeCut,#motion) .paperTools .materialControl output{font-size:10px}
+}

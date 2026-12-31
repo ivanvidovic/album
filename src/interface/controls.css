@@ -1,0 +1,180 @@
+/* Shared command geometry. Artwork, timeline clips and swatches own their shape. */
+:root{
+ --control-size:32px;--compact-size:26px;--control-radius:5px;--control-gap:6px;
+ --icon-size:18px;--compact-icon:16px;--icon-weight:1.7;
+ --selected-face:color-mix(in srgb,color-mix(in srgb,var(--fg) 12%,var(--bg)),var(--on) var(--night));--pressed-face:color-mix(in srgb,var(--on) 85%,var(--fg));
+}
+
+:is(.bar,.transport,.actions,.section,.deliveryFoot,.toolRow,.projectTools,.lineEdit,.zoom,.cluster) button,
+button.mini{border-radius:var(--control-radius);gap:var(--control-gap);align-items:center;justify-content:center}
+:is(.bar,.transport,.actions,.section,.deliveryFoot,.toolRow,.projectTools,.lineEdit,.zoom,.cluster) button>svg,
+button.mini>svg{width:var(--icon-size);height:var(--icon-size);stroke-width:var(--icon-weight);flex:none}
+:is(.section,.toolRow,.lineEdit,#quickMenu,.switch,.segments) button,button.mini{--icon-size:var(--compact-icon)}
+:is(.bar,.transport,.section,.deliveryFoot,.toolRow,.projectTools,.lineEdit,.cluster) button:not(.primary):enabled:is([aria-pressed=true],:active){
+ background:var(--selected-face);color:var(--fg);box-shadow:none
+}
+:is(.bar,.transport,.section,.deliveryFoot,.toolRow,.projectTools,.lineEdit,.cluster) button:not(.primary):enabled[aria-pressed=true]:hover{background:var(--pressed-face)}
+@media(pointer:coarse){:root{--control-size:36px;--compact-size:30px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+/* Fixed symmetric tracks keep Play stationary, regardless of label widths. */
+#deck .transport{
+ --sideTime:165px;--keySize:32px;--groupSpace:12px;
+ display:grid;grid-template-columns:minmax(0,1fr) var(--sideTime) auto var(--sideTime) minmax(0,1fr);
+ grid-template-rows:1fr;align-items:center;gap:0;padding-inline:12px;overflow:visible
+}
+#deck .transport>div{display:flex;align-items:center;grid-area:auto;margin:0}
+#deck .transport .toolWing{gap:var(--groupSpace);white-space:nowrap}
+#deck .transport .zoomWing,#deck .transport .timeWing{justify-self:end}
+#deck .transport .controls{gap:3px;justify-self:center}
+#deck .transport .controls button:not(#play),#deck .transport .repeatWing button{min-width:var(--keySize);width:var(--keySize);padding:0;margin:0}
+#deck .transport #play{width:38px;min-width:38px;margin:0 3px;padding:0}
+#deck .transport .timeWing{padding-right:16px}
+#deck .transport .repeatWing{padding-left:16px;gap:2px}
+#deck .transport :is(#counter,#clipTools,#editTools,#deckToggle,#modes,#take,.zoom){margin:0;grid-area:auto}
+#deck .transport :is(#clipTools,.zoom){border-left:1px solid var(--edge);padding-left:var(--groupSpace)}
+#deck .transport #take{width:68px;min-width:68px;padding:0}
+@media(max-width:1500px){
+ #deck .transport{--groupSpace:7px;--sideTime:160px}
+ #deck .transport #takeInfo{display:none}
+ #deck .transport #take{min-width:30px;width:30px}
+}
+@media(max-width:1350px){
+ #deck .transport #modes span{display:none}
+ #deck .transport #modes button{width:30px;padding:0}
+}
+@media(max-width:1210px){
+ #deck .transport{--sideTime:82px;--keySize:29px;padding-inline:7px}
+ #deck .transport #counter .total{display:none}
+ #deck .transport .repeatWing{padding-left:8px}
+ #deck .transport .timeWing{padding-right:10px}
+ #deck .transport .toolWing button{width:29px;min-width:29px;padding:0}
+}
+@media(max-width:950px){
+ #deck .transport{--groupSpace:4px;--keySize:26px;--sideTime:70px}
+ #deck .transport .controls{gap:0}
+ #deck .transport .zoom input{width:48px}
+ #deck .transport .toolWing :is(button,#modes button,#take){width:25px;min-width:25px}
+}
+@media(max-width:820px){
+ #deck .transport{height:76px;grid-template-columns:1fr auto 1fr;grid-template-rows:1fr 1fr;--keySize:30px;--groupSpace:7px}
+ #deck .transport .timeWing{grid-area:1/1}
+ #deck .transport .controls{grid-area:1/2}
+ #deck .transport .repeatWing{grid-area:1/3}
+ #deck .transport .composeWing{grid-area:2/1/3/4;justify-self:start}
+ #deck .transport .zoomWing{grid-area:2/1/3/4}
+ #deck .transport .toolWing :is(button,#modes button,#take){width:28px;min-width:28px}
+ #deck .transport .controls{gap:2px}
+}
+@media(max-width:530px){
+ #deck .transport{--keySize:26px;--groupSpace:3px;padding-inline:4px}
+ #deck .transport .toolWing :is(button,#modes button,#take){min-width:24px;width:24px}
+ #deck .transport .toolWing :is(.zoom,#modes,#clipTools,#editTools),#deck .transport .controls{gap:0}
+ #deck .transport .zoom input{display:none}
+}
+@media(max-width:383px){
+ #deck .transport .toolWing :is(button,#modes button,#take){min-width:21px;width:21px}
+ #deck .transport{--groupSpace:1px;--keySize:24px}
+ #deck .transport #play{min-width:32px;width:32px}
+}
+#deck .transport .zoomWing{width:max-content}
+#deck .transport .zoomWing .zoom{width:max-content;flex:none;max-width:none}
+#deck .transport #deckToggle{position:static}
+@media(max-width:820px){
+ #deck .transport{position:relative}
+ #deck .transport .zoomWing{position:absolute;grid-area:auto;right:6px;bottom:4px;height:33px}
+}
+@media(max-width:820px){#deck .transport{width:100vw;max-width:100%;min-width:0;box-sizing:border-box}}
+/* Apply the same hit rectangle to every transport state, including capture. */
+#deck .transport{--face-size:min(var(--control-size),34px)}
+#deck .transport :is(.toolWing,.controls,.repeatWing) button{
+ height:var(--face-size);min-height:var(--face-size);border:0;border-radius:var(--control-radius);
+ line-height:1;gap:var(--control-gap);box-shadow:none;align-items:center;justify-content:center
+}
+#deck .transport :is(.toolWing,.controls,.repeatWing) button>svg{
+ width:var(--icon-size);height:var(--icon-size);stroke-width:var(--icon-weight);margin:0
+}
+#deck .transport :is(#modes,#clipTools,#editTools,.controls,.zoom,.repeatWing){align-items:center}
+#deck .transport :where(#modes button,#take){background:transparent}
+#deck .transport :is(#modes,.toolWing,.controls,.repeatWing) button:enabled:hover{background:var(--hover);color:var(--fg)}
+#deck .transport :is(#modes,.toolWing,.controls,.repeatWing) button:enabled:is([aria-pressed=true],:active){background:var(--selected-face);color:var(--fg)}
+#deck .transport :is(#modes,.toolWing,.controls,.repeatWing) button:enabled[aria-pressed=true]:hover{background:var(--pressed-face)}
+#deck .transport #take[aria-pressed=true]{color:var(--warn)}
+#deck .transport #play{background:var(--fg);color:var(--invert)}
+#deck .transport #play:enabled:hover{background:color-mix(in srgb,var(--fg) 87%,var(--bg))}
+#deck .transport #play:enabled:active{background:color-mix(in srgb,var(--fg) 75%,var(--bg))}
+@media(max-width:950px){#deck .transport{--icon-size:var(--compact-icon);--face-size:30px}}
+@media(max-width:530px){#deck .transport{--face-size:28px}}
+
+/* Shared Studio command scales. Keep artwork, tab stacks and transport geometry independent. */
+:root{--compact-size:28px;--micro-size:24px;--micro-icon:14px;--row-gap:6px;--panel-pad:12px}
+@media(pointer:coarse){:root{--compact-size:34px;--micro-size:30px}}
+.bar :is(nav,.cluster){align-items:center;gap:3px}
+.bar :is(nav,.signature) button:not(#information),#workspaces button{
+ height:var(--control-size);border-radius:var(--control-radius);gap:var(--control-gap);align-items:center;justify-content:center
+}
+.bar :is(nav,.signature) button:not(#information)>svg,#workspaces button>svg{
+ width:var(--icon-size);height:var(--icon-size);stroke-width:var(--icon-weight)
+}
+.bar nav #mapSong{padding-inline:8px;font:500 12px Albert,sans-serif}
+.bar nav i,.bar .signature i{margin-inline:5px;height:16px}
+#stage :is(#formats,#lensControls,#qualityBar){display:flex;align-items:center;border-radius:calc(var(--control-radius) + 2px);padding:2px;gap:1px;height:auto}
+#stage :is(#formats,#viewportTools) button,#outputDock :is(.segments,.deliveryFoot,.timeLineHeader,.deliveryTitle) button:not(.mini),
+:is(aside,#sheetContent,#palette) :is(.switch,.segments,.toolRow) button:not(.revert,.mini,.linkControl,.pad){
+ height:var(--compact-size);border-radius:var(--control-radius);font-size:12px;gap:5px;align-items:center
+}
+#stage :is(#formats,#viewportTools) button svg,#outputDock :is(.segments,.deliveryFoot,.deliveryTitle) button svg,aside .tabs button svg{
+ width:var(--compact-icon);height:var(--compact-icon);stroke-width:var(--icon-weight)
+}
+#stage #viewportTools{align-items:center;gap:6px}
+#stage #viewportTools #viewScale{font-variant-numeric:tabular-nums;min-width:46px}
+#stage #viewportTools #lensControls button:not(#viewScale){width:var(--compact-size)}
+:is(aside,#palette,#sheetContent,#quickMenu) .dial output{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+:is(aside,#palette,#sheetContent) .section>b,aside .toolRow>b{font:600 13px/1.3 Albert,sans-serif}
+:is(aside,#palette,#sheetContent) :is(.section,.toolRow){min-height:var(--compact-size);align-items:center;gap:var(--row-gap)}
+:is(#outputDock,#palette,#composeTools,#sheetContent,#quickMenu) :is(button.revert,button.linkControl,button.mini){
+ min-width:var(--micro-size);height:var(--micro-size);padding-inline:3px;border-radius:var(--control-radius);justify-content:center
+}
+:is(#outputDock,#palette,#composeTools,#sheetContent,#quickMenu) :is(button.revert,button.linkControl,button.mini)>svg{width:var(--micro-icon);height:var(--micro-icon)}
+:is(#outputDock,#palette,#composeTools,#sheetContent) button.mini:has(span){width:auto}
+:is(aside,#palette,#quickMenu,#sheetContent) :is(.dial,.chainRow){align-items:center}
+:is(#outputDock,#composeTools,.commands,dialog,textarea,select,#quickMenu,.keyList){scrollbar-width:thin;scrollbar-color:var(--range) transparent}
+:is(#outputDock,#composeTools,.keyList){scrollbar-gutter:stable}
+:is(dialog,aside,#palette,#quickMenu) :is(select,textarea,input[type=text],input[type=search],input[type=number]){
+ border-radius:var(--control-radius);min-height:var(--compact-size);padding-inline:8px;font-variant-numeric:tabular-nums
+}
+dialog:not(#quickMenu){border-radius:10px}
+#tip{font:500 12px/1.35 Albert,sans-serif;border-radius:var(--control-radius);padding:6px 9px;max-width:min(300px,90vw);pointer-events:none}
+:is(button,select,textarea,input):focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+#quickMenu{min-width:min(208px,calc(100vw - 12px));padding:6px;max-width:calc(100vw - 12px)}
+#quickMenu:not(.hasTools){width:max-content;max-width:min(320px,calc(100vw - 12px))}
+#quickMenu:not(.hasTools) .commands{grid-template-columns:minmax(0,1fr)}
+#quickMenu .commands button{
+ display:grid;grid-template-columns:var(--compact-icon) minmax(0,1fr) auto;align-items:center;gap:7px;
+ text-align:left;border-radius:var(--control-radius);min-height:var(--compact-size);height:auto;padding:4px 7px;font:500 12px/1.3 Albert,sans-serif
+}
+#quickMenu .commands button span{grid-column:2;white-space:normal;overflow-wrap:anywhere}
+#quickMenu .commands button svg{grid-column:1;width:var(--compact-icon);height:var(--compact-icon)}
+#quickMenu .commands button kbd{grid-column:3;font-size:11px}
+#quickMenu .commands button:enabled:is(:hover,:focus-visible){background:var(--hover)}
+#quickMenu .commands button:enabled:active{background:var(--selected-face)}
+@media(max-width:1100px){
+ .bar nav #mapSong{padding-inline:4px}
+ .bar :is(nav,.signature) button:not(#information)>svg{width:16px;height:16px}
+ .bar nav i,.bar .signature i{margin-inline:2px}
+}
+@media(max-width:780px){
+ .bar :is(nav,.cluster){gap:1px}
+ #stage #viewportTools{gap:2px}
+ #stage :is(#formats,#viewportTools) button{font-size:11px}
+ #stage #viewportTools #lensControls button:not(#viewScale){width:24px}
+
+}
+@media(max-width:380px){#quickMenu .commands{grid-template-columns:minmax(0,1fr)}}
+.bar nav #mapSong>svg{display:none}
+#outputDock .timeDials .dial{height:var(--micro-size);grid-template-rows:var(--micro-size) 0}
+@media(max-width:600px){
+ .bar nav #mapSong{font-size:0;gap:0;padding:0;min-width:26px}
+ .bar nav #mapSong>svg{display:block}
+ .bar #pending28{display:none}
+ .bar #songMeta{min-width:0}
+}

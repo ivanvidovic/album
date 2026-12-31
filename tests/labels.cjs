@@ -1,0 +1,75 @@
+// Round-trip the PNG label in an independent profile. Do not use a real user's journal.
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const {mkdtempSync,rmSync}=require('node:fs'),path=require('node:path')
+const url=new URL(process.env.STUDIO_URL||'http://127.0.0.1:51842/')
+if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw Error('Local Studio required')
+;(async()=>{
+ const folder=mkdtempSync(path.join(require('node:os').tmpdir(),'records-'))
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--disable-gpu']})
+ const errors=[]
+ try{
+  async function boot(){
+   const p=await b.newPage({viewport:{width:1290,height:810}})
+   p.setDefaultTimeout(40000)
+   p.on('pageerror',e=>errors.push(e.message))
+   await p.addInitScript(()=>localStorage.setItem('studio.beta2.american-fable.quality','"low"'))
+   url.search='?canvas'
+   await p.goto(url.href)
+   await p.waitForFunction(()=>document.querySelector('#busy').hidden)
+   return p
+  }
+  let p=await boot()
+  const enter=async()=>{
+   await p.click('#recordsOpen')
+   await p.waitForFunction(()=>window.lastPassage?.direction==='in'&&!window.recordsBridge.moving)
+   const frame=p.frameLocator('#recFrame')
+   await frame.locator('#disc').click({button:'right',position:{x:(await frame.locator('#disc').boundingBox()).width*.8,y:(await frame.locator('#disc').boundingBox()).height*.5}})
+   await frame.locator('#proof').waitFor()
+   return frame
+  }
+  const master=()=>p.locator('#outputDock .albumMaster').getAttribute('data-board')
+  await p.click('#outputs')
+  assert.equal(await master(),'youtube')
+  const selected=()=>p.locator('#outputDock [data-queue][aria-checked=true]').evaluateAll(nodes=>nodes.map(n=>n.dataset.queue))
+  const queue=await selected()
+  await p.click('[data-board=canvas]',{button:'right'})
+  await p.getByText('Set as Album Cover',{exact:true}).click()
+  assert.equal(await master(),'canvas')
+  assert.deepEqual(await selected(),queue)
+  await p.click('#undo')
+  assert.equal(await master(),'youtube')
+  await p.click('#redo')
+  assert.equal(await master(),'canvas')
+  console.log('PASS sleeve selection, queue, undo and redo')
+  let frame=await enter()
+  assert.equal(await frame.locator('#stockName').textContent(),'Heritage')
+  const designs=new Set()
+  for(const style of ['Heritage','Catalog','Imprint','Split','Orbit']){
+   await frame.locator('[data-style='+style+']').click()
+   assert.equal(await frame.locator('#stockName').textContent(),style)
+   designs.add(await frame.locator('#proof').evaluate(el=>el.toDataURL().length))
+  }
+  assert.equal(designs.size,5)
+  console.log('PASS five distinct labels')
+  await frame.locator('#stockFile').setInputFiles(path.join(__dirname,'../albums/american-fable/art/sun.png'))
+  await frame.locator('#customStock').waitFor()
+  const image=await frame.locator('#proof').evaluate(el=>el.toDataURL())
+  await p.mouse.move(155,1);await p.waitForTimeout(440);await p.click('#recordsOpen');await p.waitForFunction(()=>!window.recordsBridge)
+  const dl=p.waitForEvent('download');await p.click('#collect')
+  const file=path.join(folder,'custom.avs')
+  await (await dl).saveAs(file)
+  await p.close()
+  p=await boot()
+  await p.locator('#projectFile').setInputFiles(file)
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('studio.beta2.american-fable.track')).startsWith('project-'))
+  if(!await p.locator('#outputDock .albumMaster').isVisible())await p.click('#outputs')
+  assert.equal(await master(),'canvas')
+  console.log('PASS sleeve persists in portable project')
+  frame=await enter()
+  await frame.locator('#customStock').waitFor()
+  assert.equal(await frame.locator('#stockName').textContent(),'Custom')
+  assert(await frame.locator('#proof').evaluate((el,img)=>el.toDataURL()===img,image))
+  assert.deepEqual(errors,[])
+  console.log('PASS custom art in a new browser context and portable project')
+ }finally{await b.close();rmSync(folder,{force:true,recursive:true})}
+})()

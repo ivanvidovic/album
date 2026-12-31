@@ -1,0 +1,609 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Studio creative plan v1",
+  "description": "Use preview to verify song bounds, pinning and per-transition limits.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "album": {
+      "const": "american-fable"
+    },
+    "ops": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "look"
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cut": {
+                "enum": [
+                  "cut",
+                  "step",
+                  "pixel",
+                  "tear",
+                  "ink",
+                  "spatter",
+                  "brush",
+                  "loaded",
+                  "roller",
+                  "print",
+                  "etch",
+                  "burn"
+                ]
+              },
+              "placement": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end"
+                ]
+              },
+              "span": {
+                "type": "integer",
+                "minimum": 2
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "strength": {
+                "type": "number"
+              },
+              "tearMix": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "angle": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 359
+              },
+              "spread": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 180
+              },
+              "name": {
+                "enum": [
+                  "Cover",
+                  "Cliffs",
+                  "Motel",
+                  "Butterfly",
+                  "Poppies",
+                  "Wing + Hand"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4
+                },
+                "minItems": 6,
+                "maxItems": 6
+              },
+              "pin": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "op",
+              "frame"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "name"
+                ]
+              },
+              {
+                "required": [
+                  "values"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "transition"
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "cut": {
+                "enum": [
+                  "cut",
+                  "step",
+                  "pixel",
+                  "tear",
+                  "ink",
+                  "spatter",
+                  "brush",
+                  "loaded",
+                  "roller",
+                  "print",
+                  "etch",
+                  "burn"
+                ]
+              },
+              "placement": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end"
+                ]
+              },
+              "span": {
+                "type": "integer",
+                "minimum": 2
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "strength": {
+                "type": "number"
+              },
+              "tearMix": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "angle": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 359
+              },
+              "spread": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "op",
+              "frame"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "generate"
+              },
+              "from": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "pace": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 60,
+                "multipleOf": 0.1
+              },
+              "changes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "cut": {
+                "enum": [
+                  "cut",
+                  "step",
+                  "pixel",
+                  "tear",
+                  "ink",
+                  "spatter",
+                  "brush",
+                  "loaded",
+                  "roller",
+                  "print",
+                  "etch",
+                  "burn"
+                ]
+              },
+              "span": {
+                "type": "integer",
+                "minimum": 2
+              }
+            },
+            "required": [
+              "op",
+              "from",
+              "to",
+              "seed"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "settings"
+              },
+              "values": {
+                "type": "object",
+                "properties": {
+                  "motion": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 200,
+                    "multipleOf": 1
+                  },
+                  "texture": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 150,
+                    "multipleOf": 1
+                  },
+                  "sky": {
+                    "type": "number",
+                    "minimum": -18,
+                    "maximum": 18,
+                    "multipleOf": 0.1
+                  },
+                  "wiggle": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "pace": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 260,
+                    "multipleOf": 1
+                  },
+                  "interval": {
+                    "type": "number",
+                    "minimum": 65,
+                    "maximum": 155,
+                    "multipleOf": 1
+                  },
+                  "paint": {
+                    "type": "number",
+                    "minimum": 50,
+                    "maximum": 150,
+                    "multipleOf": 1
+                  },
+                  "markWidth": {
+                    "type": "number",
+                    "minimum": 25,
+                    "maximum": 200,
+                    "multipleOf": 1
+                  },
+                  "taper": {
+                    "type": "number",
+                    "minimum": -50,
+                    "maximum": 100,
+                    "multipleOf": 1
+                  },
+                  "scatter": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "multipleOf": 1
+                  },
+                  "ride": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "multipleOf": 1
+                  },
+                  "roll": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "multipleOf": 1
+                  },
+                  "drift": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "multipleOf": 1
+                  },
+                  "carX": {
+                    "type": "number",
+                    "minimum": -350,
+                    "maximum": 350,
+                    "multipleOf": 1
+                  },
+                  "carY": {
+                    "type": "number",
+                    "minimum": -140,
+                    "maximum": 65,
+                    "multipleOf": 1
+                  },
+                  "carSize": {
+                    "type": "number",
+                    "minimum": 40,
+                    "maximum": 170,
+                    "multipleOf": 1
+                  },
+                  "flecks": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "multipleOf": 1
+                  },
+                  "print": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "multipleOf": 1
+                  },
+                  "fiber": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "multipleOf": 1
+                  },
+                  "grain": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "multipleOf": 1
+                  },
+                  "fleckSize": {
+                    "type": "number",
+                    "minimum": 40,
+                    "maximum": 180,
+                    "multipleOf": 1
+                  },
+                  "inkSize": {
+                    "type": "number",
+                    "minimum": 40,
+                    "maximum": 180,
+                    "multipleOf": 1
+                  },
+                  "paperSize": {
+                    "type": "number",
+                    "minimum": 40,
+                    "maximum": 180,
+                    "multipleOf": 1
+                  },
+                  "grainSize": {
+                    "type": "number",
+                    "minimum": 40,
+                    "maximum": 180,
+                    "multipleOf": 1
+                  },
+                  "skyOffset": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "multipleOf": 0.1
+                  },
+                  "evolution": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 160,
+                    "multipleOf": 1
+                  },
+                  "wiggleHz": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 24,
+                    "multipleOf": 0.1
+                  },
+                  "size": {
+                    "type": "number",
+                    "minimum": 18,
+                    "maximum": 102,
+                    "multipleOf": 1
+                  },
+                  "spacing": {
+                    "type": "number",
+                    "minimum": -4,
+                    "maximum": 32,
+                    "multipleOf": 0.5
+                  },
+                  "lift": {
+                    "type": "number",
+                    "minimum": -75,
+                    "maximum": 260,
+                    "multipleOf": 1
+                  },
+                  "gain": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 200,
+                    "multipleOf": 1
+                  },
+                  "marqueeSpeed": {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 420,
+                    "multipleOf": 1
+                  },
+                  "marqueeGap": {
+                    "type": "number",
+                    "minimum": 0.25,
+                    "maximum": 6,
+                    "multipleOf": 0.05
+                  },
+                  "normalizeLyrics": {
+                    "type": "boolean"
+                  },
+                  "independent": {
+                    "type": "boolean"
+                  },
+                  "caption": {
+                    "type": "boolean"
+                  },
+                  "lightInk": {
+                    "type": "boolean"
+                  },
+                  "lyricMode": {
+                    "type": "boolean"
+                  },
+                  "lyricMotion": {
+                    "enum": [
+                      "hold",
+                      "scroll",
+                      "crawl",
+                      "step",
+                      "karaoke",
+                      "press"
+                    ]
+                  },
+                  "printFps": {
+                    "enum": [
+                      6,
+                      8,
+                      12,
+                      24
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "op",
+              "values"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "visual"
+              },
+              "id": {
+                "enum": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ]
+              }
+            },
+            "required": [
+              "op",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "frame"
+              },
+              "id": {
+                "enum": [
+                  "youtube",
+                  "canvas",
+                  "apple34",
+                  "apple11",
+                  "reels",
+                  "feed",
+                  "shorts",
+                  "story",
+                  "square",
+                  "tiktok",
+                  "stage",
+                  "custom"
+                ]
+              },
+              "scale": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 240
+              },
+              "x": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "y": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "op",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "const": "queue"
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "youtube",
+                    "canvas",
+                    "apple34",
+                    "apple11",
+                    "reels",
+                    "feed",
+                    "shorts",
+                    "story",
+                    "square",
+                    "tiktok",
+                    "stage",
+                    "custom"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "op",
+              "ids"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "version",
+    "album",
+    "ops"
+  ],
+  "additionalProperties": false
+}

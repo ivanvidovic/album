@@ -1,0 +1,19 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.ai
+*.psd
+*.wav
+*.aif
+*.aiff
+*.flac
+*.mp4
+*.mov
+*.zip
+*.mp3
+!assets/audio/road-test.mp3
+local/
+*.avs
+Launch Studio.bat
+Launch Studio.command
+Launch Studio.sh

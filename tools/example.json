@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "album": "american-fable",
+  "ops": [
+    {"op":"generate","from":120,"to":470,"seed":312,"changes":2,"pace":3.5,"cut":"ink","span":28},
+    {"op":"settings","values":{"grain":9,"wiggle":8.333333333333334,"wiggleHz":10}},
+    {"op":"frame","id":"canvas","scale":110,"y":-6},
+    {"op":"queue","ids":["youtube","canvas"]}
+  ]
+}

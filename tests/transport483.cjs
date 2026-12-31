@@ -1,0 +1,95 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--disable-gpu','--autoplay-policy=no-user-gesture-required']})
+ const p=await b.newPage({viewport:{width:1366,height:820}}),errors=[]
+ p.setDefaultTimeout(65000)
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+ try{
+ await p.addInitScript(()=>localStorage.setItem('studio.beta2.american-fable.quality','"auto"'))
+ await p.goto(process.env.STUDIO_URL||'http://127.0.0.1:51842/?canvas')
+ await p.waitForFunction(()=>document.querySelector('#busy').hidden)
+ const loop=await p.getAttribute('#loop','aria-pressed')
+ const snapping=await p.getAttribute('#snap','aria-pressed')==='true'
+ if(snapping)await p.click('#snap')
+ const w=await p.locator('#wave').boundingBox()
+ await p.mouse.click(w.x+w.width*.35,w.y+w.height/2)
+ await p.waitForTimeout(600)
+ const error=await p.evaluate(()=>{
+  const rect=id=>document.getElementById(id).getBoundingClientRect()
+  const h=rect('playhead'),r=rect('timeline')
+  return [h.x+h.width/2-(r.x+r.width*.35),h.width,r.width,r.x,rect('wave').width,rect('wave').x,document.getElementById('position').textContent]
+ })
+ console.log('Studio 35% head vs pointer in pixels',error)
+ if(snapping)await p.click('#snap')
+ await p.click('#recordsOpen')
+ await p.waitForFunction(()=>window.recordsBridge?.surface&&!recordsBridge.moving)
+ const r=p.frames()[1]
+ await r.waitForFunction(()=>ready&&sweep===1)
+ if(await r.evaluate(()=>track.paused))await r.click('#play')
+ await p.waitForTimeout(1100)
+ const metrics=await r.evaluate(async()=>{
+   const samples=[],angles=[],voice=host.clock.source,from=performance.now()
+   let t0
+   await new Promise(resolve=>requestAnimationFrame(function step(t){
+    if(t0)samples.push(t-t0)
+    angles.push(spinning?.currentTime)
+    t0=t
+    if(t-from<3400)requestAnimationFrame(step);else resolve()
+   }))
+   samples.sort((a,b)=>a-b)
+   return {frames:samples.length,median:samples[Math.floor(samples.length*.5)],p95:samples[Math.floor(samples.length*.95)],spin:angles.at(-1)-angles[0],rate:spinning?.playbackRate,voice:voice===host.clock.source,cost:paintCost}
+ })
+ console.log('Player cadence',metrics)
+ assert(metrics.spin>2000&&metrics.rate===1&&metrics.voice)
+ await r.click('#play')
+ await r.evaluate(()=>{track.currentTime=42})
+ await p.waitForTimeout(800)
+ const disc=await r.locator('#disc').boundingBox()
+ const turn=t=>p.mouse.move(disc.x+disc.width*(.5+.39*Math.cos(t)),disc.y+disc.height*(.5+.39*Math.sin(t)))
+ await turn(-.6);await p.mouse.down()
+ for(const t of [-.45,-.20,.15,.45])await turn(t)
+ const point=await r.evaluate(()=>[track.currentTime,drag?.k])
+ console.log('forward',point)
+ assert(point[0]>42&&point[1]==='disc')
+ for(const t of [.3,0,-.3])await turn(t)
+ assert(await r.evaluate(t=>track.currentTime<t,point[0]))
+ await p.mouse.up()
+ await r.waitForFunction(()=>!coast&&!drag&&!stylus)
+ const wave=await r.locator('#wave').boundingBox()
+ for(const themed of [false,true]){
+  if(themed){await p.keyboard.press('w');await r.waitForFunction(()=>!tide.active)}
+  await p.mouse.move(wave.x+.38*wave.width,wave.y+8)
+  await p.mouse.down()
+  await p.mouse.move(wave.x+.57*wave.width,wave.y+8,{steps:6})
+  await p.mouse.up()
+  await r.waitForFunction(()=>!host.needle.settling)
+  await p.waitForTimeout(800)
+  const pos=await r.evaluate(()=>{
+   const a=$('head').getBoundingClientRect(),w=$('wave').getBoundingClientRect()
+   return [track.currentTime/track.duration,(a.x+a.width/2-w.x)/w.width,host.appearance().styled,railWidth,w.width,waveW,lastProgress,track.currentTime]
+  })
+  console.log('seek',pos)
+  assert(Math.abs(pos[0]-.57)<.002&&Math.abs(pos[1]-pos[0])<.0001&&themed===pos[2])
+ }
+ await r.evaluate(()=>commit(s.count-1,false))
+ await r.waitForFunction(()=>!busy&&!switching&&!tide.active)
+ await r.evaluate(()=>{track.currentTime=track.duration-.5;start()})
+ await r.waitForFunction(()=>track.paused&&s.index===s.count-1)
+ console.log('Off stops at end')
+ await r.click('#repeat')
+ await r.evaluate(()=>{track.currentTime=track.duration-.45;start()})
+ await r.waitForFunction(()=>s.index===0&&!busy&&!switching&&!tide.active&&!track.paused)
+ console.log('All wraps')
+ await r.click('#repeat')
+ await r.evaluate(()=>{track.currentTime=track.duration-.5;window.voice=host.clock.source})
+ await r.waitForFunction(()=>track.currentTime<10)
+ assert(await r.evaluate(()=>s.index===0&&track.loop&&voice===host.clock.source))
+ console.log('One loops')
+ await p.mouse.move(125,1);await p.click('#recordsOpen')
+ await p.waitForFunction(()=>!window.recordsBridge)
+ assert.equal(loop,await p.getAttribute('#loop','aria-pressed'))
+ assert(Math.abs(error[0])<2)
+ assert.deepEqual(errors,[])
+ console.log('PASS vinyl, scrub, repeat, Studio loop')
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

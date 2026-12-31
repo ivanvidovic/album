@@ -1,0 +1,45 @@
+// Only run in a fresh, local browser context. Never touch a real project.
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const url=new URL(process.env.STUDIO_URL||'http://127.0.0.1:51842/')
+if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw Error('Local Studio required')
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--disable-gpu','--autoplay-policy=no-user-gesture-required']})
+ try{
+  const p=await b.newPage({viewport:{width:1280,height:800}}),errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  p.setDefaultTimeout(35000)
+  await p.addInitScript(()=>localStorage.setItem('studio.beta2.american-fable.quality','"low"'))
+  url.search='?canvas&practice=quick'
+  await p.goto(url.href)
+  const step=async expected=>{
+   await p.waitForFunction(expected=>document.querySelector('#tour b')?.textContent===expected,expected)
+   await p.waitForTimeout(380)
+   const r=await p.locator('#tour').boundingBox()
+   assert(r&&r.x>=0&&r.y>=0&&r.x+r.width<=1280&&r.y+r.height<=800,expected)
+  }
+  await step('Choose a Look')
+  await p.click('#pads .pad')
+  await step('Place it on the timeline')
+  const a=await p.locator('#pads .pad').nth(1).boundingBox(),lane=await p.locator('#events').boundingBox()
+  await p.mouse.move(a.x+15,a.y+18);await p.mouse.down();await p.mouse.move(430,lane.y+19,{steps:6});await p.mouse.up()
+  await step('Shape the artwork')
+  const board=await p.locator('#frame').boundingBox()
+  await p.mouse.click(board.x+board.width*.36,board.y+board.height*.105)
+  const slider=p.locator('#localRows input[type=range]').first()
+  await p.waitForTimeout(420)
+  await slider.click()
+  await step('Play your record')
+  const toggle=p.locator('#recordsOpen'),start=await toggle.boundingBox()
+  await toggle.click()
+  await p.waitForFunction(()=>window.recordsBridge&&!window.recordsBridge.moving&&window.lastPassage?.direction==='in')
+  assert.deepEqual(await toggle.boundingBox(),start)
+  await toggle.click()
+  await step('Choose a format')
+  assert.deepEqual(await toggle.boundingBox(),start)
+  await p.click('#outputs');await p.click('[data-board=canvas]')
+  await step('End of guide')
+  assert.deepEqual(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes('song:'))),[])
+  assert.deepEqual(errors,[])
+  console.log('PASS guided practice, stable shared toolbar, timeline, artwork, Records and output selection')
+ }finally{await b.close()}
+})()

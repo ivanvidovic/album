@@ -1,0 +1,144 @@
+/* The editor header and record controls share one set of command metrics. */
+:root{--well:color-mix(in srgb,#e1e2de,#191a1b var(--night));--hover:color-mix(in srgb,#dedfdb,#393a3a var(--night));--on:color-mix(in srgb,#fafaf8,#484a4a var(--night));--tile-gap:3px;--panel-radius:8px;--command:32px;--glyph:16px;--corner:6px;--hit:32px}
+@media(pointer:coarse){:root{--hit:42px}}
+body>.bar{--icon-size:var(--glyph);--control-size:var(--command);--control-radius:var(--corner)}
+body>.bar button:not(#information),
+#stage :is(footer,#crate>.group) button,
+#stage aside :is(#designs,#moods,#labelTabs) button,#stage aside :is(#quality,#close,#chooseStock,#customStock){
+ box-sizing:border-box;position:relative;height:var(--command);min-width:var(--command);padding:0 8px;
+ border:0;border-radius:var(--corner);gap:6px;align-items:center;justify-content:center;
+ font:550 13px/1 Albert,Inter,Arial,sans-serif;white-space:nowrap;box-shadow:none;
+ transition:background-color .13s,color .13s;touch-action:manipulation
+}
+body>.bar button:not(#information) svg,#stage footer button svg,#stage #crate>.group button svg,#stage aside #close svg{
+ width:var(--glyph);height:var(--glyph);stroke-width:1.7;flex:none
+}
+body>.bar button:is(#recordsOpen,#recBrowse,#recPlayer){font-size:13px;gap:6px;padding:0 9px;border-radius:var(--corner);height:var(--command)}
+body>.bar button#recordsOpen{display:flex;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+body>.bar #recLeft{background:var(--well);padding:2px;gap:2px;border-radius:8px}
+body>.bar #recLeft button{color:var(--muted);min-width:84px}
+body>.bar #recLeft button[aria-pressed=true]{background:var(--selected-face);color:var(--fg)}
+body>.bar #recLeft button[aria-pressed=true]:hover{background:var(--pressed-face)}
+body>.bar :is(#recRight,#shared36,.cluster){gap:3px}
+body>.bar #recRight{margin-right:-8px}
+body>.bar #shared36{position:static}
+body>.bar button:not(#information,#exportOpen,#issues):enabled:hover{background:var(--hover);color:var(--fg)}
+body>.bar button:not(#information,#exportOpen):enabled:active{background:var(--pressed-face)}
+body>.bar button:disabled{opacity:.38}
+body.passing34>.bar>:is(#recLeft,#recRight,.signature,nav){opacity:1;pointer-events:none}
+body.passing34>.bar>#shared36{background:var(--bg);z-index:2}
+body.passing34>main>aside{margin-bottom:calc(-1 * var(--tray,0px))}
+body.passing34>main>aside :is(.rack,#outputDock){padding-bottom:calc(20px + var(--tray,0px));overflow-anchor:none}
+@media(min-width:781px){body.passing34>main{grid-template-rows:minmax(0,1fr)}}
+#stage footer .group button,#stage #crate>.group button,#stage aside #close{
+ width:var(--command);padding:0;color:var(--fg)
+}
+#stage footer .group button:is(#lyrics,#repeat,#mute).on{color:var(--key)}
+#stage footer .group button:is(#lyrics,#repeat,#mute,#prev,#next,#immerse):hover,
+#stage #crate>.group button:not(#load):hover,#stage aside #close:hover{background:var(--edge)}
+#stage footer .group button#play,#stage #crate>.group button#load{background:var(--fg);color:var(--bg);border-radius:var(--corner)}
+#stage footer .group button#play:hover,#stage #crate>.group button#load:hover{background:color-mix(in srgb,var(--fg) 83%,var(--bg))}
+#stage footer .group button:active,#stage #crate>.group button:active{box-shadow:inset 0 0 0 32px color-mix(in srgb,var(--fg) 12%,transparent)}
+#stage footer .group{gap:6px}
+#stage :is(footer,aside) button:focus-visible,body>.bar button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+@media(pointer:coarse){
+ :is(body>.bar,#stage footer,#stage aside) button:not(#information,#stockChoices button)::after{
+  content:'';position:absolute;inset:calc((var(--command) - var(--hit))/2) -1px
+ }
+ #stage footer .group{gap:10px}
+}
+@media(max-width:1080px){body>.bar nav #mapSong{width:var(--command);padding:0;gap:0;font-size:0}}
+@media(max-width:860px){
+ body>.bar #recLeft button{min-width:0}
+ body>.bar #recRight{margin-right:2px}
+ body>.bar #exportOpen{padding-inline:8px;gap:0}
+}
+@media(max-width:680px){
+ body>.bar{grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr) 67px;gap:3px}
+ body>.bar #recLeft button span{display:none}
+ body>.bar #recLeft button,body>.bar #recRight button,body>.bar #shared36 button{width:var(--command);min-width:var(--command);padding:0}
+ body>.bar #recRight{margin:0}
+ body>.bar #shared36{justify-self:end;position:static}
+ body>.bar #window36{display:flex}
+ body>.bar #recordsOpen{width:84px}
+}
+@media(max-width:490px){
+ body>.bar{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr) 67px}
+ body>.bar button#recordsOpen{width:var(--command);padding:0}
+ body>.bar #recordsOpen span{display:none}
+ body:not(.records36):not(.passing34)>.bar #window36{display:none}
+ body:not(.records36):not(.passing34)>.bar{grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr) 32px}
+}
+@media(max-width:365px){
+ body>.bar{padding:0 3px;gap:1px}
+ body>.bar #shared36,body>.bar #recRight{gap:0}
+}
+@media(prefers-reduced-motion:reduce){body>.bar button,#stage footer button{transition:none}}
+#stage.riding footer{opacity:1}
+#stage.mouse footer button:active{scale:1}
+#stage.mouse footer button#play:hover{box-shadow:none}
+body>.bar #recordsOpen:enabled:hover{background:var(--hover)}
+body>.bar #recPrefs[aria-pressed=true]{background:var(--selected-face);color:var(--fg)}
+@media(max-width:365px){body>.bar .cluster #exportOpen{padding-inline:0;gap:0;width:32px}}
+@media(min-width:491px) and (max-width:552px){
+ body>.bar{grid-template-columns:minmax(0,1fr) 75px minmax(0,1fr) 67px}
+}
+
+/* Color follows the shared dial. Preserve spatial animations during a reversal. */
+:root.toning :is(button,input,.bar,.event,.lyricCue,.dial output,.localRow output){transition-property:transform,translate,scale!important}
+
+body.passing34,body.passing34 #stage{background-color:var(--stage);
+}
+body.edition #looks>:is(.section:not(#visualizers),.shelfSwitch,.pads,.padHint),body.edition #motion>:not(#editionMotion),body:not(.edition) #editionMotion{display:none}
+#editionTools .editionSwatches{display:flex;gap:6px;margin:10px 2px 12px}
+.editionSwatches button{height:32px;flex:1;min-width:0;border-radius:4px}
+.editionSwatches button[aria-pressed=true]{outline:1px solid var(--fg);outline-offset:2px}
+#editionTools>button{width:49%;justify-content:center;margin-bottom:8px}
+.editionDial{display:grid;grid-template-columns:70px 1fr 32px;gap:8px;align-items:center;min-height:32px}
+.editionDial input{width:100%;min-width:0}
+.editionDial output{font:11px monospace;text-align:right}
+.collectionTitle button[aria-pressed=true]{background:var(--on);color:var(--fg);font-weight:600}
+body>.bar #recLeft button[aria-pressed=true]{background:color-mix(in srgb,#fff,#484a4a var(--night));box-shadow:0 1px 3px #0002,inset 0 0 0 1px #0001;font-weight:600}
+#stage footer #lyrics:disabled{opacity:.35;pointer-events:auto;cursor:default;background:none}
+#editionTools label.editionDial,#editionMotion label.editionDial{display:grid;grid-template-columns:74px minmax(0,1fr) 30px;gap:6px;align-items:center;margin:6px 0}
+#editionTools .editionDial input,#editionMotion .editionDial input{margin:0;width:100%;min-width:0}
+#editionMotion>b{display:block;margin:14px 0}
+#editionTools .editionSwatches{gap:8px}
+#editionTools .editionSwatches button{min-width:0;padding:0}
+#editionTools button[data-layer]{display:inline-flex;width:calc(50% - 3px);padding:0 4px;gap:4px}
+#editionTools button[data-layer]+button{margin-left:6px}
+#editionTools button[data-layer][aria-pressed=true]{background:var(--on)}
+#stockGrain{height:30px;padding:0 8px;background:var(--edge)}
+/* A single repeating transparent grain tile behind the artwork and controls.
+   Neither preview nor file canvases sample the application's background. */
+:root{--paper-noise:url('./paper-grain.png');--tooth:136px}
+:root[data-grain=Fine]{--tooth:82px}
+:root[data-grain=Architectural]{--tooth:220px}
+section#stage,main#stage,#stage #crate,#stage #cinema{background-image:var(--paper-noise);background-size:var(--tooth) var(--tooth);background-position:center}
+#stage.riding #crate,body.passing34 main#stage{background-image:none}
+body>.bar,#deck,.rack{background-image:var(--paper-noise);background-size:var(--tooth)}
+#editionTools .editionDial input,#editionMotion .editionDial input{grid-column:2}
+#editionTools .editionDial output,#editionMotion .editionDial output{grid-column:3}
+#editionTools .editionDial span,#editionMotion .editionDial span{grid-column:1}
+#editionTools .editionDial input,#editionMotion .editionDial input{background:none;accent-color:var(--fg);appearance:auto}
+.projects .projectWall .openTile img{aspect-ratio:1;object-fit:contain}
+
+/* A single sliding face, even with the two icon-only narrow buttons. */
+body>.bar #recLeft{position:relative;isolation:isolate;cursor:pointer;touch-action:manipulation}
+body>.bar #recLeft .viewFace{position:absolute;left:0;inset-block:2px;pointer-events:none;transform-origin:0 center}
+body>.bar #recLeft .viewFace:before{content:'';position:absolute;inset:0;border-radius:var(--corner);background:color-mix(in srgb,#fff,#484a4a var(--night));box-shadow:0 1px 3px #0002,inset 0 0 0 1px #0001;translate:var(--lean,0px) 0;transition:translate 145ms cubic-bezier(.24,.72,.29,1)}
+body>.bar #recLeft:active .viewFace:before{translate:var(--lean,0px) 1px;transition-duration:50ms}
+body>.bar #recLeft button[aria-pressed]:enabled{background:none;box-shadow:none;transform:none;transition:color 160ms ease 36ms}
+body>.bar #recLeft button[aria-pressed=false]:enabled:hover{color:var(--muted)}
+body>.bar #recLeft button[aria-pressed=true]:enabled:hover{background:transparent}
+@media(prefers-reduced-motion:reduce){
+ body>.bar #recLeft .viewFace:before,body>.bar #recLeft button{transition:none!important;translate:none!important}
+}
+
+/* Move just the chrome. Native focus, value, steps and hit testing stay put. */
+input.instrument[type=range]{touch-action:none;user-select:none;-webkit-touch-callout:none}
+input.instrument[type=range]::-webkit-slider-thumb{translate:var(--inertia,0px) 0}
+input.instrument[type=range]::-moz-range-thumb{translate:var(--inertia,0px) 0}
+#type .dial input.instrument{--handle:5px}
+#stage aside input.instrument{--handle:13px}
+.atStop>output,.atStop>label>output,.atStop>.measure,.atStop>input[type=range]+span{color:var(--key,#ff501f)!important}

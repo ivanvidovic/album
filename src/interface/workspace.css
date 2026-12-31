@@ -1,0 +1,304 @@
+/* Project controls, composition switch and workspace/output actions. */
+.cluster{display:flex;align-items:center;gap:2px}
+.signature .cluster{margin-right:5px}
+.signature i,.transport>i{margin-inline:5px}
+.signature .cluster svg{width:17px;height:17px}
+.signature #information{letter-spacing:-.03em;gap:5px;min-width:0}
+.bar #formats{left:50%}
+#viewportTools button[aria-pressed=true]{background:var(--fg);color:var(--invert)}
+#sheetDialog.anchored{z-index:94;max-height:calc(100dvh - 16px);overscroll-behavior:contain}
+#sheetDialog.anchored .section:first-child{margin-bottom:10px}
+#sheetContent .dimensions{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#sheetContent .dimensions .field{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-block:6px}
+#sheetContent .dimensions input{min-width:0;width:86px;max-width:60%}
+#sheetContent.outputSheet .optionRow[data-option="Range"]{margin-bottom:12px}
+#sheetContent.outputSheet .optionRow[data-option="Format"]{padding-top:12px;border-top:1px solid var(--edge)}
+/* The same five work areas stay visible on compact layouts. */
+.tabs{height:54px;gap:2px;padding:0 8px}
+.tabs button{flex:1 1 0;flex-direction:column;min-width:0;padding:0 2px;gap:3px;font-size:11.5px}
+.tabs button svg{width:17px;height:17px}
+.tabs button[aria-selected=true]::after{left:12%;right:12%;height:1.5px}
+.tabs #amber{position:absolute;top:10px;right:8px}
+.subtle{color:var(--quiet);font-size:11px}
+.rack{padding:12px 15px 18px;scrollbar-gutter:stable}
+.rack .section b,.rack .toolRow b{font-size:14px;font-weight:625;letter-spacing:-.015em}
+.rack hr{margin:14px 0 10px}
+#albumName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#looks .section:first-child{margin-bottom:4px}
+.pads{gap:8px}
+.pad .patch{aspect-ratio:2.8;padding:3px 4px}
+#bank{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#bank button{font-size:11px;gap:4px;min-width:0}
+#mainDials{margin-top:0;padding:0}
+#mainDials .dial{margin:3px 0 6px;font-size:12px}
+#heldMotion{color:var(--quiet);margin-left:auto}
+#motion #wiggleDials{grid-template-columns:1fr}
+#motion #wiggleDials .dial{margin-top:8px}
+#motion #cuts{margin:0;border:0;padding:0}
+#motionDials,#wiggleDials{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+#motionDials .dial,#wiggleDials .dial{font-size:12px;white-space:nowrap;min-width:0}
+#motionDials output,#wiggleDials output,.surfaceMatrix output{font-size:11.5px;white-space:nowrap}
+#surface .section{gap:7px}
+#materials{margin-left:auto}
+#masterDial .dial{margin-top:8px}
+.surfaceMatrix{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+.surfaceMatrix #scaleDials,.surfaceMatrix #materialDials{display:grid;grid-template-columns:minmax(0,1fr);row-gap:11px;align-content:start}
+.surfaceMatrix b{font-size:12px;font-weight:560;color:var(--quiet)}
+.surfaceMatrix .dial{margin:0;font-size:12px;white-space:nowrap}
+.surfaceMatrix .dial input{margin:3px 0 0}
+#letterFlow{border-top:1px solid var(--edge);padding-top:8px;margin:10px 0 0}
+#type .lineEdit{margin-top:9px}
+#lyricHead #scan,#lyricTools #newLine{margin-left:auto}
+#lyrics .section{gap:6px}
+#lyrics #review{padding-inline:5px}
+#lyrics #lineEdit{margin-left:0}
+#motionDials .dial:has(output),.surfaceMatrix .dial:has(output),#wiggleDials .dial:has(output){column-gap:2px}
+/* Transport runs left to right, in DOM and tab order. */
+.transport #modes{gap:2px;margin:0;flex-shrink:0}
+.transport #modes button{padding:0 10px;min-width:0;flex:none}
+.transport #modes #perform[aria-pressed=true] svg{fill:var(--line);color:var(--line)}
+#counter{margin:0 8px 0 6px;font-variant-numeric:tabular-nums}
+#loop{margin-left:8px}
+#range,#snap{margin-left:0}
+#clipTools,#editTools{gap:2px}
+#clipTools button,#editTools button{display:inline-flex}
+#deckToggle{margin-left:6px}
+@media(max-width:1160px){
+ .bar .signature #information{display:none}
+ .transport{gap:2px;padding-inline:8px}
+ .transport #modes button{padding:0 7px}
+ .transport .zoom{gap:1px}
+ .transport .zoom input[type=range]{width:62px}
+}
+@media(max-width:1020px){
+ .transport #modes span{display:none}
+ .transport #modes button{width:30px;padding:0}
+ .transport .controls{gap:2px}
+ #counter .total{display:none}
+ .transport>i{margin-inline:3px}
+ .bar #formats{left:50%}
+}
+@media(max-width:890px){
+ .transport button,.transport #modes button{min-width:28px;width:28px}
+ #play{width:33px}#loop,#deckToggle{margin-left:1px}
+ .transport>i,.signature .version{display:none}
+ .bar .signature .version{display:none}
+}
+@media(max-width:780px){
+ .bar .cluster{gap:0}
+ .bar #formats{position:static;transform:none}
+ .bar .signature .cluster{margin:0}
+ .bar button,.transport button{min-width:29px}
+ .bar #help,.bar #take{display:inline-flex}
+ #take #takeInfo{display:none}
+ .bar #take{padding:0;min-width:30px}
+ .rack{scrollbar-gutter:auto}
+ #stage:not(.immersive){flex-shrink:0}
+ .tabs{position:sticky;top:0;background:var(--bg);height:49px;z-index:3}
+ .tabs button{min-height:47px}
+ .pad .patch{aspect-ratio:2.3}
+ .transport{display:flex;overflow-x:auto;scrollbar-width:none}
+ #deckToggle{position:sticky;right:0;background:var(--bg)}
+ .transport .zoom{display:flex;gap:1px}
+ .transport .zoom #fit{display:inline-flex}
+ .transport #counter{margin-inline:4px}
+}
+@media(max-width:620px){
+ .bar .signature i{display:none}
+ .bar button{min-width:27px}
+ .bar #exportOpen{padding:0 6px}
+ #deck .transport{display:grid;height:74px;grid-template-rows:1fr 1fr;grid-template-columns:auto 1fr auto auto;gap:1px 4px;padding:3px 6px}
+ .transport .controls{grid-column:1;grid-row:1}
+ .transport #counter{grid-column:2;grid-row:1;justify-self:center}
+ .transport #modes{grid-column:3/5;grid-row:1;justify-self:end}
+ .transport #clipTools{grid-column:1;grid-row:2}
+ .transport #editTools{grid-column:2;grid-row:2;justify-self:start;margin-left:-45px}
+ .transport .zoom{grid-column:3;grid-row:2;justify-self:end}
+ .transport .grow{display:none}
+ #deckToggle{grid-column:4;grid-row:2}
+ .transport button,.transport #modes button{min-width:27px;width:27px;height:29px}
+}
+@media(max-width:390px){
+ .bar #tourOpen{display:none}
+ .bar #formats button,.bar .cluster button{min-width:24px}
+ .transport #counter{font-size:11px;margin:0}
+ #deck .transport{gap:1px;padding-inline:3px}
+ .transport .controls{gap:0}
+ .transport button,.transport #modes button{min-width:25px;width:25px}
+}
+#paste textarea{min-height:52px;height:60px;margin-block:8px;resize:vertical;font-size:13px;transition:min-height .12s ease-out}
+#paste:focus-within textarea{min-height:108px}
+#paste #copyLines{padding-inline:4px}
+#sheetContent .weights{margin-top:4px}
+#sheetContent .weights .dial{margin-top:6px}
+#sheetContent .weights input{height:14px}
+#sheetDialog:has(.recipeCut){width:min(494px,94vw);max-height:94dvh;scrollbar-width:thin}
+#sheetDialog:has(.recipeCut) .actions{position:sticky;bottom:-22px;padding:10px 0;background:var(--bg);border-top:1px solid var(--edge)}
+#sheetContent .dimensions .field{flex-wrap:wrap;gap:4px 8px}
+@media(max-width:620px){
+ .bar .signature .cluster button,.bar .cluster #tourOpen,.transport #prev,.transport #next{display:inline-flex}
+ #deck .transport{grid-template-columns:auto 1fr auto auto}
+ #deck .transport #clipTools{grid-column:1/3;justify-self:start}
+ #deck .transport #editTools{grid-column:1/3;margin:0 0 0 104px;justify-self:start}
+ #deck .transport .zoom{grid-column:3;gap:0}
+ #deck .transport .controls{gap:0}
+ #deck .transport .controls #loop{margin-left:3px}
+}
+@media(max-width:390px){
+ .bar .cluster #help,.bar .cluster #take{display:none}
+}
+@media(max-width:355px){
+ .bar .cluster #tourOpen{display:none}
+ #deck .transport #editTools{margin-left:88px}
+ .bar .cluster{gap:0}
+ .bar .signature .cluster button{min-width:22px}
+ .bar .cluster button svg{width:16px;height:16px}
+}
+
+#sheetContent .recipeCut .dial{margin-top:7px;font-size:12px}
+#sheetContent .recipeCut .dial input{height:17px}
+#sheetContent:has(.recipeCut) .duo .dial{margin-top:5px}
+#sheetContent:has(.recipeCut) .duo input{height:18px}
+#sheetContent:has(.recipeCut) hr{margin-block:6px}
+#sheetContent:has(.recipeCut) .actions{margin-top:8px}
+#sheetContent .dimensions .field input{width:88px}
+@media(max-width:450px){
+ #sheetContent .dimensions .field input{width:100%;max-width:100%}
+ #sheetContent .dimensions .field{font-size:12px}
+}
+@media(min-width:621px) and (max-width:780px){
+ .transport #prev,.transport #next{display:inline-flex}
+}
+@media(max-width:780px){
+ #bank span,.pad .bottom{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ .bar .cluster #take{min-width:26px}
+}
+
+/* Editor-only camera. Leave the fitted layout and all render surfaces alone. */
+#stage{overflow:clip}
+#screens{position:relative;transform-origin:50% 50%;touch-action:none}
+#screens :is(canvas,svg){touch-action:none}
+#stage.lens #screens,#stage.lens #screens *{cursor:zoom-in!important}
+#stage.lens.reverse #screens,#stage.lens.reverse #screens *{cursor:zoom-out!important}
+#stage.hand #screens,#stage.hand #screens *{cursor:grab!important}
+#stage.panning,#stage.panning #screens,#stage.panning #screens *{cursor:grabbing!important}
+#stage.magnified #screens{will-change:transform}
+#zoomBox{position:absolute;z-index:3;border:1px solid white;outline:1px solid #111a;pointer-events:none;background:#ffffff16;box-shadow:0 0 0 160vmax #10121445}
+#viewportTools{isolation:isolate}
+#lensControls{display:flex;align-items:center;border-radius:5px;overflow:hidden;background:var(--shelf);box-shadow:0 1px 3px #0002;margin-right:2px}
+#lensControls #viewScale{font-size:11px;line-height:1;letter-spacing:-.03em;width:43px;color:var(--fg);font-variant-numeric:tabular-nums}
+#lensControls #backFit{position:static;inset:auto}
+#viewportTools #lensControls button{min-width:25px;width:25px;box-shadow:none;border-radius:0;background:transparent}
+#viewportTools #lensControls button:hover{background:var(--hover);color:var(--fg)}
+#viewportTools #lensControls button[aria-pressed=true]{color:var(--fg);background:var(--on)}
+#viewportTools #lensControls svg{width:15px;height:15px}
+#viewportTools>button:hover{background:var(--hover)}
+#stage #previewExit{max-width:calc(100% - 246px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage.magnified #viewportTools,#viewportTools:focus-within{opacity:1}
+#paletteTitle{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#stage #busy{z-index:8}
+@media(max-width:460px){
+ #viewportTools{right:7px;top:6px}
+ #stage #previewExit{left:6px;top:6px;font-size:11px;max-width:calc(100% - 231px);padding:0 5px}
+}
+
+/* Timeline badges, Motion, Auto and the quick menu use the same cut bank. */
+.choices.tiles.cutBank{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+#cuts .cutBank button,#quickMenu .cutBank.tiles button,.recipeCut .cutBank button{height:42px;gap:3px;font-size:11px;padding:0 2px}
+#cuts .cutBank button svg,#quickMenu .cutBank.tiles button svg,.recipeCut .cutBank button svg{height:18px;width:18px}
+@media(min-width:1250px) and (min-height:820px){
+ #sheetDialog:has(.recipeCut){width:min(540px,94vw)}
+ .recipeCut .cutBank.tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-height:810px){
+ #motion hr{margin:10px 0 6px}
+ #motion .dial{margin-top:6px}
+ #motion #inspectOpen{margin-top:7px}
+}
+
+/* The size of the face library is independent of the selected font.
+   Keep the adjustment surface in reach as the list scrolls beneath it. */
+#sizeDials .dial:last-child{grid-column:1/-1}
+#fontShelf{margin-top:14px;--font-bar:128px}
+#faceDock{position:sticky;top:min(-12px,100% - 218px);margin-inline:-3px;padding-inline:3px;z-index:2;background:var(--bg);height:var(--font-bar);border-block:1px solid var(--edge);padding-top:3px;overflow-anchor:none}
+#faceDock::before{content:"";position:absolute;bottom:100%;left:0;right:0;height:2px;background:var(--bg);pointer-events:none}
+#faceDock .section{height:31px;min-height:0;gap:8px}
+#activeFace{flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--muted);font-size:12px;text-align:right}
+#axisStage{display:grid;grid-template:44px 44px / minmax(0,1fr);margin-top:2px}
+#type #variations{grid-column:1;grid-row:1/3;grid-template-rows:44px 44px;gap:0 14px}
+#type #variations .dial{min-width:0;margin:0;grid-template-rows:21px 23px;white-space:nowrap;font-size:12px}
+#type #variations input{min-width:0;margin:0;height:23px}
+#type #variations output{font-size:11.5px}
+#axisStage[data-axes="1"] .dial,#axisStage[data-axes="3"] .dial:last-child{grid-column:1/-1}
+#specimen{white-space:pre;display:flex;justify-content:center;align-items:center;grid-column:1;grid-row:2;color:var(--muted);font-size:22px;line-height:1;overflow:hidden;pointer-events:none}
+#axisStage[data-axes="0"] #specimen{font-size:clamp(28px,2.3vw,36px);grid-row:1/3;color:var(--fg)}
+#axisStage:is([data-axes="3"],[data-axes="4"]) #specimen{display:none}
+#faces button{height:39px;min-height:39px;scroll-margin-top:calc(var(--font-bar) + 4px)}
+#faces button:active{transform:none}
+#faces button small{flex:none}
+#faces button span{min-width:0;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ #faces button{transition:color 80ms,background-color 80ms}
+ #type #variations .dial{animation:axisIn 95ms ease-out}
+ @keyframes axisIn{from{opacity:.58}to{opacity:1}}
+}
+@media(max-width:780px){
+ #faceDock{top:49px}
+ #faces button{scroll-margin-top:calc(var(--font-bar) + 52px)}
+}
+@media(max-width:780px) and (max-height:560px){
+ #faceDock{position:static}
+ #faces button{scroll-margin-top:53px}
+}
+
+/* Controls keep their footprints when the selected clip, tool or value
+   changes. Reserve the reset target even at the default value. */
+.rack,#sheetDialog,#palette,main{overflow-anchor:none}
+.dial output,.localRow output,.mono,.toolRow>span,.field input{font-variant-numeric:tabular-nums}
+.dial:not(.localRow){grid-template-columns:minmax(0,1fr) auto var(--micro-size)}
+.dial:not(.localRow)>output{grid-column:2;grid-row:1;white-space:nowrap;text-align:right}
+.dial:not(.localRow)>button.revert{grid-column:3;grid-row:1}
+.dial.pausedDial,#letterFlow.fixed #motionDetail,.canvasTiming.inactive{opacity:.44}
+.dial.pausedDial button.revert{visibility:hidden}
+#spanDial .dial,.quickTools .dial,.recipeCut .dial{min-height:42px}
+#modeText{min-width:6.2em;text-align:left}
+#materials{width:111px;flex-shrink:0}
+#motionDetail{min-height:60px;align-content:start;grid-template-rows:60px}
+#type #motionDetail .dial{grid-template-rows:20px 26px;white-space:nowrap;min-width:0}
+#motionDetail:not([data-note=""])::after{content:attr(data-note);grid-column:1/-1;align-self:center;font-size:12px;color:var(--muted)}
+#letterFlow.fixed #lyricMotion button[aria-pressed=true]{color:var(--muted);background:transparent}
+#letterFlow.fixed #lyricMotion button:hover{background:var(--hover);color:var(--fg)}
+#type #wordAlert{margin:0;justify-content:center;padding:0;width:20px;min-width:20px;height:20px}
+#type #wordAlert::before{margin:0;width:6px;height:6px;box-shadow:0 0 5px color-mix(in srgb,var(--warn) 32%,transparent)}
+#wordAlert[hidden],#palette.piece #undoSeed[hidden],#palette.piece #randomize[hidden],#restore[hidden],#issues[hidden]{display:inline-flex!important;visibility:hidden;pointer-events:none}
+#localRows .localRow{white-space:nowrap}
+.localBank{position:relative}
+#palette #independentLocal{position:absolute;bottom:calc(37.5% - 14px);left:50%;transform:translateX(-50%);width:auto;white-space:nowrap;box-shadow:0 0 9px 3px var(--shelf)}
+.scanSlot{display:grid;grid-template-columns:minmax(0,1fr)}
+#lyrics .scanSlot>.section{grid-area:1/1;min-height:36px;margin:0}
+.scanSlot:has(#scanRow:not([hidden])) #lyricHead{visibility:hidden}
+#scanStatus,#matchCount{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#lyrics #review{min-width:89px;justify-content:flex-start}
+#lyricList button{height:36px}
+#lyricList button span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#lyricList button:not(.review)::before{content:'';display:inline-block;width:5px;min-width:5px;margin-right:2px}
+#sheetDialog{scrollbar-gutter:stable;scrollbar-width:thin}
+.canvasTiming{margin-top:12px;padding-top:12px;border-top:1px solid var(--edge);font-size:13px}
+.canvasTiming .hint{margin:4px 0;white-space:nowrap;font-size:12px}
+.canvasTiming output,.recipeCut output{font:11.5px DM,monospace}
+#sheetContent.outputSheet>progress[hidden]{display:block!important;visibility:hidden}
+#sheetContent.outputSheet>progress{height:6px;margin-block:6px;width:100%}
+#sheetContent.outputSheet>.hint:last-of-type{height:2.8em;line-height:1.4;overflow:auto;margin-block:6px}
+#sheetContent.outputSheet .actions button{min-width:86px}
+#sheetContent.outputSheet>.hint:first-of-type{line-height:1.4;font-variant-numeric:tabular-nums}
+@media(max-width:410px){
+ #sheetContent.outputSheet>.hint:first-of-type{height:2.8em;text-wrap:balance}
+}
+#palette.unified .localRow:not(.wiggleLocal){visibility:hidden}
+#palette.unified .localBank::after{content:"Shared surface";position:absolute;top:36%;left:0;right:0;color:var(--muted);font-size:12px;text-align:center}
+#palette.unified #independentLocal{bottom:10%;background:var(--on);box-shadow:none}
+#palette.unified #independentLocal:hover{color:var(--bg);background:var(--fg)}
+@media(max-width:780px),(max-height:560px){
+ #palette.unified .localBank::after{display:none}
+ #palette.unified #independentLocal{bottom:4px}
+}

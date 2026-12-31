@@ -1,0 +1,71 @@
+/* One tile and field system for both sides of the workspace. */
+:is(#composeTools,#outputDock){
+ --tile-ink:var(--fg);--tile-press:var(--invert);
+}
+:is(#composeTools,#outputDock) :is(.section,.toolRow,.outSpec,.timeLineHeader){min-height:29px;align-items:center;gap:6px}
+:is(#composeTools,#outputDock) :is(.section,.toolRow,.outSpec,.timeLineHeader)>b{font:630 13px/1.3 Albert,sans-serif;letter-spacing:-.01em}
+:is(#composeTools,#outputDock) .dial{font:500 12px/1.3 Albert,sans-serif;align-items:center}
+:is(#composeTools,#outputDock) .dial output{font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--muted)}
+:is(#composeTools,#outputDock) .dial:hover output{color:var(--fg)}
+:is(#composeTools,#outputDock) .dial .revert:disabled{visibility:hidden}
+:is(#composeTools,#outputDock) .dial input[type=range]{margin-inline:0;width:100%;cursor:ew-resize}
+:is(#composeTools,#outputDock) :is(.segments,.pkg26,.choices.tiles),#outputDock.outputSetup .artboards.choose{
+ background:var(--well);padding:4px;gap:var(--tile-gap);border-radius:var(--panel-radius)
+}
+#composeTools #cuts .choices.tiles button,#outputDock.outputSetup .boardChoice button.artboard{
+ font:550 11px/1.14 Albert,sans-serif;border-radius:var(--control-radius);box-shadow:none;color:var(--muted);background:none
+}
+#outputDock.outputSetup .boardChoice button.artboard{height:62px;padding:4px 2px 5px;gap:5px}
+#outputDock.outputSetup .boardChoice .boardImage{height:34px;min-height:0}
+#outputDock.outputSetup .boardImage canvas{width:auto;height:auto;max-height:100%;max-width:75%;box-shadow:0 1px 2px #0002;object-fit:contain}
+#outputDock.outputSetup .boardImage canvas[width="1"]{width:min(calc(34px * var(--ratio)),75%);height:auto;aspect-ratio:var(--ratio);background:var(--edge)}
+#outputDock.outputSetup .boardChoice:hover button.artboard,#composeTools #cuts .choices.tiles button:hover{background:var(--hover);color:var(--fg)}
+#outputDock.outputSetup .boardChoice button.artboard[aria-pressed=true],#composeTools #cuts .choices.tiles button[aria-pressed=true]{
+ color:var(--tile-press);background:var(--tile-ink);box-shadow:0 1px 2px #0001
+}
+#outputDock.outputSetup .boardChoice .include{right:-2px;top:-2px;width:23px;height:23px}
+#outputDock.outputSetup .include svg{height:14px;width:14px;border-radius:4px}
+#outputDock.outputSetup .boardChoice:has(.artboard[aria-pressed=true]) .include[aria-checked=true] svg{background:var(--invert);color:var(--fg);border-color:var(--invert);box-shadow:0 0 0 1px var(--fg)}
+#outputDock.outputSetup .boardChoice .flag28{top:0;left:0;min-width:18px;width:18px;height:18px;border-radius:5px}
+#outputDock.outputSetup .timeDials .dial output{font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+#outputDock.outputSetup .timeDials .dial{font-size:12px}
+#outputDock .segments.toggles button{gap:4px;padding-inline:2px}
+@media(max-width:430px){#outputDock .segments.toggles button svg{display:none}}
+#outputDock .trim28{position:relative;height:34px;cursor:grab;margin:4px 13px 10px;touch-action:none;background:var(--well);border-radius:4px}
+.trim28 canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.45;pointer-events:none;filter:invert(var(--night))}
+.trim28 div{position:absolute;inset-block:0;cursor:grab;background:rgb(245 98 34 / .20);border-block:1px solid rgb(245 93 25 / .8)}
+.trim28 div:active{cursor:grabbing}
+.trim28 i{position:absolute;margin:0;height:auto;inset-block:-1px;width:12px;cursor:ew-resize;background:#f25621}
+.trim28 i:first-child{right:100%;border-radius:5px 0 0 5px}
+.trim28 i:last-child{left:100%;border-radius:0 5px 5px 0}
+.trim28 i:after{content:'';position:absolute;left:5px;width:2px;inset-block:10px;border-radius:2px;background:white}
+.trim28 i:before{content:'';position:absolute;inset:-3px 0}
+.trim28 i:hover{background:#d94311}
+.trim28 :focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+.projects .currentFile button.listing{height:32px;padding:0 9px;gap:6px;background:var(--well);border-radius:5px;font-size:12px;white-space:nowrap}
+.projects .currentFile button.listing[aria-pressed=true]{background:var(--fg);color:var(--invert)}
+.projects button.tileRecord{position:absolute;left:7px;top:7px;width:27px;height:27px;min-width:0;padding:0;display:grid;place-items:center;background:var(--bg);border-radius:5px;color:var(--muted)}
+.projects button.tileRecord[aria-pressed=true],.projects button.tileRecord:hover{background:var(--fg);color:var(--invert)}
+.projects :is(.listing,.tileRecord) svg{width:16px;height:16px}
+@media(max-width:590px){.projects .currentFile{flex-wrap:wrap}.projects .currentTitle{flex-basis:100%!important}}
+@media(max-height:700px){#outputDock.outputSetup .boardChoice button.artboard{height:53px;gap:3px}#outputDock.outputSetup .boardChoice .boardImage{height:28px}}
+#outputDock.outputSetup .boardChoice .include[aria-checked=false] svg{background:transparent;border:1px solid currentColor;color:var(--quiet);stroke:transparent}
+#outputDock.outputSetup .boardChoice .include[aria-checked=false] svg path{stroke:none}
+#outputDock.outputSetup .boardChoice:has(.artboard[aria-pressed=true]) .include[aria-checked=false] svg{color:var(--invert)}
+#outputDock .trim28{margin-top:14px}
+.trim28 .scrub42{position:absolute;inset:-13px 0 auto;height:17px;cursor:ew-resize}
+.trim28 .trimHead{position:absolute;top:-5px;bottom:0;width:1.5px;pointer-events:none;background:var(--fg);transform:translateX(-50%)}
+.trimHead:before{content:'';position:absolute;top:-3px;left:-3px;width:8px;height:8px;background:inherit;clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+.suggest42{display:flex;gap:2px;align-items:center;margin:2px 0 10px;color:var(--muted);font-size:11px}
+.suggest42>span{margin-right:auto}
+.suggest42 button{height:26px;padding:0 7px;font-size:12px;border-radius:5px;color:var(--fg)}
+.suggest42 button:enabled:hover{background:var(--hover)}
+#composeTools #cuts #cutType{grid-template-columns:repeat(4,minmax(0,1fr));position:relative;isolation:isolate}
+#composeTools #cuts #cutType::after{display:none}
+#composeTools #cuts #cutType button{height:62px;gap:5px;width:100%;margin:0;overflow:hidden}
+#composeTools #cuts #cutType svg{width:28px;height:28px}
+#composeTools #cuts .cutHead.hasDirection{display:grid;height:auto;grid-template-columns:auto 1fr auto;row-gap:3px}
+#composeTools #cuts .cutHead.hasDirection b#cutHeading{display:block}
+#composeTools #cuts .cutHead.hasDirection #cutName{font:500 12px Albert,sans-serif;justify-self:end;margin:0;color:var(--muted)}
+#composeTools #cuts .cutHead.hasDirection .strokeData{grid-row:2;grid-column:1/-1;justify-self:end}
+#composeTools #cuts .cutHead.hasDirection #listenCut{grid-column:3;grid-row:1}

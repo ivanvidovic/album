@@ -1,0 +1,67 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--disable-gpu','--autoplay-policy=no-user-gesture-required']})
+ try{
+ const p=await b.newPage({viewport:{width:1440,height:900}}),errors=[]
+ p.setDefaultTimeout(48000)
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
+ const snap=async id=>{if(process.env.AVS_SHOTS)await p.screenshot({path:process.env.AVS_SHOTS+'/'+id+'.jpg',quality:95})}
+ await p.goto(process.env.STUDIO_URL||'http://127.0.0.1:51842/?canvas')
+ await p.waitForFunction(()=>document.querySelector('#busy').hidden)
+ const open=async()=>{await p.click('#mapSong');await p.waitForSelector('.songIndex .mapPart')}
+ await open()
+ const read=()=>p.evaluate(()=>{
+  const box=document.querySelector('#sheetDialog'),parts=document.querySelector('.partList')
+  return [box.offsetWidth,box.offsetHeight,box.scrollHeight-box.clientHeight,box.scrollWidth-box.clientWidth,parts.scrollHeight-parts.clientHeight,document.querySelectorAll('.mapPart').length]
+ })
+ const size=await read();console.log('Song Map',size)
+ await snap('mapA')
+ assert(size[0]>680&&size[1]<540&&size[2]<3&&size[3]<2&&size[5]===8)
+ await p.locator('.mapPart').nth(1).click()
+ const line=p.locator('.mapLine').nth(2)
+ const text=await line.textContent()
+ await snap('mapB')
+ await line.click()
+ await p.waitForFunction(()=>!document.querySelector('#sheetDialog').open)
+ await open()
+ assert.equal(await p.locator('.activePart .mapPart').textContent(),'Verse 1')
+ assert.equal(await p.locator('.currentLine .mapLine').textContent(),text)
+ const target=p.locator('.lineList .mapLook').nth(2)
+ await target.click();await snap('mapPick')
+ assert.deepEqual(await read(),size)
+ assert(await p.locator('.mapSwatches canvas').count()>=6)
+ assert.equal(await p.locator('.mapSwatches button').first().getAttribute('aria-label'),'Cover')
+ await p.locator('.mapSwatches button').first().click()
+ assert(!await p.locator('.pick26').isVisible());assert.notEqual(await target.textContent(),'+ Look')
+ await target.click();await p.locator('.pick26').getByText('Clear',{exact:true}).click()
+ assert.equal(await target.textContent(),'+ Look')
+ await p.locator('[data-chorus] .mapLook').first().click()
+ await p.locator('.pick26 [aria-label="Back to Song Map"]').click()
+ assert(!await p.isVisible('.pick26'))
+ await p.locator('[data-chorus] .mapLook').first().click();await p.keyboard.press('Escape')
+ assert(await p.isVisible('#sheetDialog'));assert(!await p.isVisible('.pick26'))
+ await p.locator('.mapTools button[aria-label="Label Style"]').click()
+ await p.locator('.partList .mapStamp').last().click();await open()
+ assert.equal(await p.locator('.activePart .mapPart').textContent(),'Outro')
+ await p.click('#sheetClose');await p.click('#theme');await open()
+ await p.waitForTimeout(600);await snap('mapLight')
+ for(const [w,h] of [[1030,700],[780,960],[390,844],[320,620],[820,388]]){
+  await p.setViewportSize({width:w,height:h});await p.waitForTimeout(270)
+  const x=await read();console.log('viewport',w,h,x)
+  if(w===390||w===820)await snap('map'+w)
+  assert(x[0]<=w&&x[1]<=h&&x[3]<3)
+  assert(await p.evaluate(()=>{
+   const r=document.querySelector('.activePart').getBoundingClientRect(),b=document.querySelector('.partList').getBoundingClientRect()
+   return r.top>=b.top-1&&r.bottom<=b.bottom+1
+  }))
+ }
+ await p.setViewportSize({width:1366,height:860})
+ await p.locator('.mapTools button[aria-label="Fill Gaps"]').click()
+ await p.waitForFunction(()=>!document.querySelector('#sheetDialog').open)
+ await open();await p.locator('.mapSources button').last().click()
+ await p.waitForFunction(()=>document.querySelector('#busy').hidden&&localStorage['studio.beta2.american-fable.track']==='"demo"')
+ await open();assert.equal(await p.locator('.mapSources button[aria-pressed=true]').textContent(),'Demo · 0:44')
+ await p.keyboard.press('Escape');assert(!await p.isVisible('#sheetDialog'))
+ assert.deepEqual(errors,[]);console.log('PASS demo, section, lyric, precise jumps, link, clear, Escape, styles, fill and responsive sizing')
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

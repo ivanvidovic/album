@@ -1,0 +1,43 @@
+#keyEditor{width:min(640px,94vw);max-height:none;height:min(736px,88dvh);padding:0;overflow:hidden;background:var(--bg);color:var(--fg);border:1px solid var(--edge);box-shadow:0 16px 64px #0004;user-select:none}
+#keyEditor[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#keyEditor .keyHead,#keyEditor .keyFooter{display:flex;align-items:center;gap:10px;padding:14px 18px}
+#keyEditor .keyHead{border-bottom:1px solid var(--edge)}
+#keyEditor .keyHead h2{margin-right:auto;font:650 18px/1.3 Albert,sans-serif}
+#keyEditor .keyFind{width:208px;min-width:0;background:var(--well);color:var(--fg);border:1px solid transparent;border-radius:5px;font:500 13px/1.1 Albert,sans-serif;height:30px;padding:4px 10px}
+#keyEditor .keyFind:focus{outline:0;border-color:var(--edge)}
+#keyEditor .keyFind::placeholder{color:var(--quiet)}
+#keyEditor .keyList{overflow:auto;padding:0 18px 12px;scrollbar-width:thin;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none}
+#keyEditor h3{font:680 13px/1.2 Albert,sans-serif;color:var(--fg);margin:0;padding:19px 0 8px;border-bottom:1px solid var(--edge)}
+#keyEditor .keyRow{display:grid;grid-template-columns:minmax(116px,1fr) auto 24px;align-items:center;gap:9px;min-height:39px;font:500 13px/1.3 Albert,sans-serif;padding-block:5px}
+#keyEditor .keyRow:hover{background:color-mix(in srgb,var(--hover),transparent 53%);box-shadow:0 0 0 4px color-mix(in srgb,var(--hover),transparent 53%);border-radius:2px}
+#keyEditor .caps{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+#keyEditor button{min-width:0;color:var(--muted);padding:4px 6px;height:26px;border-radius:5px;line-height:1;background:transparent;font:520 12px/1.2 Albert,sans-serif}
+#keyEditor button:hover{background:var(--hover);color:var(--fg)}
+#keyEditor button svg{width:16px;height:16px}
+#keyEditor button.rowReset:disabled{visibility:hidden}
+#keyEditor button.keyCap{height:25px;background:var(--well);color:var(--fg);border:1px solid var(--edge);font:400 11.5px/1 DM,monospace;box-shadow:0 1px 0 var(--edge);padding-inline:8px;min-width:27px;white-space:nowrap}
+#keyEditor button.keyCap:hover{background:var(--on);border-color:var(--quiet)}
+#keyEditor button.mouseKey{font:560 12px/1 Albert,sans-serif}
+#keyEditor button.keyAdd{border-color:transparent;box-shadow:none;background:transparent;font:500 16px/1 Albert,sans-serif;color:var(--quiet);min-width:23px;padding:0 4px}
+#keyEditor button.recordKey{outline:1px solid var(--warn);outline-offset:1px;background:var(--on);color:var(--fg)}
+#keyEditor .keyFooter{border-top:1px solid var(--edge);min-height:56px;padding:9px 16px;gap:5px}
+#keyEditor .keyMessage{font:500 12px/1.3 Albert,sans-serif;color:var(--muted);margin-right:auto}
+#keyEditor .keyFooter button{white-space:nowrap}
+#keyEditor .keyFooter button.affirm{color:var(--bg);background:var(--fg);padding-inline:12px}
+#keyEditor .keyGesture{display:grid;grid-template-columns:100px 1fr;gap:8px;padding:10px 0;color:var(--muted);font-size:12.5px}
+#keyEditor .keyGesture b{font-weight:560;color:var(--fg)}
+@media(max-width:550px){
+ #keyEditor .keyHead,#keyEditor .keyFooter{padding:10px}
+ #keyEditor .keyHead h2{font-size:16px}
+ #keyEditor .keyFind{width:48%}
+ #keyEditor .keyList{padding:0 10px 10px;scrollbar-gutter:auto}
+ #keyEditor .keyRow{font-size:12px;gap:4px;grid-template-columns:minmax(98px,1fr) minmax(100px,1.65fr) 23px;min-height:43px}
+ #keyEditor .keyRow button{height:29px}
+}
+#collect{position:relative}
+#collect[data-save=pending]:after,#collect[data-save=warning]:after{content:'';position:absolute;right:1px;bottom:2px;width:5px;height:5px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 1.5px var(--bg)}
+#collect[data-save=pending]:after{animation:pendingFile .22s ease both}
+@keyframes pendingFile{from,60%{opacity:0}to{opacity:1}}
+#sheetContent .recentProjects{max-height:144px;overflow:auto;min-width:0;scrollbar-width:thin}
+#sheetContent .recentProjects button.item{width:100%;min-width:0;overflow-wrap:anywhere;text-align:left;height:auto;min-height:34px;padding-block:6px}
+#sheetContent .recentProjects button small{margin-left:auto;flex:none;color:var(--muted);font-size:11px;white-space:nowrap}
