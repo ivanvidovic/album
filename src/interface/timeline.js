@@ -153,7 +153,7 @@ export function timeline(api,clock,album,scene){
   }
   function icons(){
     overlays();
-    const list=api.state().cues;
+    const list=api.state().cues,artwork=scene.revision();
     while(events.childElementCount>list.length)events.lastElementChild.remove();
     for(const [i,cue] of list.entries()){
       let el=events.children[i];
@@ -169,10 +169,15 @@ export function timeline(api,clock,album,scene){
       el.classList.toggle('unassigned',!!cue.gap);
       el.classList.toggle('isLinked',!!cue.link);
       el.classList.toggle('issueLink',!!cue.link?.issue);
-      const key=[cue.gap,cue.values.join('.'),cue.lookName].join('/');
+      // Slots survive project switches. Identical numbers can describe
+      // completely different artwork in the next project.
+      const key=[artwork,cue.gap,cue.values.join('.'),cue.lookName].join('/');
       if(el.dataset.look!==key){
-       el.dataset.look=key;scene.thumb(el.children[2],cue.values);
+       const tile=el.children[2]
+       tile.getContext('2d').clearRect(0,0,tile.width,tile.height)
+       scene.thumb(tile,cue.values)
        el.lastElementChild.textContent=cue.gap?'Drop a Look':cue.lookName||album.looks.find(a=>same(a.values,cue.values))?.name||'Custom'
+       el.dataset.look=key
       }
       el.classList.toggle('pinned',!!cue.pin);el.classList.toggle('treated',!!cue.surface);const mode=i&&known(cue.cut)?cue.cut:'cut';
       const angle=isPaint(mode)?bearing(cue)+'°':'';
