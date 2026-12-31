@@ -1,4 +1,4 @@
-# Album Visualizer Studio v0.2.0-beta.48.11
+# Album Visualizer Studio v0.2.0-beta.48.12
 
 ## Browser edition
 
@@ -11,6 +11,12 @@ The preview URL has separate project storage and preferences. Both links are pub
 ## Getting started
 
 Use **Song Map** to jump between sections. Pick a Look or change the petals in **Compose → Motion**. Choose **Outputs** to compare formats. The top-center **Records** button takes the current artwork into Player. Press Escape to return to Studio.
+
+## Beta 48.12
+
+[Records defaults and Project Library](docs/BETA-48.12.md)
+
+New profiles start with Grid and Slide. Saved settings take priority. The Project Library keeps one frame across Projects, Examples and Trash, with a separate scroll position for each tab.
 
 ## Beta 48.11
 

@@ -1,5 +1,9 @@
 # Interaction and layout rules
 
+## Project Library and Records preferences
+
+Preserve the existing layout and transition IDs. The fresh choices are Grid (7) and Slide (3). The Records selection and playback must use the same transition. Keep the library title, tab controls, search and footer stationary within each viewport. Reserve a stable scroll gutter and square preview space. Only results dissolve. See [Beta 48.12](BETA-48.12.md).
+
 ## Grid layout changes · Beta 48.9
 
 Capture the visible position of each sleeve, including a partially completed arrangement. The source and destination can each contain more sleeves than the other. Tuck at the missing endpoint for each individual sleeve. The selected cover stays in front. Keep the full stage available during the move. Use fractional coordinates and release hover tilt from its current pose. Wait for a rotating display to settle before measuring.

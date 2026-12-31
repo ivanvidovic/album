@@ -409,7 +409,11 @@ function catalog(current){
 }
 function rebuild(){
  finishFormation();lower()
- if(shuttle||switching||busy){configure();return}
+ if(shuttle||switching||busy){
+  save();configure()
+  clearTimeout(rebuild.retry);rebuild.retry=setTimeout(rebuild,150);return
+ }
+ clearTimeout(rebuild.retry)
  const focus=albums[wrap(Math.round(selection-offset))]
  cancelAnimationFrame(anim);settling=free=false;vel=0;offset=0
  ++revision;lastPlan='';plan=[];collection=null;pool.length=0;$('shelves').replaceChildren()
@@ -771,9 +775,15 @@ close:'M6 6l12 12M18 6L6 18'};
 function ico(id,k=id){$(id).innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'" fill="'+(['pause','play','prev','next'].includes(k)?'currentColor':'none')+'"/></svg>'}
 for(let k in icons)if($(k)){ico(k);$(k).setAttribute('aria-label',$(k).title)}
 ico('left','prev');ico('right','next');ico('load','play')
-const key=(parent.document.documentElement.hasAttribute('data-studio-preview')?'preview.':'')+(parent.document.body.classList.contains('practice36')?'studio-records-practice':'studio-records-02'),s={count:12,layout:2,angle:0,index:0,t:0,level:1,repeat:false,idle:0,quality:0,auto:true,mode:'browse'};
-try{Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
-delete s.lyrics;s.mode='play';s.level=host.clock.recordLevel??(Number.isFinite(s.level)?clamp(s.level,0,1):host.clock.volume??1);track.muted=host.clock.recordMuted??(s.muted===true);s.mockups??=true;s.mockCount=Math.max(3,Math.min(30,Math.round(s.mockCount)||12));catalog(host.albums[0]);s.byLayout??={};s.repeat=Number.isInteger(s.repeatMode)?s.repeatMode:s.repeat===true?2:0;
+const key=(parent.document.documentElement.hasAttribute('data-studio-preview')?'preview.':'')+(parent.document.body.classList.contains('practice36')?'studio-records-practice':'studio-records-02');
+let savedPrefs
+try{savedPrefs=JSON.parse(localStorage.getItem(key))}catch{}
+const s=host.recordPreferences(savedPrefs)
+delete s.lyrics
+s.mode='play'
+s.level=host.clock.recordLevel??s.level
+track.muted=host.clock.recordMuted??(s.muted===true)
+catalog(host.albums[0])
 
 const save=()=>{s.t=track.currentTime;try{localStorage.setItem(key,JSON.stringify(s))}catch{}};
 const times=[0,5,15,30,60,180,600],wrap=i=>s.count?(i%s.count+s.count)%s.count:0,artwork=$('art');
@@ -821,7 +831,7 @@ function configure(){
  repeat.setAttribute('aria-label',repeat.title)
 
  $('idle').value=s.idle;$('delay').value=times[s.idle]?times[s.idle]+' s':'Off';
- $('mockups').checked=s.mockups;$('mockRow').hidden=!s.mockups;$('mockTotal').value=$('mockCount').value=s.mockCount
+ $('mockups').checked=s.mockups;$('mockCount').disabled=!s.mockups;$('mockRow').classList.toggle('off',!s.mockups);$('mockTotal').value=$('mockCount').value=s.mockCount
  $('auto').checked=s.auto;lyricsState();$('quality').textContent=['Adaptive','Native','Light'][s.quality];
  $('sensor').textContent=sensor;dirty=true;requestAnimationFrame(waveform)
 }
@@ -916,12 +926,14 @@ host.bindLooks($('appearance'));
 on('lyrics',()=>{host.lyrics=!host.lyrics;lyricsState();dirty=true});
 $('idle').oninput=()=>{s.idle=+$('idle').value;configure();save()};
 on('quality',()=>{s.quality=(s.quality+1)%3;configure();save()});
-on('debug',()=>{
+function diagnostics(){
  $('stats').hidden=!$('debug').checked;$('touch').replaceChildren();
  if(!$('stats').hidden){const gl=document.createElement('canvas').getContext('webgl2');if(gl){const ext=gl.getExtension('WEBGL_debug_renderer_info');gpu=gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);gl.getExtension('WEBGL_lose_context')?.loseContext()}else gpu='WebGL 2 unavailable'}
-});
+} 
+on('debug',()=>{s.debug=$('debug').checked;diagnostics();save()})
+if(s.debug===true){$('debug').checked=true;diagnostics()}
 const ease='cubic-bezier(.22,.72,.15,1)', reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let styleB=s.layout,styleP=s.effect||0,anim,slip=0;
+let styleB=s.layout,styleP=s.effect,anim,slip=0;
 function designMark(i,browse){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  svg.setAttribute('viewBox','0 0 36 22');svg.setAttribute('aria-hidden','true')
@@ -984,12 +996,22 @@ function chooseLayout(i){
  pick(i);tabs()
  if(same&&!formation&&!layoutFrame)demoFlick()
 }
-function previewSwap(i){previewIn('play',()=>selectSwap(i))}
+function rememberSwap(i){
+ styleP=s.effect=s.variant=i;tabs();save()
+}
+function previewSwap(i){
+ // Closing the settings during the trip may cancel the audition, never the choice.
+ if(s.mode!=='play'&&!shuttle&&!switching&&!drag&&!host.moving&&!busy)rememberSwap(i)
+ previewIn('play',()=>selectSwap(i))
+}
 let aim=0,vel=0,stamp=0,pitch=1,settling=false;
 const names=['Rail','Loupe','Top','Bottom','Steps','Horizon','Lens','Grid'];
 const defaults=[[0,22],[53,50],[50,30],[50,30],[50,50],[38,50],[100,30]];
 
-s.tuning=defaults;
+s.tuning=defaults.map((pair,i)=>{
+ const saved=s.tuning?.[i]
+ return Array.isArray(saved)&&saved.length===2&&saved.every(v=>Number.isFinite(v)&&v>=0&&v<=100)?saved:pair
+});
 const playerMotion=[
  {vals:[0,0,-70,585,355,590],curves:[[30,24,0,45],[30,13,0,45]]},
  {vals:[0,0,-165,545,355,590],curves:[[21,56,0,45],[30,13,0,45]]}
@@ -1006,7 +1028,7 @@ function easeRig(u,r,j=0){
 for(const event of ['pointerover','pointermove','pointerdown'])document.addEventListener(event,e=>stage.classList.toggle('mouse',e.pointerType==='mouse'||e.pointerType==='pen'),true);
 let audition=null,cycle=0,pass=0;
 const defaultLeads=[-10,-165,-85];
-s.leads??=defaultLeads.slice();s.variant??=0;
+s.leads=defaultLeads.map((lead,i)=>Number.isFinite(s.leads?.[i])?s.leads[i]:lead);
 let pendingPreview=null,pendingTrack=null;
 function stopPreview(){pendingPreview=pendingTrack=null;
  if(audition===null)return;
@@ -1054,9 +1076,9 @@ function demoFlick(){
 function selectSwap(i){
  if(!Number.isInteger(i)||i<0||i>3)return;
  if(shuttle||drag||busy&&audition===null)return;
- if(busy){pendingPreview=i;return}
+ if(busy){rememberSwap(i);pendingPreview=i;return}
  clearTimeout(cycle);
- styleP=s.effect=s.variant=i;tabs();save();if(audition===null)preview();else demo()
+ rememberSwap(i);if(audition===null)preview();else demo()
 }
 function selectFeel(i){
  if(shuttle||drag)return;

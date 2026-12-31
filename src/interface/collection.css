@@ -111,3 +111,9 @@
 @media(prefers-reduced-motion:reduce){#stage #shelves.wall button canvas{transition:none!important}
  #stage #shelves.wall button[aria-pressed=true] canvas{filter:brightness(1.14)}}
 #stage #shelves.measuring button{transform:none!important}
+
+/* The anchor and shell stay put as label status or Advanced changes. */
+#stage aside{height:min(626px,calc(100% - 76px));overflow-anchor:none;overflow-y:auto}
+#stage aside #mockRow.off{opacity:.42}
+#stage aside #labelTools{flex:none}
+#stage aside #stockName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

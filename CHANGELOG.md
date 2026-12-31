@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-beta.48.12
+
+- Use Grid and Slide for missing preferences, retaining previous choices independently.
+- Keep one responsive Project Library frame across tabs, selections, prompts and version history.
+- Restore scroll positions per tab, reserve artwork and scrollbar space, and defer offscreen previews.
+- Dissolve the results for 180 ms unless reduced motion is enabled. Keep Records settings and guide search steady.
+
 ## 0.2.0-beta.48.11
 
 - Reflow the Night Bloom title and artist continuously between the wide print, square sleeve and vertical layout. Preserve the letters through Look changes and reversals.

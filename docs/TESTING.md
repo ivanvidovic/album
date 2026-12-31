@@ -1,5 +1,9 @@
 # Verification and releases
 
+## Beta 48.12
+
+Run node tests/library4812.cjs with Playwright. This exercises live elements in a temporary profile with local fixtures, including narrow viewports, reload, saved zero values, isolated preview storage, reduced motion and rapid switches. See [the release notes](BETA-48.12.md).
+
 ## Beta 48.9
 
 Run the 48.8 checks and the following with Playwright and CHROMIUM_PATH.

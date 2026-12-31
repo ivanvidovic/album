@@ -14,6 +14,7 @@ import {intervals,keepPins,refreshGaps,splitBlock,removeBlocks,clipboard,pasteBl
 import {restoreMissingWord,types,partType,uid,tags,identify,wordFrame,newPart,setPart,mergePart,sheetText,structureFromSheet,headings,retimeText,targetFrame,advance,followLinks,copySection} from './modules/structure.js';
 import {wordAudition} from './modules/audition.js';
 import {needsReview,tightCue} from './modules/reading.js';
+import {recordPreferences} from './modules/record-preferences.js';
 import {projectPanel} from './interface/projects.js';
 import {scanView} from './interface/scan-view.js';
 import {pair,prepareGuide,finishGuide,withLocks} from './modules/alignment.js';
@@ -5129,7 +5130,7 @@ $('recordsOpen').onclick=async()=>{
  const needsReframe=()=>isBloom(state)||sourceId()!==coverId(state)
  const progress=()=>journey?.active?travelCurve(journey.progress,.045,.81):1
  let painted=-1
- window.recordsBridge={recordPointer,portalBusy(on){
+ window.recordsBridge={recordPreferences,recordPointer,portalBusy(on){
   document.body.classList.toggle('portalTravel',on)
   if(!on)waitingForMove=true
  },showBar,pointBox,createTide,band:createBand(),appearance:()=>stylings.sync(),timelineState:()=>state,needle:playhead(),gallery:b=>stylings.gallery(b),bindLooks:b=>stylings.bind(b),closeLooks:()=>stylings.close(),glidePose,travel,mode36,turnGlyph,bindContextRange,press,wax,listed,include,grain,textures,prepareEdition,examples,travelCurve,travelDuration,gridDuration,playerTracks,
