@@ -1,5 +1,6 @@
 import {beginLayer} from './layers.js'
-import {imprintBrand} from '../../albums/american-fable/brand.js'
+import {isBloom} from '../../albums/night-bloom/project.js'
+import {drawBloom} from '../../albums/night-bloom/scene.js'
 import {plate} from './editions.js'
 import {registration} from '../engine/registration.js';
 import {drawType} from './letter-motion.js';
@@ -8,8 +9,8 @@ import {warmTransition,strokeQueue} from '../engine/transfer.js';
 import {clamp,canvas,levelAt,mod,imageKey} from '../engine/scene.js';
 import {exposure,cpuSurface,surfaces,mapping} from '../engine/surface.js';
 import {compositor} from '../engine/compositor.js';
-import {createDrive} from '../../albums/american-fable/drive.js';
-import {album} from '../../albums/american-fable/project.js';
+
+import {album} from './project-defaults.js';
 import {plot,loopFeatures} from './analysis.js';
 import {sectionAt} from './sequence.js';
 export function framing(s,tall){
@@ -35,7 +36,7 @@ export function sleeveCamera(s,width,height){
 const liveSkies=new WeakMap()
 export function output(dest,scene,nativeTall,forceCPU=false){
  let tall=nativeTall
- const {art,grain}=scene,drive=createDrive(art);let W=dest.width,H=dest.height;
+ const {art,grain}=scene,drive=art.createDrive?.(art),imprintBrand=art.imprintBrand;let W=dest.width,H=dest.height;
  let logicalW=tall?1080:1920,logicalH=tall?1920:1080;
  let px,left,top;
  let [stock,press,film]=surfaces(art,grain,Math.max(W/logicalW,H/logicalH));
@@ -193,10 +194,12 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   const period=live?clock.frames:loop?duration:inside?Math.max(1,hi-lo):0;
   const physical=live?mod(state.motionFrame,clock.frames):loop?phase:inside?f-lo:f;
   const at=masterLoop?clamp(state.coverFrame??0,0,clock.frames-1):loop?clamp(start+(s.cycleLooks?phase:0),0,clock.frames-1):clamp(f,0,clock.frames-1);
-  const now=sample(state.cues,at,clock.frames,album,provided),{idx,cue}=now;
+  const flower=isBloom(state)
+  const layout=flower?{order:[2,1,0,3,4,5]}:album
+  const now=sample(state.cues,at,clock.frames,layout,provided),{idx,cue}=now;
   const tail=loop&&s.cycleLooks&&!provided?closing(state.cues,start,duration,phase,clock.frames):null;
-  const head=tail&&(tail.mix||dest.isConnected&&phase>=duration-tail.span-48)?sample(state.cues,start,clock.frames,album,null,duration-phase):null;
-  if(dest.isConnected&&!provided&&!s.signal&&!state.cover&&(!loop||s.cycleLooks)){
+  const head=tail&&(tail.mix||dest.isConnected&&phase>=duration-tail.span-48)?sample(state.cues,start,clock.frames,layout,null,duration-phase):null;
+  if(!flower&&state.edition==null&&dest.isConnected&&!provided&&!s.signal&&!state.cover&&(!loop||s.cycleLooks)){
    const next=state.cues[idx+1];
    if(next&&next.frame-at<=(state.skyAhead?216:96))warmTransition(scene,cue,next,undefined,1)
   }
@@ -210,13 +213,13 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    const a=mod((old.loop?clock.elapsedFrame:f)-old.start,frames)
    const pos=old.loop?clamp(old.start+(pose.from.cycleLooks?a:0),0,clock.frames-1):f
    if(!masterLoop&&pos!==at&&!provided){
-    opening=sample(state.cues,pos,clock.frames,album,null)
+    opening=sample(state.cues,pos,clock.frames,layout,null)
     join={mix:pose.progress,kind:'step',seed:19,stroke:0}
    }
   }
   if(!state.thumbnail&&(!tall||state.soloCanvas))scene.show(values);
   g.resetTransform();g.fillStyle='#e5d9b6';g.fillRect(0,0,W,H);g.save();g.translate(left,top);g.scale(px,px);g.translate(dx,dy);g.scale(z,z);
-  const special=!!s.signal||!!state.cover||state.edition!=null;
+  const special=flower||!!s.signal||!!state.cover||state.edition!=null;
   if(labels)labels.length=0;
   const behind=!special&&s.place!=='flat'&&s.lyricMode&&s.lyricMotion==='crawl'&&overrideText==null;
   let when=state.typeFrame??at,clip=null,letterMatrix=null,region=null
@@ -246,6 +249,18 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    }
    paintLetters()
   }
+  // Resolve the aperture once for the illustration and the lyric baseline.
+  let bloomBox
+  if(flower&&!s.signal&&!state.cover){
+   const width=board?.width??w,height=board?.height??h
+   const k=Math.min(width,height),reveal=state.bloomOpen??(state.listening||state.thumbnail&&state.sleevePose?0:1)
+   const w0=k+(width-k)*reveal,h0=k+(height-k)*reveal
+   const mix=lens??0
+   const cy=oy+540+((board?board.y+height/2:oy+540)-oy-540)*reveal
+   bloomBox={w:w0+(W/px/z-w0)*mix,h:h0+(H/px/z-h0)*mix,
+    x:ox+960+((W*.5-left)/px/z-dx/z-ox-960)*mix,
+    y:cy+((H*.5-top)/px/z-dy/z-cy)*mix}
+  }
   function paintLetters(){
    if(s.lyricMode&&sectionAt(state,when)?.tags?.some(t=>t.toLowerCase()==='no lyrics'))return;
    // A temporary editing loop never changes a file's lyric timing.
@@ -255,8 +270,8 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    if(flat){
     g.save()
     const inset=state.edition!=null&&!state.cover&&!s.signal
-    const width=inset?Math.min(board.width,board.height):board.width,height=inset?width:board.height
-    const left=inset?ox+960-width/2:board.x,top=inset?oy+540-height/2:board.y
+    const width=bloomBox?.w??(inset?Math.min(board.width,board.height):board.width),height=bloomBox?.h??(inset?width:board.height)
+    const left=bloomBox?bloomBox.x-width/2:inset?ox+960-width/2:board.x,top=bloomBox?bloomBox.y-height/2:inset?oy+540-height/2:board.y
     g.translate(left,top)
     if(state.lyricReveal<1){
      const v=state.lyricReveal
@@ -269,7 +284,24 @@ export function output(dest,scene,nativeTall,forceCPU=false){
     g.restore()
    }else drawType(g,state,when,w,h,special,lineAt(state,when),arc,overrideText,labels,scene,range)
   }
-  if(state.edition!=null&&!s.signal&&!state.cover){
+  if(bloomBox){
+   const dim=bloomBox
+   const features=loop&&!live?loopFeatures(clock.features,start,duration):clock.features
+   const index=clamp(Math.floor(loop&&!live?phase:f),0,(features?.N||1)-1)
+   const gain=s.gain*.01
+   let beat=0
+   if(features)for(let j=0;j<5;j++){
+    const k=loop&&!live?mod(index-j,features.N):Math.max(0,index-j)
+    beat+=(features.levels[5*k+1]||0)*(5-j)/15
+   }
+   const closingNow=tail?.mix>0
+   const period=loop&&!live?1:Math.max(1,Math.round(clock.frames/480))
+   g.save();g.translate(dim.x,dim.y)
+   drawBloom(g,{dim,s,phase:loop&&!live?p:mod(live?physical:f,clock.frames)*period/clock.frames,
+    features,index,beat:Math.min(1.5,beat*gain*1.65),title:state.name||'Night Bloom',artist:state.artist||'Soft Relay',
+    from:closingNow?now.values:now.before,to:closingNow?head.values:values,mix:closingNow?tail.mix:now.progress,kind:closingNow?tail.kind:cue.cut})
+   g.restore()
+  }else if(state.edition!=null&&!s.signal&&!state.cover){
    const scale=Math.min(board?.width??w,board?.height??h)/1000
    const cycles=loop?1:Math.max(1,Math.round(clock.frames/288))
    let moment=live?physical/clock.frames*Math.max(1,Math.round(clock.frames/288)):loop?p:f/clock.frames*cycles
@@ -344,7 +376,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   if(s.signal){
    g.save();g.translate(board?.x||0,board?.y||0);
    const features=loop?loopFeatures(clock.features,start,duration):clock.features;
-   plot(g,board?.width||w,board?.height||h,s.signal,features,loop?phase:f,s.gain,s.lightInk);g.restore()
+   plot(g,board?.width||w,board?.height||h,s.signal,features,loop?phase:f,s.gain,s.lightInk,flower);g.restore()
   }
   if((!loop||state.listening)&&s.caption&&!behind)lettering();
   g.restore();

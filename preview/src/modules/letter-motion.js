@@ -38,7 +38,8 @@ export function arcPath(guide,offset){
 // All lettering, including font previews and inline edits, shares this layout.
 export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels=null,scene=null,window=null){
  const s=state.settings,lines=state.lines;
- const style=overrideText!=null||!s.lyricMode?'hold':(s.lyricMotion||'hold');
+ const chorus=s.bloomPhrasing&&state.artwork==='night-bloom'&&state.sections?.some(p=>p.type==='Chorus'&&p.from<=f&&f<p.to)
+ const style=overrideText!=null||!s.lyricMode?'hold':chorus?'karaoke':(s.lyricMotion||'hold');
  const fixed=style==='hold'&&s.lyricMode&&overrideText==null;
  const highlight=fixed&&s.fixedWords;
  const normalized=s.normalizeLyrics!==false&&s.lyricMode&&overrideText==null&&!fixed;
@@ -228,7 +229,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
   const arc=guide&&!plain&&s.place!=='flat'?arcPath(guide,s.lift):null;
   const ball=style==='karaoke';
   const q=layout(text,arc?.limit??(hold?w*.85:band),arc,ball),em=size*q.scale;
-  const straightY=h*(hold?(plain?.9:.22):(plain?.87:.24))+s.lift;
+  const straightY=h*(state.artwork==='night-bloom'?(.88+.065*clamp((w/h-1.15)/.45,0,1)-.085*clamp((h/w-1.12)/.36,0,1)):hold?(plain?.9:.22):(plain?.87:.24))+s.lift;
   const edition=state.edition!=null&&!state.cover&&!s.signal
   const inks=edition?albumColors(s.palette??state.edition):null
   let typeInk=ink

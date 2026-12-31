@@ -1,6 +1,6 @@
 // Photos are immutable. Projects only own framing and a stable reference to a source.
 import {canvas,clamp,imageId} from '../engine/scene.js'
-import {panelIds} from '../../albums/american-fable/identity.js'
+import {panelIds} from './project-defaults.js'
 const base=new URL('../../albums/american-fable/library/',import.meta.url)
 export const photoURL=(id,size='thumb')=>new URL(id+'-'+size+'.webp',base).href
 export const plateKey=(i,n)=>'m'+imageId(panelIds,i,n)+'-'+i

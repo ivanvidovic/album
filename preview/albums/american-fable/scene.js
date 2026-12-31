@@ -1,6 +1,6 @@
 import {studioImage} from '../../src/engine/image.js'
 import {photoLayers} from '../../src/modules/fills.js'
-import {barePaper} from './brand.js';
+import {barePaper,imprintBrand,title} from './brand.js';
 import {createDrive} from './drive.js';
 import {positions,windowPath} from './plates.js';
 import {wrapSky,cloudPress} from '../../src/engine/sky.js';
@@ -19,7 +19,7 @@ export async function loadArtwork(){
       art[key]=await studioImage(new URL(key+'.png',baseURI));
     }
   }));
-  art.paper=barePaper(art.paper);
+  art.paper=barePaper(art.paper);art.paper.fableTitle=title;art.imprintBrand=imprintBrand;art.createDrive=createDrive;
   return art;
 }
 function mount(ctx,art,key,x=0,y=0){

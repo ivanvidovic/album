@@ -85,7 +85,7 @@ export function loopFeatures(source,start,count){
  if(bank.size>=4)bank.delete(bank.keys().next().value);
  bank.set(key,cycle);return cycle
 }
-export function plot(ctx,W,H,kind,features,frame,gain=100,light=false){
+export function plot(ctx,W,H,kind,features,frame,gain=100,light=false,flower=false){
  if(!features||!kind)return;
  const {N,xy,bands,levels,cyclic}=features,t=mod(frame,N);
  const history=i=>cyclic?mod(i,N):Math.max(0,i);
@@ -219,7 +219,7 @@ function trace(g,w,h,stereo){
  }
 }
 function halftone(g,w,h){
- if(!artLoaded)return;
+ if(!artLoaded&&!flower)return;
  const step=w>330?4.3:2.7;
  const n=Math.ceil(w/step),rows=Math.ceil(h/step);
  const vals=Array.from({length:rows+1},(_,i)=>band(Math.round(76-72*i/rows)));
@@ -230,7 +230,7 @@ function halftone(g,w,h){
   for(let x=0;x<=n;x++){
    const px=(x+.5*(y%2))*step,py=y*step;
    const lx=cap((px-w*.5)/h*.52+.5),ly=cap(py/h*.93+.025);
-   const l=eyeData[4*(Math.floor(lx*159)+160*Math.floor(ly*83))]/255;
+   const l=flower?.52+.41*Math.sin(43*Math.hypot(lx-.5,ly-.5)+4*Math.cos(7*Math.atan2(ly-.5,lx-.5))):eyeData[4*(Math.floor(lx*159)+160*Math.floor(ly*83))]/255;
    const e=hz(history(t-Math.round(42*(1-x/n))),Math.round(76-72*y/rows));
    const rad=step*(.047+.583*Math.pow(cap(1.02-l+.24*(e-.45)+.24*(f-.42)),.82));
    if(rad<.22)continue;

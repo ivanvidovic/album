@@ -1,8 +1,9 @@
 // Versioned, data-only editing operations. This module is shared by the
 // running editor and offline .avs tools. Never evaluate code from a plan.
 import {keepPins,refreshGaps} from './blocks.js';
-import {album} from '../../albums/american-fable/project.js';
-import {driveRows} from '../../albums/american-fable/drive.js';
+import {album} from './project-defaults.js';
+import {bloomId,bloomLooks,isBloom} from '../../albums/night-bloom/project.js'
+import {driveRows} from './drive-controls.js';
 import {presets,known} from '../engine/techniques.js';
 import {isPaint,author} from '../engine/direction.js';
 import {panelChanges,levelAt} from '../engine/scene.js';
@@ -54,8 +55,8 @@ export function checkState(s,frames){
 export function inspectState(s,frames){
  checkState(s,frames);
  const cards=s.cues.map((q,i)=>({id:q.id,frame:q.frame,values:q.values,cut:q.cut,span:q.span,placement:q.placement||'start',pin:!!q.pin,gap:!!q.gap,auto:!!q.auto,link:q.link,lookName:q.lookName,tags:q.tags,note:q.note,
-  changes:panelChanges(s.cues[i-1]?.values,q.values,album.panelIds)}));
- return structuredClone({album:album.id,lyricFlow:s.lyricFlow,rate:album.fps,frames:frames??null,cues:cards,lyricCount:s.lines.length,awaitingAudio:!!s.awaitingAudio,lineAnchors:s.lines.map(({id,frame,end,review})=>({id,frame,end,review})),
+  changes:panelChanges(s.cues[i-1]?.values,q.values,isBloom(s)?null:album.panelIds)}));
+ return structuredClone({album:isBloom(s)?bloomId:album.id,lyricFlow:s.lyricFlow,rate:album.fps,frames:frames??null,cues:cards,lyricCount:s.lines.length,awaitingAudio:!!s.awaitingAudio,lineAnchors:s.lines.map(({id,frame,end,review})=>({id,frame,end,review})),
   sections:(s.sections||[]).map(({id,name,from,to,type,tags,mode})=>({id,name,from,to,type,tags,mode})),markers:s.markers||[],savedLooks:s.savedLooks||[],range:s.range,
   visual:s.settings.signal||0,cover:!!s.cover,queue:s.delivery?.queue||[],
   framesByOutput:s.delivery&&Object.fromEntries(ids.filter(id=>s.delivery.profiles?.[id]?.frame).map(id=>[id,
@@ -110,7 +111,7 @@ function operate(s,op,frames,attacks){
    check(!q.pin,'Pinned cue at '+f);if(look){delete q.gap;delete q.auto;delete q.lookName}
    if(look){
     check(has(op,'name')!==has(op,'values'),'Give one look name or values vector');
-    q.values=vector(has(op,'name')?album.looks.find(item=>item.name.toLowerCase()===String(op.name).toLowerCase())?.values:op.values)
+    q.values=vector(has(op,'name')?(isBloom(s)?bloomLooks:album.looks).find(item=>item.name.toLowerCase()===String(op.name).toLowerCase())?.values:op.values)
    }
    if(!f)check(look&&(!has(op,'cut')||op.cut==='cut')&&!['strength','tearMix','angle','spread','span'].some(k=>has(op,k)),'Frame zero has no incoming transition');
    tune(q,op,s.cues,frames);
@@ -128,7 +129,7 @@ function operate(s,op,frames,attacks){
    tune(recipe,op,[],frames);
    const safe=r=>Number.isFinite(r?.pace)&&r.pace>0&&Array.isArray(r?.weights)&&r.weights.length>=album.choices;
    check(safe(recipe)&&(s.sections||[]).every(x=>!x.settings||safe(x.settings)),'Invalid saved generator settings');
-   s.cues=sequence({...s,recipe,lookNames:[...album.looks,...s.savedLooks||[]]},{attacks,frames},from,to);
+   s.cues=sequence({...s,recipe,lookNames:[...(isBloom(s)?bloomLooks:album.looks),...s.savedLooks||[]]},{attacks,frames},from,to);
    break
   }
   case 'settings':keys(op,['op','values']);settings(s.settings,op.values);break;
@@ -154,7 +155,7 @@ function operate(s,op,frames,attacks){
 }
 export function applyPlan(source,plan,{frames,attacks=[]}={}){
  keys(plan,['version','album','ops']);
- check(plan.version===1&&plan.album===album.id,'Plan version or album mismatch');
+ check(plan.version===1&&(plan.album===album.id||isBloom(source)&&plan.album===bloomId),'Plan version or album mismatch');
  check(Array.isArray(plan.ops)&&plan.ops.length>0&&plan.ops.length<=256,'Expected 1…256 operations');
  checkState(source,frames);
  const state=structuredClone(source);

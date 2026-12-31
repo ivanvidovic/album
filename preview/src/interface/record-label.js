@@ -1,4 +1,4 @@
-import {title as fableTitle} from '../../albums/american-fable/brand.js'
+
 import {brandLine} from '../modules/brand.js'
 // Design in 1,000-unit circles. Rasterize on selection only, never per playback frame.
 export const labels=['Heritage','Catalog','Imprint','Split','Orbit']
@@ -162,7 +162,7 @@ export function renderLabel({style='Heritage',title,artist,duration,colors,art,c
   }
   if(art&&/^american fable$/i.test(name)&&onKey!==cream){
    c.save();c.translate(-235,133);c.scale(1.76,1.76)
-   for(const line of fableTitle)brandLine(c,{...line,x:line.x-1599,y:line.y-947,ink:onKey})
+   for(const line of art.fableTitle||[])brandLine(c,{...line,x:line.x-1599,y:line.y-947,ink:onKey})
    c.restore()
   }
   else text(name,0,204,600,74,onKey,serif,0,2,30)
