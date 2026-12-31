@@ -4435,7 +4435,7 @@ function setupBeta(){
  });
  handle.style.touchAction='none';handle.style.cursor='move';
  handle.onpointerdown=e=>{
-  if(e.target.closest('button'))return;
+  if(e.target.closest('button,summary'))return;
   const r=popup.getBoundingClientRect();grab=[e.clientX-r.x,e.clientY-r.y];
   handle.setPointerCapture(e.pointerId);
  };
@@ -4444,7 +4444,7 @@ function setupBeta(){
   nearby.drag();Object.assign(popup.style,{position:'fixed',margin:'0',inset:'auto',left:clamp(e.clientX-grab[0],0,Math.max(0,innerWidth-popup.offsetWidth))+'px',top:clamp(e.clientY-grab[1],0,Math.max(0,innerHeight-popup.offsetHeight))+'px'})
  };
  handle.onlostpointercapture=()=>grab=null;
- handle.ondblclick=e=>{if(!e.target.closest('button'))nearby.reset()};
+ handle.ondblclick=e=>{if(!e.target.closest('button,summary'))nearby.reset()};
  installDock();
  for(const [id,css] of [['sideToggle','hideSide'],['deckToggle','hideDeck']]){
   $(id).onclick=()=>{const on=document.body.classList.toggle(css);pressed($(id),on);if(id==='sideToggle'&&!on&&outputMode)outputPanel();mark()}
