@@ -1,0 +1,113 @@
+/* The active sleeve leaves Browse along the Studio path. */
+#stage.direct #table{opacity:1!important;z-index:4;transition:none}
+#stage.direct #disc,#stage.direct footer{visibility:hidden!important}
+#stage.direct #crate{background:transparent}
+#stage.direct #stackShadow{filter:none}
+#stage #crate button:disabled,#stage footer button:disabled{opacity:.34;cursor:default}
+#removeRecord{position:fixed;z-index:40;background:color-mix(in srgb,#f1f0eb,#222 var(--night));color:color-mix(in srgb,#222,#fff var(--night));box-shadow:0 5px 26px #0003;outline:1px solid #8884;font-size:13px;height:36px;padding:0 14px;border-radius:6px}
+#removeRecord:hover{color:#ef5929}
+#stage aside{padding:12px 15px 15px;border-radius:11px;font:13px/1.35 Inter,'Segoe UI',sans-serif;overscroll-behavior:contain}
+#stage aside .row{border-bottom:1px solid var(--edge);padding-bottom:11px;margin-bottom:13px;gap:6px}
+#stage aside #close{height:30px;border-radius:5px}
+#stage aside #close{min-width:30px;padding:0}
+#stage aside #designs,#stage aside #moods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:100%;gap:var(--tile-gap);margin:8px 0 15px;background:var(--well);padding:4px;border-radius:8px;position:static;transform:none}
+#stage[data-mode=browse] aside #designs,#stage aside #moods{grid-template-columns:repeat(4,minmax(0,1fr))}
+#stage aside #designs button,#stage aside #moods button{font:500 12px Inter,'Segoe UI',sans-serif;min-width:0;width:100%;height:32px;padding:0;border-radius:5px;gap:4px}
+#stage aside #designs button{height:53px;display:flex;flex-direction:column}
+#stage aside #designs button svg{height:21px;width:32px;stroke:none;fill:currentColor}
+#stage aside :is(#designs,#moods) button.on{color:var(--bg);background:var(--fg);box-shadow:0 1px 2px #0001}
+#stage aside label,#stage aside strong,#stage aside small{font:inherit}
+#stage aside strong{font-weight:650}
+#stage aside label{min-height:33px;display:flex;justify-content:space-between;align-items:center}
+#stage aside input[type=checkbox]{appearance:none;border:0;width:31px;height:18px;background:color-mix(in srgb,var(--fg) 23%,transparent);padding:3px;border-radius:15px;cursor:pointer;margin:0}
+#stage aside input[type=checkbox]:checked{background:var(--key)}
+#stage aside input[type=checkbox]:before{content:'';display:block;width:12px;height:12px;border-radius:50%;background:white;box-shadow:0 1px 2px #0003;transition:transform .15s}
+#stage aside input[type=checkbox]:checked:before{transform:translateX(13px)}
+#stage aside input[type=range]{appearance:none;width:100%;margin:0 0 6px;height:24px;background:transparent;cursor:ew-resize;touch-action:none}
+#stage aside input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--edge);border-radius:2px}
+#stage aside input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;margin-top:-5px;border-radius:50%;background:var(--fg)}
+#stage aside output{font:12px monospace;color:var(--sub)}
+#stage aside #studies,#stage aside details{padding-top:7px;border-top:1px solid var(--edge);margin-top:8px}
+#stage aside summary{cursor:pointer;color:var(--sub);padding-block:6px}
+#stage aside small{color:var(--sub);font-size:12px}
+#stage aside #quality{font:inherit;color:var(--fg);background:var(--well);padding:0 9px;border-radius:5px;height:29px}
+
+@media(hover:hover){
+ #stage aside :is(#designs,#moods) button:enabled:not(.on):hover{color:var(--fg);background:var(--hover)}
+}
+/* One Records panel shared by the collection and player. */
+#stage aside{width:min(370px,calc(100% - 16px));max-height:calc(100% - 76px);scrollbar-gutter:stable}
+#stage aside .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;padding-bottom:6px;font-size:15px}
+#stage aside :is(#designs,#swaps,#moods){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;background:var(--well);margin:5px 0 11px;border-radius:8px}
+#stage aside :is(#designs,#swaps) button{height:48px;min-width:0;width:100%;font:500 12px Inter,'Segoe UI',sans-serif;display:flex;flex-direction:column;gap:3px;padding:0;border-radius:5px}
+#stage aside #swaps button svg{width:32px;height:21px;fill:currentColor;stroke:none}
+#stage aside #swaps button.on{background:var(--fg);color:var(--bg)}
+#stage aside #swaps button:not(.on):hover{background:var(--hover)}
+#stage aside .labelHead{display:flex;gap:8px;align-items:center}
+#stage aside #labelTools{margin:0 0 0 auto;display:flex;gap:2px}
+#stage aside #labelTools button{font-size:12px;height:26px;padding-inline:6px}
+#stage aside #stockName{font:12px Inter,sans-serif;color:var(--sub);margin:0}
+#stage aside #proof{width:23px;height:23px;display:block;margin:0;box-shadow:none}
+@container(width<380px){#stage aside #stockName{display:none}}
+#stage aside #stockChoices{margin:4px 0 5px}
+#stage aside #stockChoices button{padding-block:5px}
+#stage aside #stockChoices canvas{width:min(80%,38px)}
+#stage aside #pressMessage:empty{display:none}
+#stage aside #studies{border-top:0;padding-top:0;margin-top:0}
+#stage aside [hidden]{display:none!important}
+@container(width<360px){#stage aside :is(#designs,#swaps,#moods) button{font-size:10px}}
+#stage[data-mode] #crate{top:var(--shelf-top,28px)!important;padding-bottom:60px}
+#stage #browseStrip{
+ width:100%;height:32px;flex:none;justify-content:center;gap:6px;margin-top:clamp(14px,3cqh,42px);
+ --credit-edge:calc(50% + 66px)
+}
+#stage #browseStrip :is(#selection,#shelfArtist){
+ position:absolute;top:50%;transform:translateY(-50%);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+ max-width:calc(100% - var(--credit-edge) - var(--side-room));display:block;color:var(--sub)
+}
+#stage #browseStrip #selection{right:var(--credit-edge);text-align:right;color:var(--fg)}
+#stage #browseStrip #shelfArtist{left:var(--credit-edge);text-align:left}
+#stage #crate #load:hover{box-shadow:none}
+#stage.riding footer{opacity:1;pointer-events:none;z-index:5}
+#stage.riding footer *{pointer-events:none}
+#stage.riding #browseStrip button{visibility:hidden}
+#stage.riding #crate{z-index:2}
+@container(width<=616px){
+ #stage #browseStrip{height:77px;align-items:flex-end;--credit-edge:calc(50% + 6px);--side-room:0px}
+ #stage #browseStrip :is(#selection,#shelfArtist){top:20px}
+}
+@container(width<=352px){#stage #browseStrip{gap:1px}}
+@container(width<=616px) and (height<496px){#stage #browseStrip{height:73px;margin-top:5px}}
+#stage #shelves.wall{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;overflow-anchor:none}
+#stage #shelves.wall:after{content:'';display:block;height:var(--extent);width:1px}
+#stage #shelves.wall button{will-change:auto;box-shadow:none;touch-action:pan-y}
+#stage #shelves.wall button.playing:before{content:'';position:absolute;z-index:1;bottom:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--key);box-shadow:0 0 0 2px #151515a8;pointer-events:none}
+#stage.gridView[data-mode] #crate{inset:0!important;padding:0!important}
+#stage.gridView #browseStrip{display:none!important}
+#stage.gridView #browseStrip.departing{display:flex!important;position:absolute;bottom:var(--strip-end);pointer-events:none}
+#stage.gridView #crate.empty:after{content:'No records yet';position:absolute;color:var(--sub)}
+#stage #shelves.wall button canvas{
+ pointer-events:none;transform-origin:center;translate:0 0;scale:1;
+ transform:perspective(1100px) rotateX(0deg) rotateY(0deg);
+ transition:translate 520ms cubic-bezier(.2,.67,.17,1),scale 520ms cubic-bezier(.2,.67,.17,1),transform 520ms cubic-bezier(.2,.67,.17,1),box-shadow 520ms ease
+}
+#stage #shelves.wall button.raised canvas{
+ translate:0 -12px;scale:1.05;
+ transform:perspective(1100px) rotateX(var(--pitch,2deg)) rotateY(var(--yaw,0deg));
+ box-shadow:0 4px 9px #0003,0 20px 30px -7px #0008;
+ transition-duration:380ms;
+ transition-timing-function:cubic-bezier(.17,.73,.22,1)
+}
+#stage #shelves.wall button.raised.following canvas{transition-duration:380ms,380ms,110ms,380ms}
+#stage #shelves.wall button.playing:before{transition:translate .52s ease}
+#stage #shelves.wall button.playing.raised:before{translate:0 -12px;transition-duration:.38s}
+#stage #shelves.wall button.byKey canvas{filter:brightness(1.08)}
+#stage #shelves.wall button.raised{z-index:4}
+#stage #shelves.wall button.lowering{z-index:3}
+#stage #shelves.arranging,#stage.riding #shelves{pointer-events:none}
+#stage #shelves.arranging{clip-path:none!important;overflow:visible;transform:translateY(var(--scrolled,0px))}
+#stage #shelves.arranging button canvas,#stage.riding #shelves button canvas{transition:none}
+#stage.riding #shelves button:before,#stage #shelves.arranging button:before{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#stage #shelves.wall button canvas{transition:none!important}
+ #stage #shelves.wall button[aria-pressed=true] canvas{filter:brightness(1.14)}}
+#stage #shelves.measuring button{transform:none!important}

@@ -45,7 +45,9 @@ section{position:relative;height:clamp(60px,9cqh,96px)}
 
 #appearance{user-select:none;-webkit-touch-callout:none}
 #wave{touch-action:none;height:clamp(44px,7cqh,95px);position:relative;flex:1;cursor:ew-resize}
-#bars,#tideOut{height:100%;width:100%;position:absolute;inset:0}
+#wave.proofBlend{isolation:isolate}
+#previousInk{mix-blend-mode:plus-lighter;pointer-events:none}
+#bars,#previousInk,#tideOut{height:100%;width:100%;position:absolute;inset:0}
 #head{position:absolute;top:0;bottom:0;width:2px;background:#ffa600;pointer-events:none}
 #head:before{content:'';position:absolute;top:-3px;left:-4px;width:10px;height:10px;clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%);background:inherit}
 input{accent-color:var(--key);margin:0;cursor:pointer}
@@ -339,9 +341,10 @@ header{visibility:hidden!important;pointer-events:none}
 #stage #repeat{position:relative}
 
 :root body :focus{outline:none!important}
-:root body :focus-visible{outline:none!important;filter:drop-shadow(0 1px 2px #f65b25)}
-:root body #wave:focus-visible,:root body #cinema:focus-visible{filter:none}
-#wave:focus-visible #head{filter:drop-shadow(0 0 4px currentColor)}
+:root body.keys :is(button,summary):focus-visible{box-shadow:inset 0 -2px currentColor}
+:root body.keys input:focus-visible::-webkit-slider-thumb{scale:1.25}
+:root body.keys input:focus-visible::-moz-range-thumb{scale:1.25}
+body.keys #wave:focus-visible #head{width:3px}
 </style>
 <main id="stage" data-mode="play">
 <header><div class="group"><button id="browse" title="Browse records (B)"></button><span id="number"></span></div>
@@ -602,10 +605,47 @@ window.beginThemeTide=()=>{if(!switching)beginTide(holdTide(),0,true)}
 function settleTide(){if(tide.stop())drawBand(true)}
 let railWidth=0,lastProgress=-1,sweep=1,waveFrame=0,waveColor='',waveW=0,waveH=0
 const waveEase=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}
+// Crossfade only the ink. The needle and transport continue on their own clock.
+// A new hover starts from the current mixture, even halfway through a fade.
+let previousStyle,previousSong,inkLayer,inkFrame=0,inkMix=1
+function endInk(){
+ if(!inkLayer)return
+ cancelAnimationFrame(inkFrame);inkFrame=0;inkMix=1
+ inkLayer.remove();inkLayer=null;$('bars').style.removeProperty('opacity')
+ $('wave').classList.remove('proofBlend')
+}
+function fadeInk(canvas){
+ const ctx=(inkLayer??=document.createElement('canvas')).getContext('2d')
+ if(!inkLayer.isConnected){
+  inkLayer.id='previousInk';inkLayer.setAttribute('aria-hidden','true')
+  inkLayer.width=canvas.width;inkLayer.height=canvas.height
+  canvas.after(inkLayer);$('wave').classList.add('proofBlend')
+ }
+ ctx.save()
+ if(inkMix<1){
+  ctx.globalCompositeOperation='destination-in';ctx.globalAlpha=1-inkMix
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=inkMix
+ }else ctx.clearRect(0,0,canvas.width,canvas.height)
+ ctx.drawImage(canvas,0,0);ctx.restore()
+ cancelAnimationFrame(inkFrame)
+ const start=performance.now()
+ function step(now){
+  const t=clamp((now-start)/185,0,1)
+  if(t>=1||shuttle||host.moving||switching||s.mode!=='play'||document.hidden||reduced.matches)return endInk()
+  inkMix=1-(1-t)**3
+  canvas.style.opacity=inkMix;inkLayer.style.opacity=1-inkMix
+  inkFrame=requestAnimationFrame(step)
+ }
+ step(start)
+}
 function drawBand(force=false,at=host.clock.time){
  if(!waveW||!host.timelineState())return
  const v=host.appearance(),song=host.timelineState()
  const canvas=$('bars'),dark=Number(document.documentElement.dataset.theme==='dark'),moving=tide.active
+ if(moving||previousSong!==song||switching||host.moving||shuttle||drag||s.mode!=='play')endInk()
+ else if(previousStyle&&previousStyle!==v&&!reduced.matches&&sweep===1)fadeInk(canvas)
+ previousStyle=v;previousSong=song
  const reveal=moving?tide.step(performance.now(),canvas,waveW,waveH,dark,waveColor,at,at/host.clock.duration):v.styled?sweep:1
  host.band.render(canvas.getContext('2d'),waveW,waveH,host.clock,song,v,dark,waveColor,reveal,-1,null,null,force||moving,at)
  const line=v.captions&&host.hasLyrics?song.lines.find(l=>l.frame<=host.clock.frame&&l.end>host.clock.frame)?.text||'':''
@@ -656,7 +696,7 @@ function waveform(){
  placeHead(host.clock.time)
  if(ready)wake()
  const x=Math.round(w*d),y=Math.round(h*d)
- if(a.width!==x||a.height!==y){a.width=x;a.height=y}
+ if(a.width!==x||a.height!==y){endInk();a.width=x;a.height=y}
  c.setTransform(x/w,0,0,y/h,0,0)
  waveColor=getComputedStyle(stage).color
  sweepTo(sweep,true)
@@ -731,7 +771,7 @@ close:'M6 6l12 12M18 6L6 18'};
 function ico(id,k=id){$(id).innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'" fill="'+(['pause','play','prev','next'].includes(k)?'currentColor':'none')+'"/></svg>'}
 for(let k in icons)if($(k)){ico(k);$(k).setAttribute('aria-label',$(k).title)}
 ico('left','prev');ico('right','next');ico('load','play')
-const key=parent.document.body.classList.contains('practice36')?'studio-records-practice':'studio-records-02',s={count:12,layout:2,angle:0,index:0,t:0,level:1,repeat:false,idle:0,quality:0,auto:true,mode:'browse'};
+const key=(parent.document.documentElement.hasAttribute('data-studio-preview')?'preview.':'')+(parent.document.body.classList.contains('practice36')?'studio-records-practice':'studio-records-02'),s={count:12,layout:2,angle:0,index:0,t:0,level:1,repeat:false,idle:0,quality:0,auto:true,mode:'browse'};
 try{Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
 delete s.lyrics;s.mode='play';s.level=host.clock.recordLevel??(Number.isFinite(s.level)?clamp(s.level,0,1):host.clock.volume??1);track.muted=host.clock.recordMuted??(s.muted===true);s.mockups??=true;s.mockCount=Math.max(3,Math.min(30,Math.round(s.mockCount)||12));catalog(host.albums[0]);s.byLayout??={};s.repeat=Number.isInteger(s.repeatMode)?s.repeatMode:s.repeat===true?2:0;
 
@@ -942,7 +982,7 @@ function chooseLayout(i){
  if(switching||drag||busy)return
  const same=styleB===i
  pick(i);tabs()
- if(same)demoFlick()
+ if(same&&!formation&&!layoutFrame)demoFlick()
 }
 function previewSwap(i){previewIn('play',()=>selectSwap(i))}
 let aim=0,vel=0,stamp=0,pitch=1,settling=false;
@@ -1008,7 +1048,8 @@ function rate(a,time,speed){
  return start*(1-build)+build*(end+(peak-end)*fast)
 }
 function demoFlick(){
- save();if(styleB===7){previewGrid();return}if(s.count<2)return;resetWheel();drift(-8);demoThrow=true
+ save();if(formation||layoutFrame)return
+ if(styleB===7){previewGrid();return}if(s.count<2)return;resetWheel();drift(-8);demoThrow=true
 }
 function selectSwap(i){
  if(!Number.isInteger(i)||i<0||i>3)return;
@@ -1130,15 +1171,20 @@ function easeLift(p,u){
  const matrix=p.rotation.map((x,i)=>{const resting=+(i%5===0);return resting+(x-resting)*u})
  return ' matrix3d('+matrix.join(',')+')'
 }
-function shelfView(){
+function shelfView(fullStage=false){
  const cards=new Map(),[cx,cy]=rectLocal(shelf)
  for(const b of shelf.children){
   if(b.hidden)continue
   const box=rectLocal(b)
-  if(box[1]+box[2]/2<cy-shelf.clientHeight/2||box[1]-box[2]/2>cy+shelf.clientHeight/2)continue
+  const r=box[2]/2
+  if(fullStage ? box[1]+r<0||box[1]-r>stage.clientHeight :
+     box[1]+r<cy-shelf.clientHeight/2||box[1]-r>cy+shelf.clientHeight/2)continue
   const css=getComputedStyle(b),opacity=Number(css.opacity)
   if(opacity<.001)continue
-  cards.set(b,{box,opacity,depth:parseInt(css.zIndex)||0,filter:css.filter,front:Math.abs(+b.dataset.slot-selection+offset)<.501})
+  const face=fullStage?getComputedStyle(b.firstChild):null
+  cards.set(b,{box,opacity,depth:parseInt(css.zIndex)||0,filter:css.filter,
+   front:Math.abs(+b.dataset.slot-selection+offset)<.501,shadow:css.boxShadow,
+   surface:face&&{translate:face.translate,scale:face.scale,transform:face.transform,boxShadow:face.boxShadow}})
  }
  return cards
 }
@@ -1153,93 +1199,136 @@ function finishFormation(){
  if(styleB===7)shelf.scrollTop=gridY
  wake()
 }
+// The selected record can be outside a manually scrolled wall. Its virtual
+// slot keeps the same column, just beyond the nearest edge of the viewport.
+function wallOrigin(index){
+ const tile=shelf.querySelector('button:not([hidden])')
+ if(!tile)return [stage.clientWidth/2,-1,1]
+ const [x,y,w]=rectLocal(tile),slot=+tile.dataset.index
+ const stride=w+Math.round(clamp(Math.min(shelf.clientWidth,shelf.clientHeight)*.008,5,12))
+ return [x+(index%gridCols-slot%gridCols)*stride,
+  clamp(y+(Math.floor(index/gridCols)-Math.floor(slot/gridCols))*stride,-w*.6,stage.clientHeight+w*.6),w]
+}
 function shapeWall(i){
- lower();cancelAnimationFrame(anim);settling=free=false;vel=0
+ cancelAnimationFrame(anim);settling=free=demoThrow=false;vel=0
  const animated=!reduced.matches&&s.mode==='browse'&&s.count&&!shuttle&&shelf.clientWidth
- const previous=animated?shelfView():null
- finishFormation()
+ // Freeze what is actually visible, including an interrupted morph or lift.
+ const previous=animated?shelfView(true):null
+ const strip=$('browseStrip'),stripStyle=getComputedStyle(strip)
+ const stripFrom={opacity:stripStyle.display==='none'?0:+stripStyle.opacity,
+   translate:stripStyle.display==='none'?'0 12px':stripStyle.translate}
+ const oldWall=styleB===7,entry=oldWall&&animated?wallOrigin(selection):null
+ const oldClip=getComputedStyle(shelf.parentElement).clipPath
+ const clipStart=oldClip!=='none'?oldClip:oldWall?'none':shelf.style.clipPath
+ lower();finishFormation()
+ for(const b of shelf.querySelectorAll('.lowering'))b.classList.remove('lowering')
  selection=wrap(Math.round(selection-offset));offset=0
- if(styleB===7)gridY=shelf.scrollTop
+ if(oldWall)gridY=shelf.scrollTop
  weights=names.map((_,k)=>+(k===i))
  styleB=s.layout=i;motionFor(s.byLayout[i]);save();arrange(true)
  if(!previous?.size)return
- const after=shelfView()
+ const after=shelfView(true)
  if(!after.size)return
- const front=map=>[...map.entries()].find(([,v])=>v.front)||[...map.entries()][0]
- const [origin,old]=front(previous),[target,next]=front(after)
- // Small shelves can contain repeated copies of the same print.
- if(origin!==target&&origin.dataset.index===target.dataset.index){
-  const displaced=previous.get(target);previous.set(target,old)
-  if(displaced)previous.set(origin,displaced);else previous.delete(origin)
+ const toGrid=i===7
+ const front=map=>[...map.entries()].find(([b,v])=>v.front&&+b.dataset.index===selection)
+ const goal=front(after)
+ if(!goal)return
+ const [target,next]=goal
+ const old=front(previous)?.[1]||{box:entry||next.box}
+ // Match by record rather than by DOM slot. A short rack contains mirror
+ // copies of its neighbours, but the wall has only one print of each.
+ for(const [b,z] of after){
+  if(!toGrid&&b!==target)continue
+  const best=[...previous].filter(([el])=>el.dataset.index===b.dataset.index)
+    .sort((a,b)=>b[1].depth-a[1].depth)[0]
+  if(!best||best[0]===b)continue
+  const [other,pose]=best,displaced=previous.get(b)
+  previous.set(b,pose)
+  if(displaced)previous.set(other,displaced);else previous.delete(other)
  }
- const tracks=[],extra=[],plans=[],toGrid=i===7
+ const tracks=[],extra=[],plans=[]
  for(const b of new Set([...previous.keys(),...after.keys()])){
   const a=previous.get(b),z=after.get(b)
-  if(!a&&!z)continue
   if(!z&&b.hidden){extra.push(b);b.hidden=false}
   plans.push({b,a,z})
  }
- // The non-grid layout determines occlusion for the whole trip.
- // Sort once, including DOM tie breaks. Surplus copies always travel
- // below the destination sleeves. Changes in scale never reorder cards.
+ // Preserve the overlapping layout's order. Hidden neighbours only emerge
+ // from under the selected record. A change of scale never reorders them.
  const order=new Map(Array.from(shelf.children,(el,n)=>[el,n]))
  const rank=plan=>(toGrid?plan.a:plan.z)?.depth??-100000
  plans.sort((p,q)=>rank(p)-rank(q)||order.get(p.b)-order.get(q.b))
- const depths=new Map(plans.map(({b},index)=>[b,index+1]))
- const scroll=i===7?shelf.scrollTop:0
+ const scroll=toGrid?shelf.scrollTop:0
  shelf.style.setProperty('--scrolled',-scroll+'px')
- shelf.parentElement.classList.add('spreading');shelf.classList.add('arranging')
- const [cx,cy]=rectLocal(shelf),left=cx-shelf.clientWidth/2,top=cy-shelf.clientHeight/2
+ shelf.parentElement.classList.add('spreading');shelf.classList.add('arranging','measuring')
+ // Read every neutral center in one layout pass. offsetLeft/offsetWidth
+ // round independently, causing a visible step at fractional scale.
+ for(const plan of plans)plan.base=rectLocal(plan.b)
+ shelf.classList.remove('measuring')
  const length=Math.max(1,Math.hypot(stage.clientWidth,stage.clientHeight))
- for(const {b,a,z} of plans){
-  const side=b.offsetWidth||1,ox=left+b.offsetLeft+side/2,oy=top+b.offsetTop+side/2
-  // Start and finish extra cards just inside the opaque front sleeve.
-  const surplus=!a||!z
-  const from=a?.box||old.box,to=z?.box||next.box
-  const depth=b===target?plans.length+1:depths.get(b)
+ const duration=host.gridDuration
+ const move=(el,frames)=>tracks.push(el.animate(frames,{duration,fill:'both'}))
+ for(const [level,{b,a,z,base}] of plans.entries()){
+  const [ox,oy,side]=base,hero=b===target
+  // Which END is missing matters. An offscreen neighbour entering a rack
+  // starts tucked; a departing neighbour finishes tucked, in either direction.
+  const tuck=(anchor,size)=>[anchor[0],anchor[1],Math.min(size,anchor[2]*.76)]
+  const from=a?.box||(hero?old.box:tuck(old.box,z.box[2]))
+  const to=z?.box||tuck(next.box,a.box[2])
+  const depth=hero?plans.length+1:level+1
   const distance=Math.min(1,Math.hypot(from[0]-to[0],from[1]-to[1])/length)
-  const frames=Array.from({length:25},(_,j)=>{
-   const t=j/24,hero=b===target
-   const k=host.travelCurve(t,hero?0:(1-distance)*.12,hero?1:.93+.07*distance)
+  const frames=Array.from({length:33},(_,j)=>{
+   const t=j/32
+   const k=host.travelCurve(t,hero?0:(1-distance)*.10,hero?1:.94+.06*distance)
    const mix=(x,y)=>x+(y-x)*k
-   let x=mix(from[0],to[0])-ox,y=mix(from[1],to[1])-oy
-   let scale=mix(from[2],to[2])/side,opacity=mix(a?.opacity??1,z?.opacity??1)
-   if(surplus&&!hero){
-    // Ride with the moving sleeve once inside. Never grow dozens of
-    // hidden covers to full size, or let their shadows poke through.
-    const p=host.travelCurve(t,0,1),inside=toGrid?1-k:k,card=(a||z).box
-    const follow=d=>old.box[d]+(next.box[d]-old.box[d])*p
-    const tuck=inside*inside
-    x+=(follow(0)-(toGrid?old:next).box[0])*tuck
-    y+=(follow(1)-(toGrid?old:next).box[1])*tuck
-    scale=(card[2]*(1-inside)+Math.min(card[2],follow(2)*.8)*inside)/side
-    // Only discard when every corner is covered by the opaque jacket.
-    const safe=follow(2)*.5-scale*side*.5-Math.max(Math.abs(x+ox-follow(0)),Math.abs(y+oy-follow(1)))
-    if(safe>4)opacity*=1-clamp((safe-4)/9,0,1)
+   const x=mix(from[0],to[0]),y=mix(from[1],to[1]),scale=mix(from[2],to[2])/side
+   const frame={transform:'translate('+(x-ox)+'px,'+(y-oy)+'px) scale('+scale+')',
+    zIndex:depth,opacity:mix(a?.opacity??1,z?.opacity??1)}
+   if(!hero&&(!a||!z)){
+    // Only suppress a tile when the moving front cover masks every corner.
+    const p=host.travelCurve(t),follow=d=>old.box[d]+(next.box[d]-old.box[d])*p
+    const safe=(follow(2)-scale*side)/2-Math.max(Math.abs(x-follow(0)),Math.abs(y-follow(1)))
+    frame.opacity*=1-host.travelCurve(safe,0,Math.min(12,.10*follow(2)))
    }
-   return {transform:'translate('+x+'px,'+y+'px) scale('+scale+')',
-    zIndex:depth,opacity,
-    filter:j<12?(a?.filter||'none'):(z?.filter||'none')}
+   if(!j||j===32){
+    const v=j?z:a
+    frame.filter=v?.filter||'none'
+    frame.boxShadow=v?.shadow||'none'
+    if(!v&&!hero)frame.opacity=0
+   }
+   return frame
   })
-  // Let the browser interpolate brightness across the whole move.
-  for(let j=1;j<24;j++)delete frames[j].filter
-  tracks.push(b.animate(frames,{duration:host.gridDuration,fill:'both'}))
+  move(b,frames)
+  // Release the tilt at the same pose that was under the pointer. Also
+  // interpolate the small print bleed at the Top and Bottom edges.
+  if(a?.surface&&z?.surface){
+   const f=a.surface,h=z.surface
+   if(f.transform!==h.transform||f.translate!==h.translate||f.scale!==h.scale||f.boxShadow!==h.boxShadow)
+    move(b.firstChild,[{...f,easing:'ease-out'},{...h,offset:.42},h])
+  }
  }
- // Layout changes resize the wall itself. A real viewport change can
- // finish a formation, but its own ResizeObserver notification cannot.
- const strip=$('browseStrip')
- if(i===7){
-  strip.classList.add('departing')
-  tracks.push(strip.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 12px'}],{duration:host.gridDuration*.34,fill:'both'}))
- }else tracks.push(strip.animate([{opacity:0,translate:'0 12px',offset:0},{opacity:0,translate:'0 12px',offset:.5},{opacity:1,translate:'0 0'}],{duration:host.gridDuration}))
+ // The stage, not the compact rack, bounds a moving wall. Interpolate
+ // aligned print edges from the source clip to the final one.
+ const open='inset(-120vmax -200vw -120vmax -200vw)'
+ const clips=[clipStart&&clipStart!=='none'?clipStart:open,toGrid?open:shelf.style.clipPath||open]
+ if(clips[0]!==clips[1])move(shelf.parentElement,[{clipPath:clips[0]}, {clipPath:open,offset:.16},{clipPath:open,offset:.84},{clipPath:clips[1]}])
+ if(toGrid)strip.classList.add('departing')
+ const stripEnd={opacity:toGrid?0:1,translate:toGrid?'0 12px':'0 0'}
+ move(strip,[stripFrom,{...stripFrom,offset:toGrid?0:.48},{...stripEnd,offset:toGrid?.36:1},stripEnd])
  formation={tracks,extra,width:shelf.clientWidth,height:shelf.clientHeight}
  tracks[0].onfinish=()=>{if(formation?.tracks===tracks)finishFormation()}
 }
-
+let queuedLayout=null,layoutFrame=0
 function pick(i){
+ // Never snapshot a diagonally rotated DOMRect as a square. The last
+ // choice wins and lands as soon as the display has its new dimensions.
+ if(stage.classList.contains('turn')||layoutFrame){
+  queuedLayout=i
+  if(!layoutFrame)layoutFrame=requestAnimationFrame(afterRotation)
+  return
+ }
  cancelAnimationFrame(blendFrame);
  const start=performance.now(),from=weights.slice();
- if(i===7||styleB===7){if(i!==styleB)shapeWall(i);return}
+ if(formation||i===7||styleB===7){if(i!==styleB)shapeWall(i);return}
  finishFormation()
  styleB=s.layout=i;motionFor(s.byLayout[i]);save();
  function blend(t){
@@ -1248,6 +1337,12 @@ function pick(i){
  arrange();if(u<1)blendFrame=requestAnimationFrame(blend)
  }
  blend(start)
+}
+function afterRotation(){
+ if(stage.classList.contains('turn')){layoutFrame=requestAnimationFrame(afterRotation);return}
+ const dest=queuedLayout
+ layoutFrame=0;queuedLayout=null
+ if(s.mode==='browse'&&!shuttle&&!host.moving&&dest!==styleB){pick(dest);tabs()}
 }
 function geometry(styleB,q,S,L){
  const base=Math.floor(q),u=q-base;
@@ -2277,7 +2372,7 @@ function recordsKey(e){
   if(e.shiftKey){
    const ids=[0,2,3,4],i=ids[(ids.indexOf(s.pick)+delta+4)%4]
    s.byLayout[s.layout]=i;selectFeel(i);save()
-  }else{pick((s.layout+delta+names.length)%names.length);tabs()}
+  }else{pick(((queuedLayout??s.layout)+delta+names.length)%names.length);tabs()}
   return
  }
  if(e.shiftKey&&['ArrowLeft','ArrowRight'].includes(e.key)&&s.mode==='play'){

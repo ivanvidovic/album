@@ -12,6 +12,10 @@ desktop.ini
 *.zip
 *.mp3
 !assets/audio/road-test.mp3
+!albums/editions/[0-9].mp3
+!albums/editions/1[0-9].mp3
+!albums/editions/2[0-79].mp3
+!albums/editions/undertow.mp3
 local/
 *.avs
 Launch Studio.bat

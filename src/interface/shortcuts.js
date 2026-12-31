@@ -64,7 +64,7 @@ const modifier=k=>/^(Shift|Alt|Control|Meta)(Left|Right)$/.test(k);
 const reserved=/^(Escape|Tab|CapsLock|NumLock|ScrollLock|F5|F11|F12|PrintScreen|Pause|Unidentified|Alt\+(ArrowLeft|ArrowRight|F4)|Ctrl\+(Shift\+)?(Key[WTRLNJUH]|Tab|Digit\d|Key[IJ]|F4|F5)|Ctrl\+Alt\+Delete)$/;
 const isHold=id=>['lens','play','solo'].includes(id);
 const token=e=>[e.ctrlKey||e.metaKey?'Ctrl':'',e.altKey?'Alt':'',e.shiftKey?'Shift':'',e.code].filter(Boolean).join('+');
-const storageKey='studio.shortcuts.v1';
+const storageKey=document.documentElement.hasAttribute('data-studio-preview')?'studio.preview.shortcuts.v1':'studio.shortcuts.v1';
 const create=(tag,cls,text='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el};
 const button=(title,cls,fn)=>{const b=create('button',cls,title);b.type='button';b.onclick=fn;return b};
 const bindName=(el,name)=>{el.title=name;el.setAttribute('aria-label',name)};

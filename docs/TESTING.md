@@ -1,5 +1,13 @@
 # Verification and releases
 
+## Beta 48.9
+
+Run the 48.8 checks and the following with Playwright and CHROMIUM_PATH.
+
+- Run node tests/wall489.cjs against the local server. It samples all Grid layout pairs, the first and last frame of each trip, mid-flight stacking order, retargeting, rotated displays, scrolled tiles, duplicate sleeves and reduced motion. It also checks clean Studio focus and three animated sample prints.
+- Run node tests/grid485.cjs and node tests/sleeve.cjs for live playback, interactive controls and cover continuity. Compare Grid's top and bottom rows just before and after switching from a scrolled Grid to Top and Horizon.
+- Run node tests/launch489.cjs on Unix to test the Mac recovery command in a directory containing spaces, quotes and shell punctuation with simulated Intel and Apple Silicon processes. Verify the extracted ZIP retains the Unix executable bits. Test the actual Finder launch separately on a Mac.
+
 ## Beta 48.8
 
 Use a local server with a fresh Chromium profile. Set CHROMIUM_PATH and optionally STUDIO_URL. Run large media suites individually. Use a scratch directory with ample space for the browser profile and local encoder.
@@ -165,3 +173,5 @@ Run npm test and node tools/schemas.mjs --check. With the Studio server running,
 ## Beta 47
 
 Run node --test tests/*.test.mjs and node tools/schemas.mjs --check. Against a local launch, run tests/beta47.cjs with Playwright and CHROMIUM_PATH set to a compatible browser. Run tests/beta46.cjs, tests/export46.cjs, tests/sleeve.cjs and tests/beta45.cjs on the extracted build. Check the supplied recording and the clean .avs separately. The project changes include only flow and transition settings.
+
+See [GitHub Pages checks](GITHUB-PAGES.md) for public playback and swatch tests. Verify private imports in a separate browser profile and keep the project files outside the repository.

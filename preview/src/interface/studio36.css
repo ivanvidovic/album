@@ -1,0 +1,83 @@
+/* One physical header stays in the parent document. */
+body>.bar{display:grid;grid-template-columns:minmax(0,1fr) 108px minmax(0,1fr) 70px;gap:8px;align-items:center;background:var(--bg);height:var(--head);padding:0 12px;overflow:hidden}
+body:has(#recFrame)>.bar{z-index:100002}
+.bar>.signature,.bar>#recLeft{grid-area:1/1;justify-self:start;max-width:100%;overflow:hidden}
+.bar>.signature #songMeta{min-width:0;overflow:hidden}
+.bar>.signature .cluster{flex:none}
+.bar>nav,.bar>#recRight{grid-area:1/3;justify-self:end;flex-wrap:nowrap;white-space:nowrap}
+.bar>#shared36{grid-area:1/4;justify-self:end}
+#shared36,#recLeft,#recRight{display:flex;align-items:center;gap:2px}
+.bar>#recordsOpen{grid-area:1/2;justify-self:center;background:var(--well);width:102px}
+body:not(.records36) :is(#recLeft,#recRight),.records36 .bar>:is(.signature,nav){opacity:0;pointer-events:none}
+body.cinema36>.bar{pointer-events:none}
+body.passing34>.bar{pointer-events:auto}
+body.passing34>main,body.passing34 #stage{overflow:visible;background:none;box-shadow:none}
+body.passing34 #stage{clip-path:inset(0 -300vw)}
+body.passing34>main>aside{position:relative;z-index:3}
+body.passing34 #deck{z-index:5}
+body.passing34 #stage :is(#scopeLine,#formats,#viewportTools){pointer-events:none}
+body.passing34 :is(main,#deck){pointer-events:none}
+@media(max-width:1080px){.bar nav #mapSong{font-size:0;gap:0}.bar nav #mapSong>svg{display:block}.bar nav i{display:none}.bar nav #help{display:none}}
+@media(max-width:860px){body>.bar{padding:0 6px;gap:3px;grid-template-columns:minmax(0,1fr) 90px minmax(0,1fr) 65px}.bar>#recordsOpen{width:88px}.bar nav #exportOpen span,.bar #songMeta{display:none}.bar nav #exportOpen{padding:0 5px}.bar nav #tourOpen{display:flex!important}}
+@media(max-width:680px){.bar nav #sideToggle,.bar nav #issues,.bar #undo,.bar #redo,.bar .signature i,.bar nav #exportCount{display:none!important}}
+@media(max-width:425px){.bar nav{gap:0}}
+.bar>#recordsOpen{grid-area:auto;z-index:3}
+body>.bar{grid-template-columns:minmax(0,1fr) 186px minmax(0,1fr) 70px}
+@media(max-width:860px){body>.bar{grid-template-columns:minmax(0,1fr) 158px minmax(0,1fr) 65px}}
+#palette:not([hidden]){width:min(316px,calc(100% - 14px));border-radius:10px}
+#palette #paletteBar{height:36px;cursor:grab}
+#palette #paletteTitle{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+#palette #paletteScope{max-width:64px;overflow:hidden;text-overflow:ellipsis}
+#paletteBar button{border-radius:5px;flex:none}
+#pin36[aria-pressed=true]{color:#fc6434}
+#quickMenu:not(.hasTools){width:max-content;min-width:min(210px,calc(100vw - 14px));max-width:min(315px,calc(100vw - 14px))}
+#quickMenu{overflow:auto;overscroll-behavior:contain}
+#quickMenu:not(.hasTools) .commands button{min-height:29px;height:auto}
+@media(pointer:coarse){#quickMenu .commands button{min-height:39px}#paletteBar button{min-width:32px}}
+/* Assistance stays separate from the artwork and its exported pixels. */
+#help36,#tour{--signal:#ff6432;--guide-green:#38cf9d;--guide-blue:#28a5b1;position:fixed;inset:auto;max-height:calc(100dvh - 18px);box-sizing:border-box;overflow:auto;margin:0;border:1px solid color-mix(in srgb,var(--fg) 16%,transparent);border-radius:11px;background:var(--shelf);color:var(--fg);box-shadow:0 12px 36px #0003,0 2px 6px #0002;font:500 13px/1.35 Albert,Arial,sans-serif;z-index:100009}
+#help36{width:min(305px,calc(100vw - 16px));max-height:calc(100dvh - var(--head) - 15px);padding:8px;scrollbar-width:thin}
+#help36 .helpHeading{display:block;padding:4px 8px 9px;font-size:15px}
+#help36 input{width:100%;height:35px;background:var(--well);color:inherit;border:1px solid var(--edge);border-radius:6px;font:inherit;padding:0 10px;margin-bottom:5px}
+#help36 button{display:flex;align-items:center;width:100%;gap:10px;justify-content:flex-start;font:inherit;height:33px;padding:0 9px;border-radius:5px;text-align:left;background:none}
+#help36 button:hover,#tour button:hover{background:var(--hover)}
+#help36 svg,#tour svg{width:16px;height:16px}
+#help36 .category{display:block;padding:10px 9px 4px;color:var(--muted);font:11px DM,monospace;border-top:1px solid var(--edge);margin-top:5px}
+#help36 button small{color:var(--muted);font-size:11px;margin-left:auto}
+#tour{width:min(274px,calc(100vw - 18px));padding:10px 14px 12px;transition:left .32s cubic-bezier(.22,.75,.18,1),top .32s cubic-bezier(.22,.75,.18,1);bottom:auto;right:auto}
+#tour.drag36{transition:none}
+#tour .guideTop{cursor:grab;touch-action:none;margin:0 -6px 7px 0}
+#tour small{display:flex;gap:7px;align-items:center;font:11px DM,monospace;color:var(--muted);white-space:pre}
+#tour small:before{content:'';width:7px;height:7px;background:var(--signal);border-radius:50%}
+#tour.complete36 small:before{background:var(--guide-green)}
+#tour b{font-weight:650;display:block;line-height:1.2;font-size:16px}
+#tour p{font-size:13px;line-height:1.42;color:var(--fg);margin:7px 0 12px}
+#tour button{min-width:24px;background:none;color:var(--fg);padding:2px 7px;border-radius:5px;height:28px;font:500 12px Albert,Arial,sans-serif}
+#tour button:disabled{opacity:.38}
+#tour div:last-child button:last-child{background:var(--fg);color:var(--bg);padding-inline:11px}
+.focus36,.peer36{position:fixed;pointer-events:none;z-index:100006;border:2px solid #ff6935;border-radius:7px;box-sizing:border-box;box-shadow:0 0 0 1px #0002;transition:border-color .16s}
+.peer36{border-color:#158c9d;border-width:1.5px}
+.focus36.success36{border-color:#18b780}
+body.passing34 #tour,body.passing34 :is(.focus36,.peer36),body.cinema36 :is(#tour,.focus36,.peer36){visibility:hidden}
+body.practice36 #songMeta .identity:before{content:'Practice';font:11px DM;color:#ff6a36}
+@media(prefers-reduced-motion:reduce){#tour,.bar{transition:none!important}}
+@media(pointer:coarse){#help36 button,#tour button{min-height:38px}}
+i.focus36,i.peer36{margin:0!important;background:transparent!important;display:block;border-radius:7px;max-width:none;max-height:none}
+i.focus36[hidden],i.peer36[hidden]{display:none!important}
+#sheetContent .mapRow,#sheetContent .mapRow button{scroll-margin-block:32px}
+
+/* The inspector owns its paint, including the unused area below its controls. */
+body>main>aside{background-color:var(--bg);isolation:isolate}
+body.passing34>main>aside{background-color:var(--bg);will-change:translate}
+@media(max-width:779px){body.passing34>main{overflow:clip auto;scrollbar-width:none}}
+/* Narrow editor wells also occur on portrait tablets with a docked inspector. */
+@container (max-width:510px){
+ #stage #viewportTools #qualityBar{position:absolute;right:0;top:calc(100% + 4px)}
+ #stage #formats{left:7px}
+ #stage #viewportTools{right:7px;gap:2px}
+ #stage #viewportTools #qualityBar button{height:21px}
+}
+@container (max-width:330px){
+ #stage #formats button,#stage #formats [data-view=tall]{min-width:26px;width:26px}
+ #stage #viewportTools #lensControls button:not(#viewScale){min-width:22px;width:22px}
+}

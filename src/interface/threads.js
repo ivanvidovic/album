@@ -918,6 +918,8 @@ export function warmInks(looks,d){
  pump()
 }
 export const matchesInk=(v,d,event)=>natural(v)&&inkKey(v,d)===event.key
+// Keep the previous proof visible while the next skin is decoding.
+export const proofReady=(v,d)=>!natural(v)||!!setPigments(v,d)||failed.has(inkKey(v,d))
 function setPigments(v,d){
  const key=inkKey(v,d),found=paperCache.get(key)
  if(found)return found

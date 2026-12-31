@@ -1,0 +1,22 @@
+{
+  "V01_American_Fable_Visualizer_Youtube.ai": {
+    "bytes": 1028910525,
+    "sha256": "3b03427125236ecfbe04c69e074c81ae0a5c58334c1a2e8f603775358664babb"
+  },
+  "Lowdrag Narrow source": {
+    "bytes": 45076,
+    "sha256": "73b12af03f677906328e06ceb1fe9ed405986c1bd11d779daa0e279a45e2330c"
+  },
+  "Lowdrag Narrow runtime": {
+    "bytes": 45136,
+    "sha256": "a54920715167a0940c5a164d8631f5235f8de292c724a0dd05ec533fe7895d7c"
+  },
+  "Original lyric sheet": {
+    "bytes": 1407,
+    "sha256": "a38e7cf75421e3952ac303fb0e8efb6e92bc4aa1cf120fbbd1c0081626e738fe"
+  },
+  "01 american 6b dustin intro - oct 25_NOLIM.wav": {
+    "bytes": 67450538,
+    "sha256": "8203502663ab486e55d0f0b41ac5248b9645c54e8bee4db644b6b3b527e6d1f9"
+  }
+}

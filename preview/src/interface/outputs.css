@@ -1,0 +1,159 @@
+/* The stage fits the actual second output. The inspection transform
+   belongs to #screens, independent of each output's framing matrix. */
+#screens #portrait{height:min(100cqh,calc(100cqw / var(--aspect)));width:auto;aspect-ratio:var(--aspect);flex:none}
+#screens[data-view=both] #frame,#screens[data-view=both] #portrait{
+ width:auto;height:min(100cqh,calc((100cqw - 12px) / var(--sum)));flex:none
+}
+#screens[data-view=both][data-focus=wide] #frame:after,#screens[data-view=both][data-focus=tall] #portrait:after{content:"";position:absolute;inset:-3px;box-shadow:inset 0 0 0 1px #aaa8;pointer-events:none;border-radius:2px}
+.immersive #screens>*::after{display:none}
+.outputAdjust #screens :is(#art,#vertical){cursor:move!important}
+#stage #qualityBar{display:flex;border-radius:5px;background:var(--shelf);padding:2px;gap:1px;box-shadow:0 1px 3px #0002}
+#viewportTools #qualityBar button{font-size:11px;letter-spacing:0;min-width:0;width:auto;height:25px;padding:0 6px;color:var(--muted);border-radius:3px;background:none;box-shadow:none}
+#viewportTools #qualityBar button:hover{background:var(--hover)}
+#viewportTools #qualityBar [aria-pressed=true]{background:var(--on);color:var(--fg)}
+#formats [data-view=tall]{min-width:88px}
+#formats [data-view=tall] span{white-space:nowrap}
+#inspectOpen{grid-template-columns:.85fr 1fr 1.35fr;gap:5px}
+#inspectOpen button{white-space:nowrap;font-size:12px;padding-inline:2px;gap:4px}
+#palette.isActor{width:302px}
+#palette.isSky #undoSeed[hidden]{display:inline-flex!important;visibility:hidden;pointer-events:none}
+#palette.isActor #localRows .chainRow{grid-template-columns:65px minmax(26px,1fr) 51px var(--micro-size) var(--micro-size);height:31px;gap:4px}
+#palette.isActor #localRows .chainRow button.revert{grid-row:1;grid-column:4}
+#palette.isActor #localRows .chainRow output{grid-row:1;grid-column:3}
+#palette.isActor #localRows .chainRow input{grid-row:1;grid-column:2}
+#palette.isActor #localRows .chainRow .linkControl{grid-row:1;grid-column:5}
+#seedLine{display:flex;gap:8px;align-items:center;min-height:28px;color:var(--muted);font-size:12px}
+#seedLine output{margin-left:auto;font-size:11px;cursor:default}
+button.linkControl,#type button.linkControl,:is(#sheetContent,#outputDock) button.linkControl{height:18px;min-width:17px;min-height:17px;width:17px;padding:0;box-shadow:none;background:transparent;color:var(--quiet);border-radius:3px}
+button.linkControl svg,#type button.linkControl svg,:is(#sheetContent,#outputDock) button.linkControl svg{width:13px;height:13px;stroke-width:1.8px}
+button.linkControl[aria-pressed=true],#type button.linkControl[aria-pressed=true],:is(#sheetContent,#outputDock) button.linkControl[aria-pressed=true]{opacity:.74}
+button.linkControl:hover,#type button.linkControl:hover,:is(#sheetContent,#outputDock) button.linkControl:hover,button.linkControl[aria-pressed=false],#type button.linkControl[aria-pressed=false],:is(#sheetContent,#outputDock) button.linkControl[aria-pressed=false]{color:var(--fg);background:var(--on);opacity:1}
+.dial.chainDial:not(.localRow){grid-template-columns:minmax(0,1fr) auto var(--micro-size) var(--micro-size);column-gap:2px}
+.dial.chainDial .linkControl{grid-column:4;grid-row:1}
+.dial.chainDial button.revert,#type .dial.chainDial button.revert{width:16px;min-width:16px}
+.dial.chainDial:has(>input:disabled) .linkControl{visibility:hidden}
+#motionDials,#sizeDials,#motionDetail,.surfaceMatrix{column-gap:12px}
+#motionDials .dial,#type #sizeDials .dial,#type #motionDetail .dial,.surfaceMatrix .dial{font-size:11.75px;white-space:nowrap}
+#motionDials output,#type #sizeDials output,#type #motionDetail output,.surfaceMatrix output{font-size:11px}
+#sheetDialog.anchored:has(.outputSetup){width:min(382px,calc(100vw - 12px));padding:10px 12px 12px 17px}
+#sheetDialog.anchored:has(.outputSetup)>.section{margin-bottom:6px}
+#sheetDialog:has(.dispatch){width:min(464px,96vw);padding:17px 17px 16px 22px}
+.outputSetup,.dispatch,.deliverPresets{font-size:13px;color:var(--fg)}
+.artboards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--well);border-radius:8px}
+:is(#sheetContent,#outputDock) .artboard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;padding:6px 2px 5px;height:69px;min-height:0;font-size:11.5px;font-weight:520;letter-spacing:-.01em;background:none;color:var(--muted);box-shadow:none;border-radius:5px;white-space:nowrap}
+:is(#sheetContent,#outputDock) .artboard:hover{background:var(--hover);color:var(--fg)}
+:is(#sheetContent,#outputDock) .artboard[aria-pressed=true]{background:var(--on);color:var(--fg);box-shadow:0 0 0 1px var(--edge)}
+.boardImage{display:flex;align-items:center;justify-content:center;width:100%;height:39px}
+.boardImage canvas{display:block;max-height:100%;max-width:92%;height:auto;width:auto;box-shadow:0 1px 3px #0004}
+:is(#sheetContent,#outputDock) .libraryKey svg{width:21px;height:39px}
+.chooseBatch .artboard[data-board]:after,.artboard.warning:before,.lamp,.issueLine.caution:before{content:"";display:inline-block;width:6px;height:6px;min-width:6px;border-radius:50%;background:var(--warn)}
+.chooseBatch .artboard[data-board]:after{position:absolute;right:6px;top:6px;background:transparent;box-shadow:0 0 0 1px var(--quiet)}
+.chooseBatch .artboard[aria-pressed=true]:after{background:var(--fg);box-shadow:0 0 0 1px var(--on)}
+.artboard.warning:before{position:absolute;top:5px;left:4px}
+.outSpec,.setupSizes,.timeLineHeader,.deliveryFoot,.exportRow,.saveDelivery,.presetEntry,.dispatchOptions,.outputRow{display:flex;align-items:center;gap:7px}
+.outSpec{min-height:32px;margin-top:7px}
+.outSpec b,.timeLineHeader b{font-size:13px}
+.outSpec .mono,.setupSizes .mono,.outputRow .mono{margin-left:auto;color:var(--muted);font-size:11px;letter-spacing:-.025em;white-space:nowrap}
+.setupSizes{height:31px;font-size:12px;color:var(--muted)}
+.segments{display:flex;gap:2px;padding:2px;background:var(--well);border-radius:5px;align-items:stretch}
+:is(#sheetContent,#outputDock) .segments button{flex:1;box-shadow:none;font:540 12px Albert;background:none;color:var(--muted);min-width:0;height:26px;min-height:0;padding:0 8px;gap:5px;white-space:nowrap}
+:is(#sheetContent,#outputDock) .segments button svg{height:14px;width:14px}
+:is(#sheetContent,#outputDock) .segments button[aria-pressed=true]{background:var(--on);color:var(--fg)}
+:is(#sheetContent,#outputDock) .segments button:hover:not(:disabled){background:var(--hover);color:var(--fg)}
+:is(#sheetContent,#outputDock) .setupSizes input{width:67px;padding:3px 5px;margin:0;font:12px DM;height:28px}
+.setupSizes .segments{min-width:49%}
+:is(#sheetContent,#outputDock) .outputSetup input[type=range],:is(#sheetContent,#outputDock).outputSetup input[type=range]{height:20px;margin-block:1px}
+:is(#sheetContent,#outputDock).outputSetup .dial{min-width:0;font-size:12px;min-height:42px;margin-top:5px;white-space:nowrap}
+:is(#sheetContent,#outputDock).outputSetup .dial output{font:11.5px DM,monospace;text-align:right}
+:is(#sheetContent,#outputDock).outputSetup .dial input[type=range]{grid-column:1/-1}
+.composeGroup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:17px}
+.composeGroup .dial:first-child{grid-column:1/-1}
+.timeLineHeader{margin-top:9px;padding-top:9px;border-top:1px solid var(--edge)}
+.timeLineHeader b{margin-right:auto}
+:is(#sheetContent,#outputDock) .timeLineHeader button{height:24px;font-size:12px;padding:0 5px;min-width:24px;min-height:24px}
+.toggles{margin-block:9px 5px}
+.issueLine{font-size:12px;min-height:30px;line-height:1.25;display:flex;align-items:center;gap:7px;color:var(--muted)}
+.issueLine.caution{color:var(--fg)}
+.deliveryFoot{padding-top:9px;border-top:1px solid var(--edge)}
+.deliveryFoot button:first-child{margin-right:auto}
+:is(#sheetContent,#outputDock) .deliveryFoot .primary{min-width:116px}
+.dispatchSummary{font-size:12px;margin:14px 0 5px;color:var(--muted)}
+.outputRow{height:34px;border-bottom:1px solid var(--edge)}
+:is(#sheetContent,#outputDock) .outputRow button{padding:0;min-height:0;height:26px;background:none;box-shadow:none;font-size:12px;color:var(--fg);gap:6px;white-space:nowrap}
+:is(#sheetContent,#outputDock) .outputRow svg{height:14px;width:14px;color:var(--muted)}
+.outputRow .lamp{margin:0 3px;background:var(--range)}
+.lamp.caution,.lamp.working{background:var(--warn)}
+.lamp.done{background:var(--fg)}
+.dispatchOptions,.customCodecs{margin-top:10px}
+.dispatchOptions .engines{flex:1}
+.dispatch progress{width:100%;height:5px;display:block;margin:7px 0 10px;accent-color:var(--fg)}
+.exportStatus{font-size:12px;color:var(--muted);min-height:25px;overflow-wrap:anywhere}
+.dispatch .actions{margin-top:8px}
+.dispatch .actions button:first-child{margin-right:auto}
+:is(#sheetContent,#outputDock) .saveDelivery input{min-width:0;flex:1;font-size:13px}
+.savedSets{margin:15px 0;border-top:1px solid var(--edge)}
+.presetEntry{border-bottom:1px solid var(--edge);padding:5px 0}
+.presetEntry button:first-child{margin-right:auto;max-width:74%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+@media(max-height:735px){
+ :is(#sheetContent,#outputDock) .artboard{height:56px;gap:3px}
+ .boardImage,:is(#sheetContent,#outputDock) .libraryKey svg{height:30px}
+ :is(#sheetContent,#outputDock).outputSetup .dial{margin-top:2px;min-height:38px}
+ :is(#sheetContent,#outputDock).outputSetup input[type=range]{height:16px}
+ .timeLineHeader,.deliveryFoot{padding-top:5px;margin-top:4px}
+}
+@media(max-width:780px),(max-height:500px){
+ #palette.isActor #localRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #palette.isActor #localRows .chainRow{grid-template-columns:minmax(0,1fr) auto var(--micro-size) var(--micro-size);gap:2px;height:44px;font-size:11px}
+ #palette.isActor #localRows .chainRow button.revert{grid-column:3}
+ #palette.isActor #localRows .chainRow output{grid-column:2;font-size:10px}
+ #palette.isActor #localRows .chainRow input{grid-column:1/-1;grid-row:2;height:20px}
+ #palette.isActor #localRows .chainRow .linkControl{grid-column:4}
+ #palette.isActor{width:100%}
+ #viewportTools #qualityBar button{padding-inline:4px}
+}
+@media(max-width:520px){
+ #viewportTools{flex-wrap:wrap;max-width:95%;justify-content:flex-end}
+ #qualityBar{order:2}
+ #formats [data-view=tall]{min-width:26px}
+ #sheetDialog:has(.dispatch){padding:10px}
+ .outputRow .mono{font-size:10px}
+ :is(#sheetContent,#outputDock) .outputRow button{font-size:11px}
+ .outputRow{gap:2px}
+ .dispatch .actions button{min-width:0;padding-inline:6px;font-size:12px}
+}
+@media(max-width:360px){
+ :is(#sheetContent,#outputDock) .artboard{font-size:10.25px}
+ :is(#sheetContent,#outputDock) .segments button{font-size:11px;padding-inline:4px}
+ :is(#sheetContent,#outputDock).outputSetup .dial{font-size:11px}
+ .composeGroup{column-gap:8px}
+ .setupSizes .mono{font-size:9px}
+}
+/* Keep every hit target stationary while a batch grows or shrinks. */
+.dispatch .outputRow{height:30px;gap:5px}
+.dispatch .outputRow button{flex:1;justify-content:flex-start}
+.dispatch .mutedRow{opacity:.54}
+.dispatch .mutedRow:hover,.dispatch .mutedRow:focus-within{opacity:1}
+.dispatch .codecName{font-size:11.5px;align-self:center;color:var(--muted);padding:0 6px}
+:is(#sheetContent,#outputDock) .customCodecs button{padding:0 3px}
+@media(max-height:735px){
+ .dispatch .outputRow{height:26px}
+ .dispatch .dispatchSummary,.dispatchOptions,.customCodecs{margin-top:5px}
+ .dispatch .exportStatus{min-height:15px}
+ .dispatch .actions{margin-top:4px}
+}
+@media(max-width:420px){
+ .dispatch .codecName,.dispatch .outputRow button svg{display:none}
+ .dispatch .outputRow{gap:3px}
+ :is(#sheetContent,#outputDock) .outputRow button{font-size:10.75px}
+ .dispatch .outputRow .mono{font-size:9px}
+}
+@media (min-width:1121px) and (max-width:1250px){
+ .bar #formats button{padding-inline:6px}
+ .bar .signature #information{font-size:10px;gap:3px;padding-inline:3px}
+}
+@media (max-width:1180px){
+ .bar .signature #information{display:none}
+}
+@media (max-width:1120px){
+ .bar #formats [data-view=tall]{min-width:26px}
+}

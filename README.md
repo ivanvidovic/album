@@ -1,12 +1,28 @@
-# Album Visualizer Studio v0.2.0-beta.48.8
+# Album Visualizer Studio v0.2.0-beta.48.9
+
+## Browser edition
+
+[Open Studio](https://ivanvidovic.github.io/album/) · [Open the test build](https://ivanvidovic.github.io/album/preview/) · [Start the demo](https://ivanvidovic.github.io/album/?demo)
+
+Studio starts with the 44-second demo on a fresh browser. Browse the 30 example sleeves and recordings from Records settings. Open a private project by dropping its .avs file onto Studio or pressing Command+O on Mac or Ctrl+O on Windows. The normal link reloads your last locally stored project at frame zero in the same browser profile. Save a separate .avs copy to keep your work.
+
+The preview URL has separate project storage and preferences. Both links are publicly accessible. The original master, private project files, launchers and native encoders are excluded from this repository. See [GitHub Pages testing](docs/GITHUB-PAGES.md).
+
+## Desktop edition
+
+The complete local package includes the master and platform launchers. The remaining desktop instructions describe that package.
 
 Studio opens the recorded American Fable master with synchronized lyrics and editable artwork. The separate demo is 44 seconds. Choose **Help → Quick Tour** to practice on a separate copy of that demo. Close the practice tab to return to your work.
 
-Extract the entire folder and run **Launch Studio.bat**. Keep the console open. The existing local server banner says beta.25. The editor should say beta.48.8.
+Extract the entire folder. Open **Start Here.html** for setup and the Mac permission fix. On Windows run **Launch Studio.bat**. On Mac run **Launch Studio.command**. Keep the console open. The editor should say beta.48.9. The local server displays its own version.
 
 **Song Map → American Fable** opens the recorded master. **Rehearsal** opens the previous silent version. Assign a Look beside a line or section. Choose Fill gaps to generate the remaining shots. Ctrl S saves a portable .avs. **Song map → Demo** opens The Open Road, the instrumental test with nine sample lines.
 
 The center toolbar button switches between **Records** and **Studio** in place. The selected preview travels into Player. Click the button, moving cover or Escape during travel to reverse it. **Outputs** prepares a release package. See [Build 02](docs/BUILD-02.md) for timing, project recovery and sharing. Keep this build private with the project team. It includes Jonny Ashcroft’s artwork, the supplied lyrics and the NOLIM master.
+
+## Beta 48.9
+
+[Browse motion, independent prints, launch help and a short test drive](docs/BETA-48.9.md)
 
 ## Beta 48.8
 

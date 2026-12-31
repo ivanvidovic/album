@@ -1,0 +1,68 @@
+/* Native text carets remain visible. Keyboard navigation gets one
+   neutral cue on the actual control, never a filter on its descendants. */
+:root body :focus{outline:none!important}
+:root[data-tab-nav] body :is(button,[role=button],[role=slider],select,summary,a[href]):focus-visible{
+ box-shadow:inset 0 -2px color-mix(in srgb,currentColor 70%,transparent)
+}
+:root[data-tab-nav] body input[type=range]:focus-visible::-webkit-slider-thumb{scale:1.25}
+:root[data-tab-nav] body input[type=range]:focus-visible::-moz-range-thumb{scale:1.25}
+:root[data-tab-nav] body :is(input[type=checkbox],input[type=radio]):focus-visible{scale:1.12}
+#timeLabel #spectrum{display:none}
+#editTools+button#waveCycle{margin-inline-start:4px;position:relative;touch-action:none;flex:none}
+#waveCycle:before{content:"";position:absolute;left:-5px;top:22%;height:56%;border-left:1px solid var(--edge)}
+#quickMenu:has(.quickTools):not(:has(.commands button)){width:min(360px,94vw);padding:8px}
+#quickMenu.wavePicker .commands{display:none}
+#quickMenu.wavePicker .quickTools{border:none;padding:0}
+body>.bar{transition:translate .36s cubic-bezier(.25,.72,.25,1)}
+body.hidePlayerBar>.bar{translate:0 calc(-100% - 3px)}
+/* Queue the departure on the compositor; a busy preview cannot lengthen the hold. */
+@media(prefers-reduced-motion:no-preference){
+ body.leavingBar>.bar:not(:focus-within:has(:focus-visible)){translate:0 calc(-100% - 3px);transition-delay:.52s}
+}
+body.hidePlayerBar:not(.cinema36,.portalTravel)>.bar:focus-within:has(:focus-visible){translate:0}
+#playerGrip{z-index:100003;position:fixed;top:0;left:50%;transform:translateX(-50%);height:27px;width:78px;background:none;padding:0;border:none}
+#playerGrip:before{content:"";display:block;width:38px;margin:auto;border-radius:4px;height:4px;background:currentColor;opacity:.24}
+#playerGrip:is(:hover,:focus-visible):before{opacity:.75}
+body:not(.hidePlayerBar) #playerGrip,body:is(.cinema36,.portalTravel) #playerGrip,body.passing34 #playerGrip{display:none}
+@media(prefers-reduced-motion:reduce){body>.bar{transition:none}}
+#appearance44.pick83{position:fixed;z-index:2147483638;inset:auto;box-sizing:border-box;width:min(676px,calc(100vw - 16px));padding:12px;gap:8px;display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg),var(--fg) 7%);color:var(--fg);border:1px solid color-mix(in srgb,var(--fg) 12%,transparent);border-radius:13px;box-shadow:0 9px 34px #0003;max-height:none;transform-origin:right bottom;animation:open83 .15s ease-out;overflow:hidden}
+@keyframes open83{from{opacity:.2;clip-path:inset(12% 0 0 14% round 12px)}to{opacity:1;clip-path:inset(0 round 12px)}}
+#appearance44.pick83 button{display:grid;place-items:center;position:relative;width:100%;min-width:0;min-height:0;height:auto;cursor:pointer;margin:0;padding:0;border:0;box-shadow:none;background:transparent;border-radius:6px;color:inherit}
+#appearance44.pick83 button:hover{background:var(--hover)}
+#appearance44.pick83 button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#appearance44.pick83 svg{width:17px;height:17px;pointer-events:none}
+#appearance44.pick83 canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;pointer-events:none;border-radius:4px}
+#appearance44.pick83.quick48{width:min(570px,calc(100vw - 16px));padding:8px;height:auto}
+.quickRow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#appearance44 .quickRow button:last-child{background:var(--well)}
+#appearance44 .sample83{aspect-ratio:5/3;align-self:start}
+#appearance44 .sample83:hover:after,#appearance44 .sample83[aria-pressed=true]:after{content:"";position:absolute;inset:-2px;border:2px solid var(--fg);border-radius:6px;pointer-events:none}
+#appearance44 .sample83:hover:after{border-color:color-mix(in srgb,var(--fg) 65%,transparent)}
+#appearance44 .art83:before{content:"";position:absolute;bottom:4px;right:4px;border-radius:2px;width:14px;height:12px;box-shadow:0 0 0 2px #0007;background:#141414bf url("data:image/svg+xml,%3Csvg viewBox='0 0 18 15' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1h16v13H1zM1 11l5-5 5 5 3-3 3 3' fill='none' stroke='white'/%3E%3C/svg%3E") center/cover}
+.heading83,.tools83,.tools83>div,.tray83{display:flex;align-items:center;gap:6px}
+.heading83,.tools83{flex:none}
+.heading83 b,.heading83 small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.heading83 b{font:660 15px Albert,sans-serif;letter-spacing:-.035em}
+.heading83 small{font-size:12px;color:var(--sub);margin-left:6px}
+#appearance44 .heading83 canvas,.plain83{flex:none;width:40px;height:24px;border-radius:3px}
+.plain83{background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px);clip-path:polygon(0 45%,15% 4%,30% 35%,55% 0,68% 30%,85% 10%,100% 50%,85% 90%,68% 70%,55% 100%,30% 65%,15% 96%)}
+#appearance44 .heading83 button{width:30px;height:28px;margin-left:auto;flex:none}
+.tools83{justify-content:space-between;gap:3px}
+.tools83>div{gap:3px;min-width:0}
+.tools83>div+div:before{content:'';height:19px;border-left:1px solid color-mix(in srgb,var(--fg) 16%,transparent);margin-right:clamp(2px,2vw,26px)}
+#appearance44 .tools83 button{width:clamp(21px,6.4vw,37px);height:34px}
+.samples83{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));align-content:start;gap:7px;overflow:auto;scrollbar-width:thin;padding:3px;flex:1;min-height:0}
+.samples83 small{grid-column:1/-1;padding:24px;text-align:center}
+#appearance44 .collection83{grid-template-columns:repeat(4,1fr)}
+#appearance44 .collection83 button{grid-template-columns:1fr 1fr;gap:1px;overflow:hidden}
+#appearance44 .collection83 canvas{border-radius:0}
+#appearance44 .tray83:not([hidden]){display:flex;position:absolute;z-index:3;right:12px;top:84px;max-width:calc(100% - 24px);background:var(--well);border-radius:9px;padding:4px;box-shadow:0 3px 20px #0005;gap:1px}
+#appearance44 .tray83 button{height:33px;padding-inline:clamp(4px,1.5vw,12px);font-size:13px}
+@media(max-width:550px){
+ #appearance44.pick83{padding:8px}.samples83{gap:6px}
+ .tools83>div+div:before{margin-right:0}.tools83>div{gap:1px}.tools83 svg{max-width:15px}
+ #appearance44 .collection83{grid-template-columns:repeat(3,1fr)}
+}
+
+#appearance44.pick83 .sample83.outsideCollection{opacity:.24}
+#appearance44.pick83 .sample83.outsideCollection:is(:hover,:focus-visible){opacity:1}

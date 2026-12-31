@@ -1,0 +1,107 @@
+#timeLabel #spectrum,#lyricsOpen{min-width:0;flex:1}
+#timelineLooks,#quickLyrics{min-width:24px;width:24px;padding:2px;flex:none}
+#timelineLooks svg,#quickLyrics svg{width:16px;height:16px}
+#quickLyrics[aria-pressed=true]{color:var(--fg)}
+.appearance44,.guide44{position:fixed;inset:calc(var(--head,50px) + 9px) 12px auto auto;z-index:2147483640;border:1px solid var(--edge);box-shadow:0 10px 36px #0003;background:var(--shelf);color:var(--fg);padding:14px 14px 0;border-radius:13px;width:min(372px,calc(100vw - 24px));max-height:clamp(250px,calc(100dvh - 228px),720px);overflow-y:auto;overscroll-behavior:contain}
+.appearance44 .aRow,.appearance44 label,.guide44 label{display:flex;justify-content:space-between;gap:6px;align-items:center;min-height:35px}
+.appearance44 .aRow[hidden]{display:none}
+.appearance44 .aRow:first-child b{font-size:17px}
+.appearance44 button,.guide44 button,.appearance44 select,.guide44 select,.appearance44 input:not([type=range]){background:var(--well);border-radius:6px;padding:5px 8px;min-height:30px;color:var(--fg);border:0;min-width:0;font:inherit;font-size:13px}
+.appearance44 select{max-width:58%;text-overflow:ellipsis}
+.appearance44 button:hover,.guide44 button:hover{background:var(--hover)}
+.appearance44 button[aria-pressed=true]{background:var(--on);box-shadow:0 1px 3px #0002}
+.appearance44 button[aria-label=Close]{font-size:0;gap:0;background:transparent}
+.appearance44 .aTop{margin:7px 0}.aTop label:first-child select{max-width:132px}.aTop label{min-width:0}.aTop .aRow{gap:2px}
+.aGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:4px;background:var(--well);max-height:clamp(128px,29vh,238px);border-radius:9px;overflow:auto;padding:5px;overscroll-behavior:contain}
+.aGrid small{grid-column:1/-1;padding:15px}
+.appearance44 .aGrid button{display:block;width:100%;height:auto;padding:4px}
+.aGrid canvas{border-radius:4px;width:100%;height:43px;display:block}
+.aGrid span{display:block;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;margin:4px 0 0}
+.appearance44 .aGrid button[aria-pressed=true],.appearance44 .aApply{background:var(--fg);color:var(--bg)}
+.aNow{margin:9px 0}.aNow b{margin-right:auto}.aNow button:first-of-type{font-size:20px}.aNow button{white-space:nowrap}
+.appearance44 details{border-top:1px solid var(--edge);padding:9px 0}
+.appearance44 summary{cursor:pointer;line-height:26px;font-weight:650}
+.appearance44 label input[type=range]{flex:1;min-width:0;margin-left:10px;max-width:49%}
+.appearance44 label button{min-width:54px;background:none;font-family:DM,monospace}
+.appearance44 small{color:var(--muted);display:block;margin-bottom:8px;line-height:1.45}
+.appearance44 .aFooter{position:sticky;bottom:0;background:var(--shelf);border-top:1px solid var(--edge);padding:10px 0}
+.aFooter button:last-child{flex:1}.appearance44 input[type=checkbox],.guide44 input[type=checkbox]{width:17px;accent-color:var(--fg)}
+.appearance44 input[type=color]{flex:1;max-width:41px}
+#sheetDialog:has(.projects){width:min(816px,96vw);max-height:94dvh}
+.projects .collectionTitle,.browserTools,.batchActions{display:flex;align-items:center;justify-content:flex-start;gap:5px;flex-wrap:wrap}
+.projects .collectionTitle button,.projects :is(.browserTools,.batchActions,.libraryHint) button,.projects :is(.browserTools,.batchActions) select,.browserTools input{padding:5px 11px;border-radius:6px;min-height:31px;border:none;font:550 13px Albert;color:var(--fg);background:var(--well);max-width:165px}
+.projects .collectionTitle button{background:transparent}
+.projects .collectionTitle button:nth-child(4){margin-left:auto}
+.projects .collectionTitle button[aria-pressed=true],.projects .browserTools button[aria-pressed=true]{background:var(--fg);color:var(--invert)}
+.projects :is(.collectionTitle,.browserTools,.batchActions,.libraryHint) button:hover:not([aria-pressed=true]),.projects .browserTools select:hover,.projects .projectMedia button:hover{background:var(--hover);color:var(--fg)}
+.browserTools input{flex:1;min-width:95px;max-width:none;user-select:text}
+.projects .projectWall[data-view=small]{grid-template-columns:repeat(5,minmax(0,1fr))}
+.projects .projectWall[data-view=large]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.projects .projectWall[data-view=list]{grid-template-columns:minmax(0,1fr);gap:5px}
+.projects .openTile canvas{width:100%;height:auto;display:block;margin-bottom:7px}
+.projects .openTile .listDetail{display:none}
+.projects [data-view=list] .openTile{grid-template-columns:50px minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);align-items:center;padding:6px 100px 6px 43px}
+.projects [data-view=list] .openTile :is(canvas,img){width:50px;height:50px;margin:0;border-radius:4px}
+.projects [data-view=list] .openTile .listDetail{display:block;white-space:normal}
+.projects .trash44{position:absolute;bottom:58px;right:6px;background:var(--bg);font-size:12px;padding:5px 9px;border-radius:5px;visibility:hidden}
+.projects [data-view=list] .trash44{right:43px;bottom:16px;visibility:visible}
+.projects .projectTile:is(:hover,:focus-within) .trash44{visibility:visible}
+.projects .trash44:hover,.projects button.toTrash:hover{background:var(--fg);color:var(--invert)}
+.projects .painting{touch-action:none}
+.projects .painting .projectTile>*:not(.openTile){display:none}
+.projects .painting .openTile{cursor:crosshair}
+.projects .projectTile:is(.picked28,.swept28) .openTile{box-shadow:0 0 0 2px var(--fg);background:var(--fg);color:var(--invert)}
+.projects .projectTile:is(.picked28,.swept28) small{color:inherit}
+.projects .projectTile:is(.picked28,.swept28)::after{content:'✓';background:var(--fg);color:var(--invert);border-radius:6px;position:absolute;top:6px;right:6px;padding:5px 8px;pointer-events:none}
+.projects .batchActions b{font-size:13px;margin-right:6px}
+@media(max-width:630px){.projects .projectWall[data-view=small]{grid-template-columns:repeat(3,minmax(0,1fr))}.projects .projectWall[data-view=medium]{grid-template-columns:repeat(2,minmax(0,1fr))}.projects [data-view=list] .openTile{grid-template-columns:42px 1fr}.projects [data-view=list] .openTile small{grid-column:2}.projects .collectionTitle button:nth-child(4){margin-left:0}}
+.guide44{width:min(302px,94vw);padding:15px;max-height:75vh}
+.guide44 b{display:block;margin:0 0 7px}
+.guide44 small{display:block;line-height:1.42;margin:10px 0;color:var(--muted)}
+.guide44 input[type=range]{width:50%}
+.guide44 span{font:12px DM,monospace;text-align:right;min-width:37px}
+.guideOverlay .activeSafe{stroke-dasharray:3 4;opacity:.65}.guideOverlay .corners{stroke-width:1.65px}
+.guideOverlay .centers{stroke-dasharray:2 5;opacity:.57}
+.guideOverlay .focus44 *{stroke-width:1.25px}
+.appearance44>.aRow:first-child>b{margin-right:auto}
+.appearance44>.aRow:first-child button[aria-pressed=true]{background:var(--fg);color:var(--invert)}
+.appearance44 details small:last-child{margin-top:8px}
+.appearance44 button[aria-label=Close]:hover{background:var(--hover)}
+.projects .projectTile.picked28{outline:0}
+.appearance44 [hidden]{display:none!important}
+.appearance44,.appearance44 .aGrid{overflow-anchor:none;scrollbar-gutter:stable;scrollbar-width:thin}
+.appearance44{scroll-padding-bottom:58px}
+.appearance44 .aTop label{flex:1}
+.appearance44 .aTop label+label{flex:1.4}
+.appearance44 .aTop label select{min-width:0}
+.appearance44 .aNow b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+.appearance44 .aNow button,.appearance44 .aRow:first-child button{flex:none}
+.appearance44>.aRow:first-child button:first-of-type{min-width:77px}
+.appearance44 .aGrid button{min-width:0}
+/* Contextual appearance controls */
+#timelineLooks,#rangeLooks{touch-action:none;user-select:none;-webkit-touch-callout:none}
+:is(#timelineLooks,#rangeLooks)[aria-pressed=true],#outputDock #rangeLooks[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+button.lookName{position:fixed;z-index:2147483641;background:var(--fg);color:var(--bg);font:600 13px Albert,sans-serif;letter-spacing:0;border-radius:7px;padding:6px 11px;box-shadow:0 3px 14px #0002;max-width:calc(100vw - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.lookName:hover{background:var(--fg);color:var(--bg);text-decoration:underline}
+.trim28 canvas.patterned{opacity:1;filter:none}
+#appearance44{inset:auto;width:min(390px,calc(100vw - 18px));padding:10px 11px 0;font:500 13px Albert,sans-serif;letter-spacing:0}
+#appearance44 .aGrid{max-height:clamp(104px,28vh,248px);gap:5px}
+#appearance44 .aGrid canvas{height:48px}
+#appearance44 .aGrid button{padding:4px;background:transparent}
+#appearance44 .aGrid button:hover{background:var(--hover)}
+#appearance44 .aGrid button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#appearance44 .aFooter{padding:9px 0}
+#appearance44 .aTop select{max-width:100%}
+#appearance44 .aTop label+label select{flex:1;min-width:0}
+#appearance44 .aTop label:first-child:has(+label[hidden]){flex:1}
+#appearance44 .aTop label:first-child:has(+label[hidden]) select{width:100%}
+#appearance44 .aTop .aRow{flex:none}
+#appearance44 label{gap:3px}
+#appearance44 label input[type=range]{margin-left:4px}
+@media(max-width:385px){#appearance44 .aGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#appearance44 .aRow:first-child b{font-size:14px}#appearance44 .aTop{flex-wrap:wrap}#appearance44 .aTop label{min-width:115px}}
+
+@media(prefers-reduced-motion:no-preference){
+ button.lookName{transition:opacity .14s ease}
+ button.lookName.leaving{opacity:0}
+ @starting-style{button.lookName{opacity:0}}
+}

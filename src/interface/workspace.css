@@ -302,3 +302,9 @@
  #palette.unified .localBank::after{display:none}
  #palette.unified #independentLocal{bottom:4px}
 }
+
+#fixedOptions:not([hidden]){margin-top:9px;display:flex;gap:5px;align-items:center;border-top:1px solid var(--edge);padding-top:9px}
+#fixedOptions b{margin-right:auto}
+#fixedOptions button{font-size:12px;padding-inline:8px}
+#fixedOptions button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+input.stageLyricEdit{position:fixed;z-index:1900;height:40px;box-sizing:border-box;padding:0 12px;background:var(--bg);color:var(--fg);font:inherit;text-align:center;border:1px solid var(--edge);border-radius:7px;box-shadow:0 5px 24px #0003}

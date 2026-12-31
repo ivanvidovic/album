@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio</title>
+<script>if(location.pathname.split('/').includes('preview'))document.documentElement.setAttribute('data-studio-preview','')</script>
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./src/interface/style.css">
 <link rel="stylesheet" href="./src/interface/workspace.css">
 <link rel="stylesheet" href="./src/interface/outputs.css">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('studio.theme')==='light'?'light':'dark'}catch(e){}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem(document.documentElement.hasAttribute('data-studio-preview')?'studio.preview.theme':'studio.theme')==='light'?'light':'dark'}catch(e){}</script>
 <link rel="stylesheet" href="./src/interface/studio.css">
 <link rel="stylesheet" href="./src/interface/direction.css">
 <link rel="stylesheet" href="./src/interface/shortcuts.css">
@@ -25,7 +26,7 @@
     </div>
     <div id="songMeta">
       <div class="identity"><b id="songTitle">The Open Road</b><span id="projectTitle">American Fable</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
-      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.8</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
+      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.9</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
     </div>
   </div>
   <span hidden id="title"></span><span hidden id="artist"></span>
@@ -140,6 +141,7 @@
         <div class="lineEdit"><input type="text" id="line" maxlength="120" aria-label="Text on the sun" placeholder="Type a line…" autocomplete="off"></div>
         <div id="patterns"></div>
         <div id="sizeDials"></div>
+        <div id="fixedOptions" class="toolRow" hidden><b>Fixed</b><button id="fixedWords" aria-pressed="false">Highlight word</button><button id="fixedFade" aria-pressed="false">Crossfade</button></div>
         <div id="letterFlow">
          <div class="toolRow"><b>Motion</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
          <div id="lyricMotion"></div>

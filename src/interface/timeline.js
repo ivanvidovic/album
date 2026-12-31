@@ -387,6 +387,10 @@ export function timeline(api,clock,album,scene){
   };
   rail.onpointerdown=e=>{
    if(e.button===2||mode||!e.isPrimary||!api.canEdit())return;
+   // Pointer capture below prevents the normal focus transfer. A previous
+   // text selection must not consume Space, Delete, or a timeline shortcut.
+   const editor=document.activeElement;
+   if(editor?.matches('textarea,input,select')||editor?.isContentEditable)editor.blur();
    const badge=e.button===0&&e.target.closest('.cueMode')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey;
    const pan=e.button===1||api.panning();
    const runningBeforeSeek=clock.playing;e.preventDefault();api.stopPreview();

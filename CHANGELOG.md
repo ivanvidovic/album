@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-beta.48.9
+
+- Corrected Grid transitions in both directions for all seven other layouts. Kept the bottom row visible, respected the selected record and handled interrupted switches and rotation.
+- Removed warm focus glow from Studio and Records and retained a neutral keyboard cue.
+- Replaced the borrowed photographs in three sample designs with independent animated artwork.
+- Added local launch help and a one-time Mac permission repair. Included a short test guide in docs/BETA-48.9.md.
+
 ## 0.2.0-beta.48.8
 
 - Aligned close returns of the sky texture over a whole journey. Retained independent Wind, Evolution and Offset controls.

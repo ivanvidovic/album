@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio</title>
+<script>if(location.pathname.split('/').includes('preview'))document.documentElement.setAttribute('data-studio-preview','')</script>
+<link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./src/interface/style.css">
+<link rel="stylesheet" href="./src/interface/workspace.css">
+<link rel="stylesheet" href="./src/interface/outputs.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem(document.documentElement.hasAttribute('data-studio-preview')?'studio.preview.theme':'studio.theme')==='light'?'light':'dark'}catch(e){}</script>
+<link rel="stylesheet" href="./src/interface/studio.css">
+<link rel="stylesheet" href="./src/interface/direction.css">
+<link rel="stylesheet" href="./src/interface/shortcuts.css">
+<link rel="stylesheet" href="./src/interface/edition.css">
+<link rel="stylesheet" href="./src/interface/arrange.css">
+<link rel="stylesheet" href="src/connected.css"><link rel="stylesheet" href="src/interface/controls.css"><link rel="stylesheet" href="src/interface/studio36.css"><link rel="stylesheet" href="src/interface/commands.css"><link rel="stylesheet" href="src/interface/panels.css"><link rel="stylesheet" href="src/interface/beta44.css"><link rel="stylesheet" href="./src/interface/beta47.css"><link rel="stylesheet" href="./src/interface/beta48.css"><link rel="stylesheet" href="src/interface/beta483.css"></head>
+<body>
+<div id="tour" hidden></div>
+<header class="bar">
+  <div class="signature mono">
+    <div class="cluster" role="group" aria-label="Project">
+      <button id="projectMenu" data-icon="folder" title="Project library · Open, save or duplicate"></button>
+      <button id="collect" data-icon="save" title="Save a project copy · Ctrl S"></button>
+      <i></i><button id="undo" data-icon="undo" title="Undo · Ctrl Z"></button><button id="redo" data-icon="redo" title="Redo · Ctrl Shift Z"></button>
+    </div>
+    <div id="songMeta">
+      <div class="identity"><b id="songTitle">The Open Road</b><span id="projectTitle">American Fable</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
+      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.9</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
+    </div>
+  </div>
+  <span hidden id="title"></span><span hidden id="artist"></span>
+  <button id="recordsOpen" title="Open Records" data-icon="record"><span>Records</span></button>
+  <div id="recLeft" role="group" aria-label="Records view">
+    <button id="recBrowse" data-icon="grid36" aria-label="Browse" aria-pressed="false" title="Browse · Toggle Browse and Player · B"><span>Browse</span></button>
+    <button id="recPlayer" data-icon="play" aria-label="Player" aria-pressed="true" title="Player · Toggle Browse and Player · B"><span>Player</span></button>
+  </div>
+  <div id="recRight"><button id="recPrefs" data-icon="controls" title="Record Settings"></button><button id="recRotate" data-icon="rotate36" title="Rotate display · 90° clockwise · R"></button></div>
+  <div id="shared36"><button id="theme" data-icon="sun" title="Switch theme"></button><button id="window36" data-icon="expand" title="Fullscreen"></button></div>
+  <nav aria-label="Workspace">
+    <button id="mapSong" title="Song Map" data-icon="structure">Song Map</button><button id="issues" class="signal" aria-label="Review" hidden></button>
+    <div class="cluster" role="group" aria-label="Help"><button data-icon="tour" id="tourOpen" title="Help · Show me"></button><button id="help" data-icon="keyboard" title="Keyboard shortcuts · ?"></button></div>
+    <i></i><div class="cluster" role="group" aria-label="Workspace view"><button id="sideToggle" data-icon="side" title="Toggle inspector"></button></div>
+    <i></i><div class="cluster" role="group" aria-label="Output"><button id="exportOpen" data-icon="upload" title="Export movie or frames"><span>Export</span><b id="exportCount" class="mono">1</b></button></div>
+  </nav>
+</header>
+<main>
+  <section id="stage" aria-label="Artwork preview">
+    <div id="screens"><div id="frame"><div class="boardTitle"><span data-icon="wide"> </span><small></small></div><canvas width="1920" height="1080" id="art"></canvas><canvas id="rim" width="1040" height="448"></canvas></div>
+    <div id="portrait"><div class="boardTitle"><span data-icon="tall"> </span><small></small></div><canvas id="vertical" width="594" height="1056"></canvas></div></div>
+    <button id="previewExit" hidden title="Return to previous playback position · Esc"></button>
+    <div id="zoomBox" hidden aria-hidden="true"></div>
+  <div class="switch" id="formats" aria-label="Composition">
+    <button data-view="wide" data-icon="wide" title="YouTube · 16 by 9"><span>YouTube</span></button>
+    <button data-view="both" data-icon="pair" title="Compare formats"><span>Compare</span></button>
+    <button data-view="tall" data-icon="tall" title="Spotify Canvas · 9 by 16"><span>Canvas</span></button>
+  </div>
+    <div id="scopeLine"><span data-icon="chain">Shared Timeline</span><span id="scopeName" data-icon="detach"></span></div>
+    <div id="viewportTools" role="group" aria-label="Viewer">
+      <div id="lensControls" role="group" aria-label="Inspection zoom">
+        <button id="viewMinus" data-icon="minus" title="Zoom out · Ctrl −"></button>
+        <button id="viewScale" class="mono" title="Center at 100% · Num 0">100%</button>
+        <button id="viewPlus" data-icon="add" title="Zoom in · Ctrl +"></button>
+        <button id="backFit" data-icon="fit" title="Fit viewer · Ctrl 0"></button>
+      </div>
+      <div id="qualityBar" role="group" aria-label="Preview quality"></div><button id="guides" aria-pressed="false" data-icon="guides" title="Placement guides · G · Preview only"></button><button id="guideMenu" data-icon="controls" title="Guide Settings"></button><button id="full" data-icon="expand" title="Full screen · F"></button></div>
+    <section id="palette" hidden>
+      <div id="paletteBar">
+        <span id="locator" aria-hidden="true" hidden><span></span><span></span><span></span><span></span><span></span><span></span></span>
+        <span id="plateGlyph" aria-hidden="true"></span>
+        <b id="paletteTitle"></b><span id="paletteScope" class="mono"></span>
+        <button id="undoSeed" data-icon="reset" title="Reset texture seed" hidden></button>
+        <button id="randomize" data-icon="dice" title="Shuffle texture"></button>
+        <button id="pin36" data-icon="pin" aria-pressed="false" title="Pin panel position"></button><button id="inspect" data-icon="magnify" title="Zoom to this selection"></button>
+        <button id="dismiss" data-icon="close" title="Close · Esc"></button>
+      </div>
+      <div id="artChoices"></div><details id="fillControls" hidden></details>
+      <div id="seedLine" hidden></div><div class="localBank"><div id="localRows"></div>
+      <button id="independentLocal">Edit Independently</button></div>
+    </section>
+    <button id="escape" data-icon="collapse" title="Exit full screen · Esc"></button>
+    <div id="busy" role="status">Loading artwork…</div>
+  </section>
+  <aside aria-label="Inspector">
+    <div class="inspectorHead">
+      <div id="workspaces" role="group" aria-label="Inspector mode">
+        <button id="compose" data-icon="looks" aria-pressed="true" aria-controls="composeTools" title="Compose · Shift C">Compose</button>
+        <button id="outputs" data-icon="pair" aria-pressed="false" aria-controls="outputDock" title="Outputs · Shift O">Outputs</button>
+      </div>
+    </div>
+    <div id="outputDock" aria-label="Outputs" hidden></div>
+    <div id="composeTools">
+    <div class="tabs" role="tablist" aria-label="Tools">
+      <button role="tab" data-tab="looks" data-icon="looks" aria-selected="true">Looks</button>
+      <button role="tab" data-tab="motion" data-icon="motion" aria-selected="false">Motion</button>
+      <button role="tab" data-tab="surface" data-icon="ink" aria-selected="false">Surface</button>
+      <button role="tab" data-tab="type" data-icon="type" aria-selected="false">Type</button>
+      <button role="tab" data-tab="lyrics" data-icon="lyrics" aria-selected="false">Lyrics<span id="amber" hidden></span></button>
+    </div>
+    <div class="rack">
+      <section id="looks" role="tabpanel">
+        <div id="editionTools" hidden></div>
+        <div class="section"><b id="albumName">American Fable</b><span class="subtle mono">1–6</span></div>
+        <div class="shelfSwitch"><div id="lookGroups"></div><button id="saveLook" data-icon="add" title="Save current arrangement · Custom"></button></div>
+        <div class="pads" id="pads"></div><div id="otherPads" class="pads" hidden></div>
+        <div class="padHint" id="padHint">Drag to Looks · Click to apply</div>
+        <hr>
+        <div id="visualizers" class="section"><b>Visualizers</b><button id="inkTheme" data-icon="sun" title="Invert visualizer paper"></button></div>
+        <div id="mainDials"></div>
+        <div id="bank"></div>
+      </section>
+      <section id="motion" role="tabpanel" hidden>
+        <div id="editionMotion"></div>
+        <div id="spanDial"><section id="cuts">
+         <div class="toolRow"><b id="cutHeading">Transitions</b><span id="cutName"></span><button id="listenCut" data-icon="audition" class="mini" title="Audition transition · A"></button></div>
+         <div id="cutType"></div>
+        </section>
+        <div id="durationPanel"></div></div>
+        <div id="cutAlignment"><small id="spanRead"></small><details id="newAlignment"><summary>New Transition Default</summary></details></div>
+        <hr>
+        <div class="section" id="movement"><b>Scene Movement</b><button class="mini" id="resetMotion" data-icon="reset" title="Reset scene movement, including road and car"></button></div>
+        <div id="motionDials"></div>
+        <div id="inspectOpen"><button id="skyOpen" data-icon="sky">Sky</button><button id="roadOpen" data-icon="road">Road</button><button id="carOpen" data-icon="car">El Camino</button></div>
+        <hr>
+        <div class="section"><b>Mountain Wiggle</b><small id="heldMotion" hidden title="Older project · Adjust amplitude or frequency to switch to smooth movement">Stepped</small><button id="resetWiggle" class="mini" data-icon="reset" title="Reset wiggle on all panels"></button></div>
+        <div id="wiggleDials"></div>
+      </section>
+      <section id="surface" role="tabpanel" hidden>
+        <div class="section"><b>Surface</b><button id="materials" data-icon="layers" title="Switch between unified and independent mountain textures"><span id="modeText">Independent</span></button><button class="mini" id="resetSurface" data-icon="reset" title="Reset textures and print rate"></button></div>
+        <div id="masterDial"></div>
+        <hr>
+        <div class="surfaceMatrix">
+          <div id="materialDials"><b>Amount</b></div>
+          <div id="scaleDials"><b>Scale</b></div>
+        </div>
+        <hr>
+        <div class="choice" id="exposure"><label>Print FPS</label><button id="rateReset" class="revert" data-icon="reset" title="Reset print rate"></button><div class="switch"><button data-rate="6">6</button><button data-rate="8">8</button><button data-rate="12">12</button><button data-rate="24">24</button></div></div>
+      </section>
+      <section id="type" role="tabpanel" hidden>
+        <div class="typeBar"><div id="typeSource"></div><div id="typePlace"></div><button id="typeEye" data-icon="eye" class="mini" title="Show or hide the type layer"></button></div>
+        <div class="lineEdit"><input type="text" id="line" maxlength="120" aria-label="Text on the sun" placeholder="Type a line…" autocomplete="off"></div>
+        <div id="patterns"></div>
+        <div id="sizeDials"></div>
+        <div id="fixedOptions" class="toolRow" hidden><b>Fixed</b><button id="fixedWords" aria-pressed="false">Highlight word</button><button id="fixedFade" aria-pressed="false">Crossfade</button></div>
+        <div id="letterFlow">
+         <div class="toolRow"><b>Motion</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
+         <div id="lyricMotion"></div>
+         <div id="motionDetail"></div></div>
+        <div id="fontShelf">
+          <div id="faceDock">
+            <div class="section"><b>Typefaces</b><span id="activeFace"></span><button id="importFont" data-icon="add" class="mini" title="Load a local font"></button></div>
+            <div id="axisStage">
+              <div id="variations" role="group" aria-label="Typeface adjustments"></div>
+              <span id="specimen" aria-hidden="true">Aa Gg &amp; 0123</span>
+            </div>
+          </div>
+          <div id="faces" role="group" aria-label="Typefaces"></div>
+        </div></section>
+      <section id="lyrics" role="tabpanel" hidden>
+        <div id="flow47"></div><hr><div class="section" id="lyricHead"><b id="matchCount">Lyrics</b><button id="scan" data-icon="wave" title="Scan English vocals locally">Scan</button><button id="sheetOpen" data-icon="folder" title="Import a lyric sheet"></button></div>
+        <div id="paste"><textarea id="sheet" rows="3" placeholder="[Verse 1]&#10;Paste lyrics to align automatically" aria-label="Lyric sheet"></textarea>
+         <div class="section"><button id="copyLines" title="Copy current lines into the lyric sheet">Load Current</button><button id="applySheet" title="Apply wording or heading edits with existing timing">Update</button><button id="align" class="primary" title="Match supplied words to the recording · Ctrl Enter">Align</button></div>
+        </div>
+        <div class="scanSlot">
+         <small id="sheetMessage" role="status">Drop a song and lyrics together.</small>
+         <div id="scanRow" hidden>
+          <div id="scanInfo"><span id="scanStatus" aria-live="polite"></span><span id="scanETA" class="mono"></span><b id="scanPercent" class="mono"></b></div>
+          <button data-icon="close" id="scanCancel" title="Cancel processing"></button>
+          <div id="scanMeter" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+         </div>
+        </div>
+        <hr><div class="section" id="lyricTools"><button id="followWords" data-icon="markCue" aria-pressed="true" title="Follow the vocal while playing"></button><button id="review">Review</button><button id="newLine" data-icon="add">Line</button><button id="lineEdit" data-icon="edit" title="Edit active line"></button></div>
+        <div id="lyricList"></div>
+      </section>
+    </div>
+    </div>
+  </aside>
+</main>
+<section id="deck" aria-label="Timeline">
+  <div id="grip" role="separator" aria-orientation="horizontal" title="Drag to resize the timeline · Double-click to reset"></div>
+  <div class="transport">
+    <div class="toolWing composeWing">
+    <div id="modes" role="group" aria-label="Sequence tools"><button id="auto" data-icon="dice" title="Auto · Generate sequence"><span>Auto</span></button><button id="perform" data-icon="record" title="Perform · Record looks as you play · R"><span>Perform</span></button><button id="edit" data-icon="edit" title="Edit · Pause and edit cues"><span>Edit</span></button></div>
+    <button id="take" data-icon="capture"><span id="takeInfo" class="mono">6 s</span></button>
+    <div class="cluster" id="clipTools" role="group" aria-label="Selected clips">
+      <button id="splitClip" data-icon="scissors" title="Split at playhead · Ctrl K"></button><button id="insert" data-icon="addCue" title="Place current look · Enter"></button><button id="pin" data-icon="pin" title="Pin the selected look · P"></button><button id="remove" data-icon="trash" title="Remove selected cue · Delete"></button>
+    </div>
+
+    </div>
+    <div class="timeWing">
+    <div id="counter" class="mono"><span id="position" role="button" tabindex="0" title="Drag to scrub · Click to enter minutes:seconds:frames">00:00:00</span><span class="total"> / <span id="duration">00:44:00</span></span></div>
+    </div>
+    <div class="controls" role="group" aria-label="Playback">
+      <button id="songStart" data-icon="prev" title="Beginning"></button><button id="back" data-icon="stepL" title="Previous frame"></button><button id="play" data-icon="play" title="Play · Space"></button><button id="ahead" data-icon="stepR" title="Next frame"></button><button id="songEnd" data-icon="next" title="End"></button>
+    </div>
+    <div class="repeatWing">
+      <button id="loop" data-icon="loop" title="Loop · L"></button><button data-icon="region" id="range" title="Loop range and section presets · I and O"></button>
+    </div>
+    <div class="toolWing zoomWing">
+    <div class="cluster" id="editTools" role="group" aria-label="Editing">
+      <button id="ripple" data-icon="ripple" title="Ripple · Move following clips until a pin"></button><button id="snap" data-icon="snap" title="Snap · S · Hold Alt during a drag to release"></button>
+    </div>
+
+    <button id="waveCycle" type="button" aria-label="Waveform style"></button>
+    <div class="zoom" role="group" aria-label="Timeline zoom">
+      <button id="zoomOut" data-icon="minus" title="Zoom out · −"></button>
+      <input id="zoom" type="range" min="0" max="100" value="0" aria-label="Timeline zoom">
+      <button id="zoomIn" data-icon="add" title="Zoom in · +"></button>
+      <button id="fitPicked" data-icon="magnify" title="Fit Selection · Shift 0"></button>
+      <button id="fit" data-icon="fit" title="Fit timeline · 0"></button>
+    </div>
+  <button id="deckToggle" data-icon="down" title="Toggle timeline"></button></div>
+  </div>
+  <div class="timeline">
+    <div class="rowhead">
+      <div class="mono" id="timeLabel"><div hidden id="spectrum"></div><button id="rangeTitle" data-icon="region" title="Play output range · Shift A"> </button></div>
+      <div class="track bandHead"><button class="trackName" data-icon="structure" id="newSection" title="New section · Shift M">Sections</button><button class="mini" data-icon="add" id="addSection" title="Define a song section"></button></div>
+      <div class="track bandHead"><button class="trackName" data-icon="markCue" id="addMarker" title="Mark this moment · M">Markers</button><button class="mini" data-icon="noteCue" id="addNote" title="Client Note"></button></div>
+      <div class="track">
+        <button id="audioOpen"  title="Open audio or drop it anywhere" class="trackName" data-icon="wave"><span><b id="audioName">The Open Road</b><small id="audioInfo">Test Audio</small></span></button>
+        <button class="mini" id="demo" data-icon="reset" title="Open demo · The Open Road (00:44)" hidden></button>
+        <button class="mini" id="browse" data-icon="folder" title="Import Audio"></button>
+      </div>
+      <div class="track">
+        <button id="looksOpen" class="trackName" data-icon="layers" title="Open Looks"><span><b>Looks</b><small id="count"></small></span></button>
+        <button class="mini" id="restore" data-icon="reset" title="Restore demo cues · Undo to reverse" hidden></button>
+        <button class="mini" id="clear" data-icon="clear" title="Clear changes and keep first look · Undo to restore"></button>
+      </div>
+      <div class="track"><button class="trackName" id="lyricsOpen" data-icon="lyrics">Lyrics</button><button class="mini" id="quickLyrics" title="Show Lyrics on Artwork"></button><button data-icon="add" class="mini" id="plusLyric" title="Add lyric here"></button></div>
+    </div>
+    <div id="scroll"><div id="timeline">
+      <div id="outputRange" hidden>
+        <span id="outputMove" tabindex="0" role="slider" data-range-op="move" aria-label="Move output range"></span>
+        <span id="outputIn" tabindex="0" role="slider" data-range-op="in" aria-label="Output in point"></span>
+        <span id="outputOut" tabindex="0" role="slider" data-range-op="out" aria-label="Output out point"></span>
+      </div>
+      <canvas id="ruler" aria-hidden="true"></canvas>
+      <div id="parts" class="scoreLane" aria-label="Song sections"></div>
+      <div id="moments" class="scoreLane" aria-label="Markers and notes"></div>
+      <canvas id="wave"  aria-hidden="true"></canvas>
+      <div id="events"></div><div id="lineTrack"></div><div id="scanShade" aria-hidden="true"></div><div id="scanRail" aria-hidden="true"></div>
+      <div id="bounds" hidden><div id="inPoint" data-handle="0"></div><div id="outPoint" data-handle="1"></div></div>
+      <div id="playhead"><div></div></div>
+    </div></div>
+  </div>
+</section>
+<input id="projectFile" type="file" accept=".avs,.zip" hidden><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<input id="sheetFile" type="file" accept=".txt,.lrc,.srt,.vtt,.pdf,.docx,.md" hidden>
+<input id="audioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" hidden>
+<input id="fontFile" type="file" accept=".woff2,.ttf,.otf,.woff" hidden>
+<div id="drop" hidden>Drop audio, lyrics, artwork, a font or a project</div>
+<div id="tip" role="tooltip" hidden></div>
+<div id="notice" hidden role="status"></div>
+<dialog id="details"><div class="section"><h2 id="dialogTitle"></h2><button id="close" data-icon="close" title="Close"></button></div><div id="dialogBody"></div></dialog>
+<script>
+if(location.protocol==='file:') document.getElementById('busy').textContent='Double-click Launch Studio.bat in the extracted folder to open Studio.';
+</script>
+<dialog id="sheetDialog" aria-labelledby="sheetTitle"><div class="section"><h2 id="sheetTitle"></h2><button id="sheetClose" data-icon="close" title="Close"></button></div><div id="sheetContent"></div></dialog>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

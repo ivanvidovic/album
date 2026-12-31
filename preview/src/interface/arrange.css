@@ -1,0 +1,135 @@
+/* Song structure and markers share the same horizontal coordinate space
+   as the audio, Look blocks, lyric entries, work area and output trim. */
+#deck{--partH:24px;--momentH:19px;--timeline:calc(var(--rulerH) + var(--partH) + var(--momentH) + var(--audioH) + var(--eventsH) + var(--textH))}
+#timeline,.rowhead{grid-template-rows:var(--rulerH) var(--partH) var(--momentH) var(--audioH) var(--eventsH) var(--textH)}
+#timeline.findingVoice #scanShade{top:calc(var(--rulerH) + var(--partH) + var(--momentH))}
+#timeline .scoreLane{position:relative;inset:auto;height:100%;overflow:hidden;pointer-events:auto;border-top:1px solid var(--edge);background:var(--side);cursor:crosshair;touch-action:none}
+.bandHead{min-height:0;gap:0;overflow:hidden}
+#deck .bandHead button{font-size:11.5px;height:100%;min-height:0;gap:8px;white-space:nowrap}
+#deck .bandHead svg{width:15px;height:15px;flex:none}
+#deck .bandHead .mini{width:21px;min-width:19px}
+.scoreLane:empty::after{content:attr(data-hint);font:11px Albert,sans-serif;line-height:var(--partH);padding-left:12px;color:var(--quiet);pointer-events:none}
+#moments:empty::after{line-height:var(--momentH)}
+.scoreLane button{position:absolute;display:block;padding:0 8px;height:calc(100% - 2px);top:1px;border-radius:2px;min-width:0;font:560 11.5px Albert,sans-serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;touch-action:none}
+#parts button,.headingCue{--tone:#929799;box-shadow:inset 2px 0 var(--tone);background:color-mix(in srgb,var(--tone) 19%,var(--bg));color:var(--fg)}
+#parts button{border-right:1px solid var(--side)}
+#parts .cueEdge{position:absolute;top:0;bottom:0;width:6px;cursor:ew-resize}
+#parts .cueEdge:hover,#moments .cueEdge:hover{background:var(--quiet)}
+.cueEdge.left{left:0}.cueEdge.right{right:0}
+.scoreLane button:hover{filter:brightness(1.18);outline:1px solid var(--muted);outline-offset:-1px}
+#parts button.review:before{margin-right:5px}
+#moments button{font-size:11px;cursor:grab;color:var(--muted);padding:0 3px 0 13px;line-height:16px;min-width:7px;border-radius:2px;max-width:100%}
+#moments button:before{content:'';position:absolute;left:0;top:2px;width:8px;height:11px;background:var(--muted);clip-path:polygon(0 0,100% 0,100% 64%,0 100%)}
+#moments button.note:before{background:var(--warn)}
+#moments button.rangeMark{background:var(--on);color:var(--fg);border-right:2px solid var(--quiet)}
+#moments .cueEdge{position:absolute;width:7px;right:0;top:0;bottom:0;cursor:ew-resize}
+#moments button:hover{z-index:1;background:var(--hover);color:var(--fg)}
+#events .event.unassigned{box-shadow:none;color:var(--quiet);cursor:crosshair;background:repeating-linear-gradient(-55deg,transparent 0 5px,color-mix(in srgb,var(--quiet) 10%,transparent) 5px 6px);justify-content:center}
+#events .event.unassigned :is(canvas,i),#events .event.unassigned:before{display:none}
+#events .event.unassigned span{font-size:11px;letter-spacing:.01em;font-weight:500}
+#events .event:not(.unassigned,.pinned){cursor:grab}
+#events.dropping{outline:1px solid var(--muted);outline-offset:-1px}
+#events .event.isLinked:after{content:'';position:absolute;left:7px;bottom:4px;width:8px;height:3px;box-shadow:0 0 0 1px var(--bg);border-radius:5px;background:var(--fg)}
+#events .event.issueLink:after{background:var(--warn)}
+#events .event.pinned:before{background:var(--warn)}
+#sweep.copying{border:1px solid var(--fg);background:color-mix(in srgb,var(--fg) 18%,transparent)}
+#movingLook{position:fixed;z-index:1070;pointer-events:none;border:1px solid var(--quiet);background:var(--bg);color:var(--fg);font:550 11px Albert;box-shadow:0 3px 16px #0005;border-radius:5px;padding:4px;opacity:.94;max-width:126px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#movingLook canvas{display:block;width:98px;background:#efe6c8;border-radius:2px;margin-bottom:3px}
+#lookGroups{flex:1;min-width:0}
+.shelfSwitch{display:flex;gap:6px;margin:12px 0 9px;align-items:center}
+#lookGroups button{font-size:12px;padding:0 4px;height:30px}
+#saveLook{flex:none;width:28px;height:28px}
+#saveLook svg{width:17px}
+.pad{cursor:grab;touch-action:none;user-select:none}
+.pad:active{cursor:grabbing}
+#otherPads .bottom{white-space:nowrap;overflow:hidden;font-size:12px}
+.padHint{margin-top:9px;color:var(--muted);font:500 12px Albert}
+#otherPads .blankPad{grid-column:1/-1;display:grid;place-items:center;font-size:13px;min-height:140px;border:1px dashed var(--edge);border-radius:5px}
+#otherPads .blankPad button{background:var(--shelf);border:1px solid var(--edge);padding:0 12px}
+#lyricList .headingCue{display:flex;padding:0 10px;margin:9px 0 4px;font-weight:650;justify-content:space-between;min-height:30px;border-radius:3px}
+#lyricList .headingCue small{font:11px DM;opacity:.82}
+#lyricList button.songRow{display:grid;grid-template-columns:41px 1fr 19px;align-items:start;gap:8px;width:100%;position:relative;padding:8px 5px 8px 7px}
+#lyricList .songRow.review:before{position:absolute;left:0;top:14px;width:4px;height:4px;margin:0}
+#lyricList .songRow small{font:11px/21px DM;letter-spacing:-.04em}
+#lyricList .songRow span{white-space:normal;text-align:left;line-height:21px;overflow-wrap:anywhere;min-width:0}
+#lyricList .songRow i{font:inherit;border-radius:2px;padding-block:2px}
+#lyricList .songRow i:hover{text-decoration:underline;text-underline-offset:3px}
+#lyricList .songRow i.now{color:var(--invert);background:var(--fg);box-shadow:0 0 0 2px var(--fg);text-decoration:none}
+#lyricList .songRow b{width:19px;height:21px;color:var(--quiet);display:grid;place-items:center}
+#lyricList .songRow b svg{width:14px;height:14px}
+#followWords[aria-pressed=true]{background:var(--on)}
+#paste .section{gap:3px}
+#paste .section button{font-size:11.5px}
+#sheetContent.arrange .optionRow{display:block;margin:13px 0 8px}
+#sheetContent.arrange .optionRow .rowName{display:block;margin-bottom:7px;font-weight:550;font-size:13px}
+#sheetContent.arrange .choices.inline{width:100%;max-width:none;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+#sheetContent.arrange .choices.inline button{height:32px;padding:0 4px;font-size:12px}
+#sheetContent.arrange .choices.many{grid-template-columns:repeat(4,minmax(0,1fr))}
+#sheetContent.arrange .field input:not([type=checkbox]){width:62%;min-width:0}
+#sheetContent .lineTitle{margin-bottom:8px;font-size:14px}
+#sheetContent.arrange .actions{flex-wrap:wrap;gap:6px}
+#sheetContent.arrange .actions button{padding:0 9px;font-size:12px}
+#sheetContent.arrange .actions .startAction{margin-right:auto;padding:0 5px}
+#sheetContent.arrange .duo .field{display:grid;grid-template-columns:1fr minmax(0,1fr);gap:5px;font-size:12px}
+#sheetContent.arrange .duo .field input{width:100%;max-width:100%}
+#sheetContent.arrange .field.endpoints input{font-size:13px}
+#sheetContent .detailLine{font:500 12px/1.4 Albert;color:var(--muted);margin:8px 0}
+#sheetContent .detailLine.warn{color:var(--warn)}
+#sheetContent .tagChips{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.tagChips button{height:25px;padding:0 8px;background:var(--shelf);font-size:12px}
+#sheetContent.arrange :is(.actions,.lineLoop) svg{width:15px}
+@media(max-width:900px){
+ #deck .bandHead .trackName{padding:0 2px;gap:4px;font-size:11px}
+ #deck .bandHead .mini{display:none}
+}
+@media(max-width:780px){
+ #deck{--partH:21px;--momentH:18px}
+ #deck #splitClip{display:none}
+ #deck .bandHead .trackName{justify-content:flex-start}
+}
+@media(max-height:670px){#deck{--partH:19px;--momentH:16px}}
+
+
+#sheetContent .targetList{max-height:min(31vh,260px);overflow:auto;position:relative;background:var(--shelf);border-radius:5px;padding:4px;overscroll-behavior:contain}
+#sheetContent .targetList button{width:100%;justify-content:flex-start;padding:0 9px;gap:14px}
+#sheetContent .targetList button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheetContent .targetList button small{font:11px DM;opacity:.76}
+#sheetContent :is(.tagChips,.targetList) button[aria-pressed=true],#followWords[aria-pressed=true]{background:var(--fg);color:var(--invert)}
+#sheetContent .lookSample{display:block;width:100%;height:auto;border-radius:5px;background:#e6ddc0;margin-bottom:15px}
+#parts button.isFocus{outline:1px solid var(--fg);outline-offset:-2px}
+#sheetContent.arrange [data-option=Follow] .many{grid-template-columns:repeat(3,minmax(0,1fr))}
+#sheetContent.arrange.generator .dimensions input{width:100%}
+#sheetContent.arrange.generator .actions{position:sticky;bottom:-22px;background:var(--bg);z-index:2;padding:10px 0 14px;border-top:1px solid var(--edge);box-shadow:0 6px 0 var(--bg)}
+#sheetContent.arrange.generator .duo{margin-top:12px}
+#sheetContent.arrange .choices.many button span{overflow:hidden;text-overflow:ellipsis}
+#sheetContent.arrange .choices.many button{letter-spacing:-.015em}
+#lyricList .songRow i{pointer-events:auto}
+#sheetContent.arrange textarea{width:100%;min-height:70px;resize:vertical}
+
+#timeline .scoreLane i.cueEdge{margin:0;height:100%;background:transparent}
+#timeline .scoreLane i.cueEdge:hover{background:var(--quiet)}
+#lyricList button.songRow:not(.review)::before,#lyricList .headingCue::before{display:none}
+#lyricList button.songRow{min-height:37px;height:auto}
+#lyricList .songRow i{display:inline;margin:0;width:auto;height:auto;background:transparent}
+#lyricList .songRow i.now{background:var(--fg)}
+#lyricList .songRow b:hover{color:var(--fg)}
+#sheetDialog:has(#sheetContent.arrange){width:min(514px,94vw)}
+#sheetContent.arrange .actions button{padding-inline:8px;white-space:nowrap}
+#sheetContent.arrange .actions button.startAction{padding-inline:5px}
+#sheetContent.arrange .actions button.primary{background:var(--fg);color:var(--invert)}
+#sheetContent.arrange .field input[type=text],#sheetContent.arrange textarea{background:var(--well);color:var(--fg);border-radius:5px;padding:7px 9px;font:inherit;border:1px solid var(--edge)}
+#sheetContent.arrange .targetList button{overflow:hidden;min-height:32px}
+#sheetContent.arrange .targetList button span{min-width:0;text-overflow:ellipsis}
+#sheetContent.arrange .targetList button small{flex:none}
+#sheetContent.arrange.generator .actions{margin-bottom:-8px}
+#sheetContent.arrange.generator .dimensions{gap:12px}
+#sheetContent.arrange .dimensions .field{flex:1 1 0}
+@media(max-width:520px){#sheetContent.arrange .choices.many{grid-template-columns:repeat(2,minmax(0,1fr))}#sheetContent.arrange .dimensions{flex-wrap:wrap}}
+
+#events .event:not(.unassigned):first-child .trim.left,#events .event:not(.unassigned):last-child .trim.right{display:block}
+#timeline .scoreLane button{padding-inline-start:11px}
+#timeline #moments button{padding-inline-start:13px}
+#lyricList button.headingCue{justify-content:space-between}
+#sheetContent.arrange .field input[type=text]{width:65%}
+
+#events .event i.trim{margin:0}

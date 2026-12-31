@@ -1,6 +1,10 @@
 # Album Visualizer Studio
 
-This is the editable release of v0.2.0-beta.48.8 for the Dustin Kensrue American Fable Visualizers project. Open this directory as the project root. For Records changes see docs/DESIGN.md and run tests/sleeve.cjs. Preserve the albumCover identifier independently of export selections. Keep this guide and the docs beside the source when handing off the project. There is no build step for the browser app.
+This is the editable release of v0.2.0-beta.48.9 for the Dustin Kensrue American Fable Visualizers project. Open this directory as the project root. For Records changes see docs/DESIGN.md and run tests/sleeve.cjs. Preserve the albumCover identifier independently of export selections. Keep this guide and the docs beside the source when handing off the project. There is no build step for the browser app.
+
+## Beta 48.9
+
+Read docs/BETA-48.9.md. Keep the example print renderer independent of American Fable photography. Verify both sides of each layout boundary with tests/wall489.cjs. The Mac recovery test uses fixtures and requires no actual permission changes to the installation.
 
 ## Beta 48.8
 

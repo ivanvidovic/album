@@ -108,7 +108,7 @@ export function memory() {
   let db;
   async function getDb(){
     if(!db)db=new Promise((resolve,reject)=>{
-      const request=indexedDB.open('motion-studio-media',1);
+      const request=indexedDB.open(document.documentElement.hasAttribute('data-studio-preview')?'motion-studio-preview-media':'motion-studio-media',1);
       request.onupgradeneeded=()=>request.result.createObjectStore('media');
       request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
     });

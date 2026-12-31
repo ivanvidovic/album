@@ -39,7 +39,25 @@ export function arcPath(guide,offset){
 export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels=null,scene=null,window=null){
  const s=state.settings,lines=state.lines;
  const style=overrideText!=null||!s.lyricMode?'hold':(s.lyricMotion||'hold');
- const normalized=s.normalizeLyrics!==false&&s.lyricMode&&overrideText==null;
+ const fixed=style==='hold'&&s.lyricMode&&overrideText==null;
+ const highlight=fixed&&s.fixedWords;
+ const normalized=s.normalizeLyrics!==false&&s.lyricMode&&overrideText==null&&!fixed;
+ // Only dissolve directly adjoining cues. Leave instrumental gaps empty.
+ if(fixed&&s.fixedFade&&line&&f-line.frame<4){
+  const previous=lines[lines.indexOf(line)-1];
+  if(previous?.end===line.frame&&(!window||previous.end>window[0])){
+   const u=smooth(cap((f-line.frame+1)/Math.min(4,line.end-line.frame)));
+   const copy={...state,settings:{...s,fixedFade:false}};
+   if(u<1){
+    g.save();g.globalAlpha*=1-u;
+    drawType(g,copy,previous.end-1,w,h,plain,previous,guide,null,null,scene,window);
+    g.restore()
+   }
+   g.save();g.globalAlpha*=u;
+   drawType(g,copy,f,w,h,plain,line,guide,null,labels,scene,window);
+   g.restore();return
+  }
+ }
  if(normalized)line=readingCue(lines,f,window);
  const hold=style==='hold',text=overrideText??(s.lyricMode?line?.text:s.text);
  if(!s.caption||(style==='scroll'||style==='crawl'?!lines?.length:!text?.trim()))return;
@@ -231,7 +249,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
   }
   const at=arc?arc.point:(x,d=0)=>[mid+x,straightY-d,0];
   const progress=hold?0:(f-line.frame)/(line.end-line.frame);
-  const beat=normalized&&!hold?wordAt(line,f):null;
+  const beat=highlight||normalized&&!hold?wordAt(line,f):null;
   const starts=style==='step'||ball?wordStarts(line):[];
   let k=starts.length-1;while(k>=0&&progress<starts[k])k--;
   if(beat)k=beat.k;
@@ -259,7 +277,15 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    last=v;const newInk=i>=stamped-batch;
    const a=newInk?hash(line.frame+11*i)/4294967296-.5:0;
    const [x,y,angle]=at(v.x,newInk?em*.064*a:0);
-   const focus=ball&&v.k===k;
+   const focus=(ball||highlight)&&v.k===k;
+   if(highlight&&focus){
+    // Retain the baseline and glyph positions. Only the ink changes.
+    const light=/^#(?:fbf4da|fff(?:fff)?|fff0cd)$/i.test(typeInk);
+    g.fillStyle=light?'#ffc15a':'#332719';
+    if(!light)letter(v,x+em*.022,y+em*.034,q.scale,angle);
+    g.fillStyle=light?'#ffc15a':'#fff0cd';letter(v,x,y,q.scale,angle);
+    continue
+   }
    if(focus&&!inks){
     const offset=Math.min(2.45,em*.044);
     g.fillStyle='#2f251d';letter(v,x+offset*.8,y+offset,q.scale,angle)

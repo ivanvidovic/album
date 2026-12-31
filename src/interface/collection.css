@@ -110,4 +110,4 @@
 #stage.riding #shelves button:before,#stage #shelves.arranging button:before{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#stage #shelves.wall button canvas{transition:none!important}
  #stage #shelves.wall button[aria-pressed=true] canvas{filter:brightness(1.14)}}
-#stage #stackShadow.spreading{clip-path:inset(-12px -140vw 0)}
+#stage #shelves.measuring button{transform:none!important}

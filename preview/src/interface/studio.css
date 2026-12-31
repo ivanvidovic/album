@@ -1,0 +1,442 @@
+/* Both workspaces keep the same stage and editing tracks. */
+:root{--head:58px;--rack:clamp(342px,29.2vw,386px);--trackname:150px;--line:var(--warn)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding-inline:14px}
+.bar .signature{min-width:0;gap:10px}
+.bar nav{justify-self:end;white-space:nowrap}
+#songMeta{display:flex;flex-direction:column;gap:2px;min-width:0;user-select:none}
+.identity{display:flex;align-items:center;gap:12px;font:500 14px/18px Albert,sans-serif;letter-spacing:-.02em}
+.identity b,.identity span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.identity span{color:var(--muted)}
+.identity span:before{content:'/';color:var(--quiet);margin-right:10px}
+.bar .signature #information{display:inline-flex;justify-content:flex-start;align-self:flex-start;gap:0;color:var(--quiet);font:400 10.25px/1 DM;height:16px;white-space:nowrap;padding:0;margin:0;box-shadow:none;letter-spacing:-.03em;background:transparent}
+#information span+span:before{content:'·';margin-inline:7px}
+.bar #information span,.bar #information .version{font:inherit;display:inline;color:inherit}
+.bar #information:hover{color:var(--fg)}
+/* The mode switch belongs to the inspector, outside either scroll surface. */
+.inspectorHead{flex:none;background:var(--bg);padding:12px 15px 6px}
+#workspaces{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--well);border-radius:7px;padding:3px}
+#workspaces button:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+#workspaces button:active{transform:none}
+@media(max-height:800px){.inspectorHead{padding-block:7px 3px}}
+@media(max-width:780px){
+ .inspectorHead{position:sticky;top:0;padding:7px 12px;z-index:5}
+ #composeTools .tabs{top:52px}
+ #outputDock,#composeTools{overflow-anchor:none}
+}
+@media(max-width:735px){#songMeta{display:none}}
+#workspaces button{gap:7px;width:100%;height:32px;font-size:13px;letter-spacing:-.01em;background:transparent;color:var(--muted);box-shadow:none}
+#workspaces button:hover{background:var(--hover);color:var(--fg)}
+#workspaces [aria-pressed=true]{background:var(--on);color:var(--fg);box-shadow:0 1px 2px var(--shade)}
+#workspaces svg{width:17px;height:17px}
+.bar #exportOpen{height:32px;gap:6px;margin:0;padding:0 10px;font-size:13px}
+#exportOpen svg{width:16px;height:16px}
+#exportCount{border-left:1px solid color-mix(in srgb,currentColor 24%,transparent);margin-left:1px;padding-left:7px;font:12px DM}
+#composeTools{min-height:0;flex:1;display:flex;flex-direction:column}
+#composeTools .rack{min-height:0}
+#stage:not(.immersive){padding:76px 19px 43px}
+#stage #formats{position:absolute;top:14px;left:16px;transform:none;margin:0;z-index:2;border-radius:6px;background:var(--shelf);box-shadow:0 1px 3px #0001;padding:3px;align-items:center;gap:1px}
+#stage #formats button{min-width:0;padding:0 9px;white-space:nowrap;height:28px;gap:5px;background:transparent;font:530 12px Albert;color:var(--muted);border-radius:4px}
+#stage #formats button:hover{background:var(--hover);color:var(--fg)}
+#stage #formats [aria-pressed=true]{background:var(--on);color:var(--fg);box-shadow:0 1px 2px var(--shade)}
+#stage #formats [data-view=tall]{min-width:93px}
+#stage #viewportTools{top:16px;right:14px;display:flex;align-items:center;gap:6px;opacity:1}
+#stage #viewportTools :is(#guides,#full):not(:hover,[aria-pressed=true]){background:none;box-shadow:none}
+#stage #viewportTools :is(#guides,#full) svg{width:18px;height:18px}
+#stage #previewExit{position:absolute;left:50%;top:auto;bottom:7px;transform:translateX(-50%);z-index:4}
+#scopeLine,.boardTitle{position:absolute;display:flex;justify-content:space-between;pointer-events:none;gap:6px;align-items:center;line-height:1;white-space:nowrap}
+#scopeLine{bottom:17px;left:20px;right:20px;font:500 11.75px Albert;color:var(--muted)}
+.boardTitle{top:-25px;left:0;right:0;font:560 12px Albert;color:var(--fg);height:16px}
+.boardTitle small{font:400 10.75px DM;color:var(--muted)}
+:is(#scopeLine,.boardTitle) span{display:inline-flex;gap:6px;align-items:center}
+:is(#scopeLine,.boardTitle) svg{height:15px;width:15px;color:var(--muted)}
+#screens[data-view=both]{gap:14px}
+#screens[data-view=both] #frame,#screens[data-view=both] #portrait{height:min(100cqh,calc((100cqw - 14px) / var(--sum)));container-type:inline-size}
+#screens[data-view=both] #frame{width:calc(min(100cqh,calc((100cqw - 14px) / var(--sum))) * 16 / 9)}
+#screens[data-view=both] #portrait{width:calc(min(100cqh,calc((100cqw - 14px) / var(--sum))) * var(--aspect))}
+#screens[data-view=both][data-focus=wide] #frame:after,#screens[data-view=both][data-focus=tall] #portrait:after{inset:-4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 65%,transparent);border-radius:3px}
+#stage.immersive :is(#viewportTools,#formats,#scopeLine,.boardTitle,#previewExit),#stage.magnified :is(.boardTitle,#scopeLine){display:none!important}
+#stage.immersive #screens{gap:0}
+#stage.immersive #screens[data-view=both] :is(#frame,#portrait){height:min(100cqh,calc(100cqw / var(--sum)))}
+#stage.immersive #screens[data-view=both] #frame{width:calc(min(100cqh,calc(100cqw / var(--sum))) * 16 / 9)}
+#stage.immersive #screens[data-view=both] #portrait{width:calc(min(100cqh,calc(100cqw / var(--sum))) * var(--aspect))}
+@container (max-width:166px){.boardTitle small{display:none}}
+@container (max-width:90px){.boardTitle{display:none}}
+@container (max-width:664px){
+ #stage #formats button span{display:none}
+ #stage #formats button,#stage #formats [data-view=tall]{min-width:30px;width:30px;padding:0}
+ #stage #viewportTools{gap:3px}
+ #stage #previewExit{left:auto;right:10px;transform:none}
+ #stage:has(#previewExit:not([hidden])) #scopeName{display:none}
+}
+/* A steady grid with two independent targets per output. */
+#outputDock{flex:1;min-height:0;background:var(--bg);padding:8px 10px 10px 16px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--range) transparent;scrollbar-gutter:stable;overflow-anchor:none}
+.deliveryTitle{display:flex;align-items:center;gap:6px;min-height:26px;margin-bottom:9px}
+.deliveryTitle b{font-size:15px;font-weight:625;letter-spacing:-.022em;margin-right:auto}
+.deliveryTitle .subtle{font-size:12px}
+.deliveryTitle .mini{width:22px;min-width:22px;height:23px;border-radius:4px}
+#outputDock .artboards{padding:4px;gap:4px}
+.boardChoice{position:relative;min-width:0}
+#outputDock .artboard{width:100%;height:73px;padding:6px 1px 4px}
+#outputDock .artboard[aria-pressed=true]{box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 62%,transparent);background:var(--on);color:var(--fg)}
+#outputDock .boardImage{height:41px}
+#outputDock .libraryKey svg{height:41px;width:20px}
+#outputDock button.include{position:absolute;right:-3px;top:-3px;min-height:0;min-width:0;height:24px;width:24px;color:transparent;padding:0;background:none;box-shadow:none}
+#outputDock .include svg{box-sizing:border-box;background:var(--bg);border:1px solid color-mix(in srgb,var(--quiet) 70%,transparent);border-radius:4px;width:15px;height:15px;stroke-width:2.5px}
+#outputDock .include:hover svg{border-color:var(--fg);color:var(--quiet)}
+#outputDock .include[aria-checked=true] svg{color:var(--invert);background:var(--fg);border-color:var(--fg);box-shadow:0 0 0 1px var(--bg)}
+#outputDock .outSpec{margin-top:10px;min-height:23px}
+#outputDock .outSpec b{font-size:14px;font-weight:630}
+#outputDock .setupSizes{height:31px;gap:5px}
+#outputDock .setupSizes input{min-width:0;flex:1}
+#outputDock .setupSizes button{font-size:11.5px;height:22px}
+#outputDock .composeGroup{margin-top:6px;border-top:1px solid var(--edge);padding-top:6px;column-gap:16px}
+#outputDock .composeGroup .dial{margin:4px 0 2px}
+#outputDock .dial input{width:100%;grid-row:2;min-width:0;grid-column:1/-1}
+#outputDock .dial output{grid-row:1;grid-column:2}
+#outputDock .dial button.revert{grid-column:3;grid-row:1;width:16px;min-width:16px}
+#outputDock .dial.chainDial .linkControl{grid-column:4;grid-row:1}
+#outputDock .dial.chainDial{grid-template-columns:minmax(0,1fr) auto var(--micro-size) var(--micro-size)}
+#outputDock .dial.chainDial:has(>input:disabled) .linkControl{visibility:visible}
+#outputDock .dial.chainDial:has(>input:disabled){color:var(--muted)}
+#outputDock .timeLineHeader{margin-top:5px;gap:5px}
+#outputDock .timeLineHeader b{font-size:13px;font-weight:620}
+#outputDock .deliveryTitle b{font-size:14px}
+#outputDock .outSpec,#outputDock .timeLineHeader{font-variant-numeric:tabular-nums}
+#outputDock .setupSizes{min-height:31px}
+#outputDock .issueLine{min-height:30px}
+#outputDock .boardChoice:has(.include:focus-visible) .artboard,
+#outputDock .artboard:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+@media(min-width:781px) and (max-height:825px){
+ #outputDock{padding-top:4px}
+ #outputDock .setupSizes{height:26px;min-height:26px}
+ #outputDock .issueLine{min-height:17px}
+}
+#outputDock .timeLineHeader button:not(:hover){background:var(--shelf)}
+#outputDock .timeDials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#outputDock .timeDials .dial{grid-template-columns:minmax(0,1fr) auto var(--micro-size);column-gap:1px}
+#outputDock .timeDials output{font-size:10.5px;letter-spacing:-.035em}
+#outputDock .toggles{margin:6px 0 12px}
+#outputDock .deliveryFoot{display:grid;grid-template-columns:1fr 1.12fr;gap:10px}
+#outputDock .deliveryFoot button{font:550 12px Albert;height:33px;gap:7px;width:100%;background:var(--well);color:var(--fg)}
+#outputDock .deliveryFoot button svg{height:15px;width:15px}
+#outputDock #auditionOutput{background:var(--shelf);box-shadow:0 0 0 1px var(--range) inset}
+#outputDock .deliveryFoot button:hover,#outputDock #auditionOutput:hover{background:var(--hover)}
+#outputDock #auditionOutput[aria-pressed=true]{color:var(--invert);background:var(--fg)}
+#outputDock .issueLine{font-size:11.5px;margin-top:3px}
+#sheetDialog:has(.dispatch){width:min(495px,96vw)}
+#sheetContent.dispatch .outputRow{border:0;height:35px}
+#sheetContent.dispatch .outputRow button:hover{background:var(--hover)}
+#sheetContent.dispatch .customCodecs{margin:0 0 6px}
+#sheetContent.dispatch .dispatchOptions{padding-top:12px;border-top:1px solid var(--edge)}
+#sheetContent.dispatch .issueLine{margin:6px 0}
+#sheetContent.dispatch .actions{position:sticky;bottom:-17px;background:var(--bg);padding:6px 0 0}
+/* Keep the lower part of the ruler available for ordinary seeking. */
+#rangeTitle,body.delivering :is(#spectrum,#bounds){display:none!important}
+body.delivering #timeLabel #rangeTitle{display:flex!important;height:100%;min-width:0;gap:8px;padding:0 5px;font:520 12px Albert;white-space:nowrap;letter-spacing:0}
+#rangeTitle svg{width:16px;height:16px}
+#outputRange{position:absolute;z-index:3;top:0;height:10px;pointer-events:none;color:var(--thumb)}
+#outputRange>span{position:absolute;display:block;top:0;pointer-events:auto;touch-action:none}
+#outputMove{height:10px;width:100%;cursor:grab;border-top:2px solid currentColor}
+#outputMove:after{content:"";position:absolute;inset:-2px 0 calc(10px - var(--rulerH));background:currentColor;opacity:.05;pointer-events:none}
+#outputMove:hover:after,.moving #outputMove:after{opacity:.12}
+#outputRange.moving #outputMove{cursor:grabbing}
+#outputIn,#outputOut{height:var(--rulerH);width:12px;cursor:ew-resize}
+#outputIn{left:0;border-left:3px solid currentColor}
+#outputOut{right:0;border-right:3px solid currentColor}
+#outputIn:before,#outputOut:before{content:"";display:block;height:5px;width:4px;background:currentColor}
+#outputOut:before{margin-left:auto}
+#outputRange span:is(:focus-visible,:hover){color:var(--warn)}
+#outputRange.compact #outputIn{left:-10px;border-left:none;border-right:2px solid}
+#outputRange.compact #outputIn:before{margin-left:auto}
+#outputRange.compact #outputOut{right:-10px;border-right:none;border-left:2px solid}
+#outputRange.compact #outputOut:before{margin-left:0}
+#outputRange.compact #outputMove{min-width:5px}
+#palette{max-height:calc(100% - 12px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#palette.piece{width:257px}
+#paletteBar{position:sticky;top:-8px;background:var(--shelf);z-index:2;user-select:none}
+#palette #paletteScope{color:var(--quiet);font-size:9.5px;margin-right:4px;white-space:nowrap}
+#palette.piece #paletteScope{display:none}
+#palette.isActor #paletteTitle{margin-right:auto;min-width:0}
+#palette.isActor:not(.isSky) #plateGlyph{min-width:16px}
+#palette.isActor .linkControl[aria-pressed=false],#outputDock .linkControl[aria-pressed=false]{background:none;color:var(--muted)}
+#palette.isActor .linkControl:hover,#outputDock .linkControl:hover{background:var(--hover);color:var(--fg)}
+
+
+@media(min-width:781px) and (max-height:878px){
+ #outputDock{padding-block:10px 4px}
+ #outputDock .deliveryTitle{margin-bottom:6px}
+ #outputDock .artboard{height:66px}
+ #outputDock .boardImage,#outputDock .libraryKey svg{height:36px}
+ #outputDock .outSpec{margin-top:7px}
+ #outputDock .composeGroup{padding-top:4px;margin-top:3px}
+ #outputDock .dial{min-height:39px;margin-block:3px 1px}
+ #outputDock .timeLineHeader{margin-top:3px;padding-top:5px}
+ #outputDock .toggles{margin:4px 0 8px}
+ #outputDock .deliveryFoot{padding-top:7px}
+}
+@media(min-width:781px) and (max-height:784px){
+ :root{--head:49px;--toolbar:43px}
+ #outputDock .artboard{height:57px}
+ #outputDock .boardImage,#outputDock .libraryKey svg{height:28px}
+ #outputDock .dial{min-height:34px;margin-block:2px 0}
+ #outputDock .dial input[type=range]{height:16px}
+ #outputDock .deliveryFoot{padding-top:5px}
+ #outputDock .deliveryTitle{margin-bottom:3px;min-height:20px}
+ #outputDock .outSpec{margin-top:5px}
+ #stage:not(.immersive){padding-block:68px 33px}
+ #stage #formats{top:6px}
+ #stage #viewportTools{top:8px}
+ #scopeLine{bottom:9px}
+}
+@media(min-width:781px) and (max-height:510px){
+ #stage:not(.immersive){padding-block:40px 8px}
+ #stage .boardTitle,#stage #scopeLine{display:none}
+ #stage #formats{top:3px}
+ #stage #viewportTools{top:4px}
+}
+@media(max-width:1190px){
+ .bar{padding:0 9px}
+ .bar .cluster{gap:1px}
+ .bar .signature{gap:3px}
+ .bar .signature #information{font-size:9.75px}
+ #information span+span:before{margin-inline:4px}
+ .transport #modes button{padding-inline:7px}
+}
+@media(max-width:1070px){
+ .transport #take{min-width:30px;padding:0}
+ #takeInfo{display:none}
+}
+@media(max-width:900px){
+ .bar nav{gap:2px}
+ .bar nav i{display:none}
+}
+@media(max-width:780px){
+ :root{--head:48px}
+ body:not(.hideSide) #stage:not(.immersive){height:clamp(248px,min(55dvh,63vw),440px);padding:62px 12px 10px}
+ #stage #scopeLine{display:none}
+ #stage #formats{left:7px;top:5px}
+ #stage #viewportTools{right:7px;top:7px}
+ #stage .boardTitle{top:-20px;font-size:11px}
+ #stage #previewExit{bottom:2px}
+ .bar .cluster button{min-width:27px}
+ .bar #exportOpen{padding:0 7px;gap:3px}
+ #exportOpen span{display:none}
+ .bar #exportCount{font-size:11px;padding-left:3px}
+ body>#palette{position:fixed;z-index:47;max-height:calc(100dvh - 12px);width:min(355px,calc(100vw - 12px));max-width:none;padding:6px 12px 9px}
+ body>#palette #paletteBar button{min-width:29px;height:31px}
+ body>#palette #paletteBar{height:34px;top:-6px}
+ body>#palette #localRows{gap:2px 14px}
+ body>#palette #localRows input{margin-block:0}
+ #outputDock,#composeTools{overflow:visible;flex:none;scrollbar-gutter:auto}
+ #outputDock{padding:10px 14px}
+ #outputDock .artboard{height:78px}
+ #outputDock .boardImage,#outputDock .libraryKey svg{height:44px}
+ #outputDock .include{transform:scale(1.15);transform-origin:top right}
+}
+@media(max-width:615px){
+ .bar{padding:0 5px;gap:3px}
+ .bar .signature .cluster,.bar nav .cluster{gap:0}
+ .bar .signature i,.bar #tourOpen{display:none}
+ .bar #exportOpen{padding:0 4px}
+ .bar #exportOpen svg{width:var(--compact-icon);height:var(--compact-icon)}
+ .bar #help{display:none}
+}
+@media(max-width:489px){
+ #stage:not(.immersive),body:not(.hideSide) #stage:not(.immersive){padding:85px 10px 11px;height:clamp(262px,min(60dvh,76vw),376px)}
+ #stage #viewportTools{flex-wrap:nowrap;max-width:none}
+ #stage #qualityBar{position:absolute;right:0;top:32px}
+ #stage #qualityBar button{height:20px}
+ #stage #formats{top:5px}
+ #stage .boardTitle{top:-19px}
+ .bar button,.bar .cluster button{min-width:24px}
+ .bar #exportOpen{min-width:25px}
+ .bar .cluster button svg{width:15px;height:15px}
+ .bar #exportCount{display:none}
+ #outputDock .timeDials output{font-size:10px}
+ .bar nav{gap:0}
+ #outputDock .issueLine{margin-bottom:10px}
+ .dispatch .outputRow .mono{font-size:9px}
+}
+@media(max-width:619px){
+ #deck .transport{display:grid;grid-template-columns:min-content min-content minmax(0,1fr) min-content min-content min-content;grid-template-rows:1fr 1fr;gap:1px 2px;overflow:visible}
+ .transport .controls{grid-column:1/4;grid-row:1}
+ .transport #counter{grid-column:3/5;grid-row:1;justify-self:end;margin:0 4px 0 0}
+ .transport #modes{grid-column:5/7;grid-row:1;justify-self:end}
+ .transport #clipTools{grid-column:1;grid-row:2}
+ .transport #editTools{grid-column:2;grid-row:2;margin-left:0}
+ .transport #take{grid-column:3;grid-row:2;justify-self:start;min-width:24px}
+ .transport .zoom{grid-column:4/6;grid-row:2;display:flex;justify-self:end}
+ .transport .zoom input{max-width:clamp(36px,10vw,64px)}
+ #deck .transport #deckToggle{grid-column:6;grid-row:2}
+}
+@media(max-width:370px){
+ #deck .transport .zoom input{display:none}
+ .bar .cluster button,.bar #exportOpen{min-width:21px}
+ #outputDock{padding:9px}
+ #outputDock .timeDials{column-gap:7px}
+ #outputDock .timeDials output{font-size:9px}
+ #outputDock .composeGroup{column-gap:8px}
+}
+/* Keep row labels and timing values legible at narrower widths. */
+#outputDock .timeDials output{font-variant-numeric:tabular-nums;white-space:pre;min-width:0;letter-spacing:-.05em;font-size:10.5px}
+#outputDock .timeDials .dial{font-size:11.5px}
+#outputRange.compact.atStart #outputIn{left:0;right:auto;border-left:2px solid;border-right:0}
+#outputRange.compact.atStart #outputOut{right:-13px}
+#outputRange.compact.atEnd #outputOut{right:0;left:auto;border-right:2px solid;border-left:0}
+#outputRange.compact.atEnd #outputIn{left:-13px}
+#outputRange.compact.atEnd #outputMove,#outputRange.compact.atStart #outputMove{pointer-events:auto;height:9px;top:0;min-width:12px;z-index:1}
+#outputRange.compact.atEnd #outputMove{right:0}
+#outputRange.compact.atEnd #outputOut,#outputRange.compact.atStart #outputIn{top:9px;height:calc(var(--rulerH) - 9px)}
+#sheetContent .factoryPresets{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:14px 0 18px}
+#sheetContent .factoryPresets button{min-width:0;flex-direction:column;align-items:start;gap:4px;height:52px;font-size:12px;padding:5px 10px}
+.factoryPresets span{font-size:10px;color:var(--muted)}
+@media(min-width:781px){
+ .rowhead .track{padding:0 6px 0 10px;gap:2px}
+ .rowhead .track .mini{min-width:24px}
+ .rowhead .trackName{padding:0 2px;gap:8px;font-size:12px}
+ .rowhead .trackName svg{width:16px;height:16px}
+ .rowhead .trackName small{font-size:11px;margin-top:2px}
+ .rowhead .trackName span{flex:1}
+}
+@media(min-width:1071px){
+ #audioOpen #audioName,#audioOpen #audioInfo{display:none}
+ #audioOpen span:after{content:'Audio';font-weight:610}
+}
+@media(max-width:1070px){
+ #deck .transport #take{display:inline-flex}
+}
+@media(max-width:489px){
+ #outputDock .timeDials output{font-size:10px}
+ .bar nav #exportCount:not([hidden]){display:block;font-size:10px}
+ #stage #viewportTools #qualityBar{top:32px}
+ .bar nav #help,.bar nav #tourOpen{display:inline-flex}
+ #stage #formats [data-view=tall]{min-width:28px}
+}
+@media(max-width:370px){
+ #outputDock .timeDials output{font-size:9px}
+ #sheetContent .factoryPresets button{padding-inline:4px}
+}
+/* Header actions stay put when the first output is queued. */
+#exportCount{min-width:15px;text-align:right}
+@media(max-width:1055px){#deck .transport #modes button{padding:0;width:30px}#deck #modes span{display:none}}
+@media(max-width:780px){#deck .transport #modes button{width:26px}}
+@media(max-width:498px){
+ .bar{display:flex;justify-content:space-between;gap:2px;padding-inline:4px}
+ .bar nav{margin:0}
+ .bar .cluster #exportOpen{padding:0 5px}
+ .bar nav #exportCount{min-width:10px}
+ .bar #issues[hidden]{display:none!important}
+ .bar #issues{min-width:11px;width:11px}
+}
+@media(max-width:361px){
+ .bar .cluster #tourOpen,.bar .cluster #help{display:none}
+ .bar .signature .cluster button,.bar nav .cluster button{width:20px;min-width:20px}
+ .bar .cluster #exportOpen{padding:0 3px;min-width:36px}
+ #deck .transport .zoom :is(#zoomIn,#zoomOut){width:22px;min-width:22px}
+}
+@media(max-width:340px){
+ #deck .transport #editTools{margin-left:80px}
+ #deck .transport #clipTools button,#deck .transport #editTools button{width:24px;min-width:24px}
+ #deck .transport .zoom{justify-self:end}
+}
+
+/* The transport keeps its own signal color over photos, meters and cues. */
+#playhead{--needle:color-mix(in srgb,#d32912,#ff6040 var(--night));--rim:color-mix(in srgb,#ffffffe0,#130800b8 var(--night));width:2px;z-index:4;background:var(--needle);box-shadow:0 0 0 1px var(--rim)}
+#playhead div{width:16px;height:16px;left:calc(-7px + var(--cap,0px));background:var(--needle);clip-path:polygon(0 0,100% 0,100% 62%,calc(50% - var(--cap,0px)) 100%,0 62%)}
+#playhead div:after{content:"";position:absolute;top:2px;left:7px;width:2px;height:6px;background:var(--rim)}
+#tip{position:fixed;inset:auto;margin:0;box-sizing:border-box;border:0;width:max-content;max-width:min(320px,calc(100vw - 12px));line-height:1.32;overflow-wrap:anywhere;white-space:normal}
+#tip::backdrop{background:transparent;pointer-events:none}
+
+/* Export keeps each meter in the same slot as its output dimensions. */
+.dispatchSummary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dispatch .fileMeter{display:grid;grid-template-columns:63px minmax(32px,1fr) 35px;align-items:center;gap:9px;width:56%;font-size:12px;font-variant-numeric:tabular-nums}
+.dispatch .fileMeter .mono{color:var(--fg)}
+#sheetContent .fileMeter progress{height:4px;margin:0;min-width:0}
+.dispatch progress{appearance:none;border:0;border-radius:1px;overflow:hidden;background:var(--range)}
+.dispatch progress::-webkit-progress-bar{background:var(--range)}
+.dispatch progress::-webkit-progress-value{background:var(--fg)}
+.dispatch progress::-moz-progress-bar{background:var(--fg)}
+.dispatch .outputRow:has(.fileMeter:not([hidden])) button:disabled{opacity:1}
+.dispatch .exportStatus{min-height:19px;color:var(--fg);font-size:13px;font-variant-numeric:tabular-nums}
+.dispatch .dispatchInfo{display:grid;align-items:center;min-height:48px;border-top:1px solid var(--edge);margin-top:6px}
+.dispatch .exportReceipt{min-width:0;display:flex;align-items:center;gap:12px;padding:7px 0 5px}
+.dispatch .dispatchReport{margin-top:16px}
+.dispatch .exportStatus{font-weight:550}
+.dispatch .fileMeter span:first-child{white-space:nowrap}
+.receiptName{flex:1;min-width:0;color:var(--muted);font:11px/1.4 DM,monospace;overflow-wrap:anywhere;user-select:text}
+.downloadAgain{display:inline-flex;flex:none;align-items:center;gap:6px;border-radius:5px;color:var(--fg);background:var(--on);padding:8px 10px;font:600 12px/1 Albert,sans-serif;text-decoration:none;box-shadow:0 0 0 1px var(--edge)}
+.downloadAgain:hover,.downloadAgain:focus-visible{background:var(--fg);color:var(--invert)}
+.downloadAgain svg{width:15px;height:15px}
+@media(max-width:450px){
+ .dispatch .fileMeter{font-size:10px;width:51%;gap:4px;grid-template-columns:51px minmax(12px,1fr) 26px}
+ .dispatch .dispatchInfo{min-height:72px}.dispatch .exportReceipt{display:grid;gap:6px}.downloadAgain{justify-content:center}
+}
+/* Keep download status and actions in reach with all seven formats queued. */
+.dispatch .exportList{max-height:max(104px,calc(88dvh - 332px));overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+
+/* The full height of the row is a drag target, including the blank
+   space above and below the line. Keep the link and reset cells separate. */
+:is(#palette,#quickMenu) input[type=range]{--handle:12px;touch-action:none;user-select:none;cursor:ew-resize;-webkit-touch-callout:none}
+#palette #localRows input[type=range]::-webkit-slider-thumb{width:var(--handle);height:var(--handle)}
+:is(#palette,#quickMenu) input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--handle);height:var(--handle)}
+:is(#palette,#quickMenu) input[type=range].pointerFocus{outline:none}
+:is(#palette,#quickMenu) input[type=range].adjusting::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--shelf),0 0 0 5px color-mix(in srgb,var(--fg) 15%,transparent)}
+:is(#palette,#quickMenu) input[type=range].adjusting + output{color:var(--fg)}
+:is(#palette,#quickMenu).adjusting{cursor:ew-resize;overflow-anchor:none}
+@media(pointer:coarse){:is(#palette,#quickMenu) input[type=range]{--handle:14px}}
+@media(min-width:781px) and (min-height:501px){
+ #palette.isActor #localRows .chainRow input[type=range]{height:29px;min-height:0}
+ #palette.piece #localRows input[type=range]{height:min(100%,28px)}
+}
+@media(max-width:780px){
+ body>#palette.isActor,body>#palette.piece{width:min(355px,calc(100vw - 12px))}
+ body>#palette.isActor #localRows .chainRow{height:50px;grid-template-rows:20px 28px}
+ body>#palette.isActor #localRows .chainRow input[type=range]{height:28px}
+}
+@media(min-width:781px) and (max-height:500px){
+ #stage #palette.isActor{width:min(350px,calc(100% - 12px))}
+}
+
+@media(min-width:362px) and (max-width:950px){
+ .bar nav #help,.bar nav #tourOpen{display:inline-flex}
+ .bar #exportOpen span{display:inline}
+}
+@media(max-width:361px){.bar nav #tourOpen{display:none}}
+
+/* Keep frame/second readouts out of the label and reset hit areas. */
+#outputDock.outputSetup .timeDials .dial{column-gap:3px}
+#outputDock.outputSetup .timeDials .dial output{font-size:10.75px}
+#outputDock.outputSetup .timeDials .dial{font-size:11.75px}
+#outputDock.outputSetup .timeDials{column-gap:12px}
+@media (max-width:360px){
+ #outputDock.outputSetup .timeDials .dial output{font-size:10px}
+ #outputDock.outputSetup .timeDials .dial{font-size:11px;column-gap:1px}
+}
+@media (min-width:781px) and (max-height:851px){
+ #outputDock.outputSetup{padding-block:5px 2px}
+ #outputDock.outputSetup .dial{margin-block:2px 0;min-height:36px}
+ #outputDock .deliveryTitle{min-height:22px;margin-bottom:3px}
+ #outputDock .deliveryFoot{padding-top:5px}
+ #outputDock .deliveryFoot button{height:29px}
+ #outputDock .toggles{margin:4px 0 6px}
+ #outputDock .outSpec{margin-top:4px}
+ #outputDock .issueLine{min-height:18px}
+}
+@media (min-width:781px) and (max-height:796px){
+ #outputDock.outputSetup .dial{min-height:32px}
+ #outputDock.outputSetup .artboard{gap:3px;height:53px;padding-block:4px}
+ #outputDock .deliveryTitle{margin-bottom:2px}
+ #outputDock .timeLineHeader{margin-top:2px;padding-top:4px}
+ #outputDock .composeGroup{padding-top:3px}
+ #outputDock .deliveryFoot{padding-top:4px}
+ #outputDock .deliveryFoot button{height:28px}
+}
+
+/* The content box excludes toolbar and captions. Reserve the width of the
+   square format beside YouTube. Only wider boards may constrain height. */
+#stage:not(.immersive) #screens[data-view=both]{
+ --board-h:min(100cqh,calc((100cqw - 14px) / max(2.777778,var(--sum))));
+}
+#stage:not(.immersive) #screens[data-view=both] #frame{height:var(--board-h);width:calc(var(--board-h) * 16 / 9)}
+#stage:not(.immersive) #screens[data-view=both] #portrait{height:var(--board-h);width:calc(var(--board-h) * var(--aspect))}
+#stage:not(.immersive) #screens[data-view=tall] #portrait{height:min(100cqh,calc(100cqw / max(1.777778,var(--aspect))))}

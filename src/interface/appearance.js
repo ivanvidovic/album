@@ -1,5 +1,5 @@
 import {configureButton} from './configurable.js'
-import {albumLook, matchesInk, natural,init,look,weaves,catalog,picks,mainFish,swatch,normalize,places,palette,polar} from './threads.js'
+import {albumLook, proofReady, matchesInk, natural,init,look,weaves,catalog,picks,mainFish,swatch,normalize,places,palette,polar} from './threads.js'
 const make=(p,t,c='',text='')=>{const e=document.createElement(t);e.className=c;e.textContent=text;p.append(e);return e}
 const pressed=(b,on)=>b.setAttribute('aria-pressed',String(!!on))
 const stamp=v=>[v.p,v.w,v.method,v.finish,v.custom].join('/')
@@ -50,7 +50,7 @@ export function appearance(api){
  const favorites=list('favorites'),saved=list('saved'),recent=list('recent')
  const put=(k,v)=>api.write('timeline.'+k,v)
  let all=api.read('timeline.all',false),shared=normalize(api.read('timeline.shared',null))
- let key,prior,local,anchor,app,temp,hover,leave,frame,detach,session=0,page='Colors'
+ let key,prior,local,anchor,app,temp,pending,hover,leave,frame,detach,session=0,page='Colors'
  const cache=new Map(),scroll={},triggers=new Set()
  function sync(){
   const id=api.id(),source=api.state()?.timelineAppearance
@@ -75,14 +75,14 @@ export function appearance(api){
   clearTimeout(hover);clearTimeout(leave)
   if(!app)return
   detach?.();detach=null;app.remove();app=null;anchor?.setAttribute('aria-expanded','false')
-  anchor=null;temp=null;invalidate()
+  anchor=null;pending=temp=null;invalidate()
  }
  function recall(){
   const v=normalize(api.read('timeline.last.'+(all?'*':key),null))
   return v.styled?v:albumLook()
  }
  function save(v,history=true){
-  temp=null
+  pending=temp=null
   const current=sync(),item=normalize(v)
   if(item.styled||current.styled)put('last.'+(all?'*':key),item.styled?item:current)
   if(history&&item.styled){
@@ -138,6 +138,8 @@ export function appearance(api){
  window.addEventListener('pigmentsready',({detail})=>{
   if(detail.thumb!=null){
    for(const c of app?.querySelectorAll('canvas')||[])if(c.look?.p===detail.thumb)paint(c,c.look)
+  }else if(pending&&matchesInk(pending,dark(),detail)){
+   temp=pending;pending=null;invalidate()
   }else if(matchesInk(sync(),dark(),detail))invalidate()
  })
  function open(b,quick=false){
@@ -162,13 +164,20 @@ export function appearance(api){
   root.onpointerenter=()=>clearTimeout(leave)
   root.onpointerleave=()=>{peek(null);if(quick)fade()}
   function peek(v,label=''){
-   temp=v;if(hoverLabel)hoverLabel.textContent=label
-   invalidate()
+   pending=null
+   if(hoverLabel)hoverLabel.textContent=label
+   if(v&&!proofReady(v,dark())){pending=v;return}
+   if(v===temp)return
+   temp=v;invalidate()
   }
   function preview(el,v,label=''){
-   el.onpointermove=e=>{if(e.pointerType==='mouse'&&!e.buttons&&temp!==v)peek(v,label)}
+   // The entire swatch field owns the preview, including the gutters.
+   // Leave the last tile active until the pointer finds another or exits.
+   el.onpointerenter=el.onpointermove=e=>{
+    if(e.pointerType==='mouse'&&!e.buttons&&(pending||temp)!==v)peek(v,label)
+   }
    el.onfocus=()=>{if(el.matches(':focus-visible'))peek(v,label)}
-   el.onpointerleave=el.onblur=()=>{if(temp===v)peek(null)}
+   el.onblur=()=>{if((pending||temp)===v&&!el.parentElement?.matches(':hover'))peek(null)}
   }
   function storeWeave(w){remembered=w;put('weave.'+(all?'*':key),w)}
   function commit(v){
@@ -177,7 +186,8 @@ export function appearance(api){
    if(quick)close();else draw()
   }
   function draw(){
-   temp=null;clearTimeout(trayTimer);cancelAnimationFrame(paintFrame)
+   if(temp||pending)peek(null)
+   clearTimeout(trayTimer);cancelAnimationFrame(paintFrame)
    const old=root.contains(document.activeElement)&&document.activeElement.matches(':focus-visible')?document.activeElement.ariaLabel:null
    root.replaceChildren()
    const on=sync(),value=on.styled?on:recall(),jobs=[]
@@ -199,7 +209,7 @@ export function appearance(api){
     return el
    }
    if(quick){
-    grid=make(root,'div','quickRow')
+    grid=make(root,'div','quickRow');grid.onpointerleave=()=>peek(null)
     const used=new Set()
     const show=(arr,label)=>{
      const v=arr.find(x=>!used.has(x.p+'/'+x.w))
@@ -216,7 +226,7 @@ export function appearance(api){
     show(related.map(x=>variant(x.p)),'Suggested')
     const n=related.length,d=related.map((_,i)=>variant(related[(i+session*13+recent.length)%n].p,(session*5+3*i+1)%34))
     show([...d.filter(v=>!recent.some(q=>q.v.p===v.p)),...d],'Discover')
-    button(grid,'Open Gallery',()=>open(b),'gallery')
+    button(grid,'Open Gallery',()=>open(b),'gallery').onpointerenter=()=>peek(null)
     adjust();return
    }
    const top=make(root,'div','heading83')
@@ -225,9 +235,9 @@ export function appearance(api){
    hoverLabel=make(top,'small')
    button(top,'Close',()=>{close();b.focus({preventScroll:true})},'close')
    const rail=make(root,'div','tools83')
-   grid=make(root,'div','samples83')
+   grid=make(root,'div','samples83');grid.onpointerleave=()=>peek(null)
    const tray=make(root,'div','tray83');tray.hidden=true
-   function hide(){clearTimeout(trayTimer);tray.hidden=true;peek(null)}
+   function hide(){clearTimeout(trayTimer);tray.hidden=true}
    function group(title){
     const g=make(rail,'div');g.setAttribute('aria-label',title);g.setAttribute('role','group');return g
    }
@@ -263,7 +273,7 @@ export function appearance(api){
     const tool=button(treatment,kind+' · '+items.find(a=>a[1]===value[prop])?.[0],show,prop==='method'?'unplayed':'finish')
     tool.onpointerenter=e=>{if(e.pointerType==='mouse')show()};tool.onpointerleave=later
    }
-   tray.onpointerenter=()=>clearTimeout(trayTimer);tray.onpointerleave=later
+   tray.onpointerenter=()=>clearTimeout(trayTimer);tray.onpointerleave=()=>{peek(null);later()}
    const scope=group('Use For')
    for(const [a,title,k] of [[false,'This Album','record'],[true,'All Albums','albums']])
     button(scope,title,()=>{

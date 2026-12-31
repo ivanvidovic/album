@@ -1,0 +1,44 @@
+#flow47{min-width:0}
+#flowTiles,#scope47,.placement47{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:9px;gap:3px;background:var(--side)}
+#flowTiles{margin-top:8px}
+#flowTiles button{padding:5px 1px;height:66px;flex-direction:column;gap:3px;white-space:normal;font-size:12px;line-height:1.1}
+#flowTiles button svg{height:28px;width:58px;max-width:94%}
+#flowTiles button[aria-pressed=true]{background:var(--fg);color:var(--invert);box-shadow:0 1px 4px #0002}
+@keyframes pass47{0%,60%,100%{transform:translateY(0)}25%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:no-preference){#flowTiles button:is(:hover,:focus-visible) circle{animation:pass47 1.6s infinite ease-in-out}}
+#flowInfo,#why47,#spanRead,#pair47{display:block;font:500 12px/1.4 Albert,sans-serif;color:var(--muted);margin:8px 0;white-space:normal}
+#scope47 button,.placement47 button,#flow47 .row47 button,#flowReset,#link47{font-size:12px;padding:0 5px;height:30px;min-width:0}
+.placement47 button{font-size:11.5px}
+#cutAlignment,.placement47{margin-top:9px}
+#cutAlignment summary,#flow47 summary{color:var(--fg);font-size:13px;font-weight:600;padding:3px 0;cursor:pointer}
+#cutAlignment summary{color:var(--muted);font-weight:500;font-size:12px}
+#flow47 details{margin:9px 0}
+#flow47 details details{margin-bottom:0;border-bottom:0;padding-bottom:0}
+#flow47 .dial{margin:9px 0 0;font-size:12px}
+#flow47 input[type=range]{height:24px;margin:1px 0}
+#flow47 .dial output,#flow47 small,#flow47 output{font-size:11px}
+#flow47 #fitName{margin-left:auto;font-size:12px;color:var(--muted)}
+#flow47 .row47,#target47,#onion47 label{display:flex;align-items:center;gap:6px;margin-top:7px}
+#flow47 .row47 button{flex:1;background:var(--shelf);box-shadow:inset 0 0 0 1px var(--edge)}
+#flow47 .row47 button:hover,#flow47 .row47 button[aria-pressed=true]{background:var(--on);color:var(--fg)}
+#flow47 #difficult47,#flow47 #play47{flex:1.8}
+#flow47 #back47,#flow47 #next47{font-size:18px;flex:0 0 30px}
+#target47 select{background:var(--side);border-radius:5px;padding:6px 9px;font:500 13px Albert;color:var(--fg);flex:1;min-width:0;border:0}
+#onion47 label{font-size:12px}
+#onion47 label input{min-width:42px;flex:1}
+#onion47 output{color:var(--muted)}
+#onion47 #hold47{touch-action:none}
+#events .event{background-image:linear-gradient(90deg,var(--muted),var(--muted)),linear-gradient(90deg,var(--muted),var(--muted));background-position:left bottom,right bottom;background-size:var(--incoming,0px) 4px,var(--outgoing,0px) 4px;background-repeat:no-repeat}
+@media(max-width:1290px){#flowTiles button{font-size:11px}#flow47 .row47 button,.placement47 button{font-size:11px}}
+#sheetDialog.context47{position:fixed;margin:0;inset:auto;max-height:calc(100dvh - 16px);max-width:calc(100vw - 16px)}
+@media(prefers-reduced-motion:no-preference){
+ #sheetDialog.context47[open]{animation:reveal47 .13s ease-out}
+ @keyframes reveal47{from{opacity:0}to{opacity:1}}
+}
+#type #openFlow47{padding:0 8px;width:auto;font-size:12px;height:26px;border:1px solid var(--edge)}
+#problems47 .row47{gap:4px}
+#flow47 #rate47{font-variant-numeric:tabular-nums;flex:0 0 44px;padding:0}
+#flow47 #play47{white-space:normal;line-height:1.05}
+#flow47 #exit47{flex:0 0 42px}
+#quickMenu .placement47 button{padding:0 2px;justify-content:center;font-size:11.5px}
+#quickMenu .placement47 button[aria-pressed=true]{color:var(--fg);background:var(--on)}

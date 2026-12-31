@@ -1,0 +1,218 @@
+[
+  {
+    "name": "sky_wide.tif",
+    "sha256": "be4b27e8c60d3d5fd223edc7c598795578e128586e309b8f43cc25a1745de308",
+    "bytes": 116678038,
+    "fill": null
+  },
+  {
+    "name": "El_Camino.tif",
+    "sha256": "97ca15f5d1549bbacb99b598ed5243d1ca76c4629f04da4f7421cb414aec9a8b",
+    "bytes": 155456128,
+    "fill": null
+  },
+  {
+    "name": "Car_Shadow.tif",
+    "sha256": "70f87c81e150f877462d735f70a297ccc071b1b16323c1acf17c6917d6edd7e2",
+    "bytes": 153735064,
+    "fill": null
+  },
+  {
+    "name": "Roadlines_Rough.tif",
+    "sha256": "63ae69f4a63aae4d0eeb33927ba4d093ee0582ac35a39d53bc3e953771b8e1ce",
+    "bytes": 152426460,
+    "fill": null
+  },
+  {
+    "name": "Highway_Base_Blank.tif",
+    "sha256": "ab46bcdfe17952ea098c79d43ef4089fd6df052f1e228e8542a8737478151971",
+    "bytes": 460205930,
+    "fill": null
+  },
+  {
+    "name": "LP_Cover_Inverted_4.jpg",
+    "sha256": "e7fedfb714e1ed1318b521e7404d627c41e1490ec194ef7af8e047a85b48752d",
+    "bytes": 16539854,
+    "fill": null
+  },
+  {
+    "name": "LP_Cover_Inverted_5.jpg",
+    "sha256": "e7fedfb714e1ed1318b521e7404d627c41e1490ec194ef7af8e047a85b48752d",
+    "bytes": 16539854,
+    "fill": null
+  },
+  {
+    "name": "LP_Cover_Inverted_6.jpg",
+    "sha256": "aaa8359c84656da85d20c5ede7efc146ea91297f26590b9a10af1d573af52849",
+    "bytes": 13294961,
+    "fill": null
+  },
+  {
+    "name": "SnakeskinSnakeSkin.jpeg",
+    "sha256": "08664133aea449d8c322a1d0b0cd14d6b3bfa73f0c0505061be9b34e589dc0f7",
+    "bytes": 20039889,
+    "fill": 12
+  },
+  {
+    "name": "pexels-arts-1202841.jpg",
+    "sha256": "1f7a2ae6990a184607f99c775236d30334ef9e61c831aac4288804e92f95c8bd",
+    "bytes": 41350784,
+    "fill": 14
+  },
+  {
+    "name": "3887893382_cbe1d16fdf_o.jpg",
+    "sha256": "ea255494b2991cea15a1849b6ba03d5527b1b1d583b2996ed4bef3d1d88ada36",
+    "bytes": 401145,
+    "fill": 0
+  },
+  {
+    "name": "3971987434_5f8a0c8d19_o.jpg",
+    "sha256": "4d5fb578c08cf7e2359c54c8df510c3d72c68aecc07e24ffe2cd1f3c79d60dee",
+    "bytes": 864150,
+    "fill": 1
+  },
+  {
+    "name": "6919567526_71ab808121_o.jpg",
+    "sha256": "d4bb651c3a11fd7b934a3903c4c9862b56b31005de3d7a0d70929ede1b2f81d2",
+    "bytes": 494829,
+    "fill": 2
+  },
+  {
+    "name": "6919711080_5ce76c9913_o.jpg",
+    "sha256": "0f3bcb84092ded4213495697b629004ef5ec6f1c7c19eed20e9fdc7f1dc49957",
+    "bytes": 578862,
+    "fill": 3
+  },
+  {
+    "name": "6990172166_a875920c1c_o.jpg",
+    "sha256": "30696655271a64e84933cbcbf526219e3b8bfde3e05cc34c9762af92efae56bd",
+    "bytes": 263877,
+    "fill": 4
+  },
+  {
+    "name": "6990353388_6e652bec33_o.jpg",
+    "sha256": "9f282439159eb98a3ccc645f2b28025012fbaff53797304042051d6d1a190ed7",
+    "bytes": 318701,
+    "fill": 5
+  },
+  {
+    "name": "6990360970_d639f40d14_o.jpg",
+    "sha256": "8f9e95027d9a2c277989cc9227e61353efd567bdf6c0c0bd8d7efd47879620f5",
+    "bytes": 214622,
+    "fill": 6
+  },
+  {
+    "name": "7006484722_063d5ac65c_o.jpg",
+    "sha256": "c53cce5f508b7fb75bf97e4f65fd26cb58e447f321bbb946f4ce041d332040fe",
+    "bytes": 609905,
+    "fill": 7
+  },
+  {
+    "name": "7136320381_2cf661032e_o.jpg",
+    "sha256": "bed96439331366ca74904f2afe8c08d66f2f0a0e1309c928f7331e0732c5a238",
+    "bytes": 322277,
+    "fill": 8
+  },
+  {
+    "name": "7158818316_2f6f3c00fb_o.jpg",
+    "sha256": "85e7d84c7497046dd52fdd6e90eef7db1e652ba8256f1267a31e1b48cd972cbf",
+    "bytes": 405773,
+    "fill": 9
+  },
+  {
+    "name": "7651276860_e41c8c3938_o.jpg",
+    "sha256": "2e635d6cf0a2871505959400a08f9b6e79244219bda17e84a086da95496b80d8",
+    "bytes": 422971,
+    "fill": 10
+  },
+  {
+    "name": "TrueGrit - Photocopy010.tif",
+    "sha256": "0145422fa37ccf5fbf509afbf35a4a013d15a3921365c320d63233fb7dc99e11",
+    "bytes": 17865280,
+    "fill": null
+  },
+  {
+    "name": "TrueGrit - Photocopy021.tif",
+    "sha256": "457a654a7aad07ebe2cf1f27a12f5da4534df86df3bf5d25e25013677e5e2720",
+    "bytes": 17869036,
+    "fill": null
+  },
+  {
+    "name": "pexels-edwardeyer-10222632.jpg",
+    "sha256": "dc3e28faeafdd3911307e08f5236e2da7acbd0d616b48237101e9205f89b958d",
+    "bytes": 17992218,
+    "fill": 18
+  },
+  {
+    "name": "TrueGrit - MixedGrit 009-pos.tif",
+    "sha256": "8cbc9555fd7cdfce3a44395208044f497eda88dcab7d6d2cc6e14bb7e3ab3041",
+    "bytes": 19898040,
+    "fill": null
+  },
+  {
+    "name": "TrueGrit - MixedGrit 014-pos.tif",
+    "sha256": "a0c9e12102b0e8ba34a5879377a8c62761324adb04b3c216e369ff156408a1f7",
+    "bytes": 17962060,
+    "fill": null
+  },
+  {
+    "name": "pexels-dudubangbang-28369832.jpg",
+    "sha256": "57f63583b97c8c9c2e181f0bed6c6b2d9e96c4c449eb1dcd5c789b1d765349c1",
+    "bytes": 15012498,
+    "fill": 17
+  },
+  {
+    "name": "pexels-enginakyurt-10149611_3.jpg",
+    "sha256": "1bd1be1026f594a4e56239aee31f9aa85fa75fe4b4fa267b3a9b84ad263a5873",
+    "bytes": 3694793,
+    "fill": 19
+  },
+  {
+    "name": "pexels-enginakyurt-10149611_4.jpg",
+    "sha256": "1bd1be1026f594a4e56239aee31f9aa85fa75fe4b4fa267b3a9b84ad263a5873",
+    "bytes": 3694793,
+    "fill": 19
+  },
+  {
+    "name": "pexels-christina99999-33976016.png",
+    "sha256": "33c9027fe1a640dd3083d69d1d63a1e7d1b19be8c06ebcb5abfd9b7fc5184100",
+    "bytes": 49266756,
+    "fill": 15
+  },
+  {
+    "name": "pexels-connorscottmcmanus-34943960.jpg",
+    "sha256": "1798d2a0d9d9ceae970f8fcdd4bbd29f8e210a4e0026d1365e3bf98d59dab7e5",
+    "bytes": 3069555,
+    "fill": 16
+  },
+  {
+    "name": "Screenshot 2026-10-20 at 11.27.40\u202fAM.png",
+    "sha256": "331f432161076388d5b21b49a0ad70d093a19b14815434106ecb8e042421d7e3",
+    "bytes": 5690638,
+    "fill": 11
+  },
+  {
+    "name": "pexels-rock-pifer-804693923-19582626.jpg",
+    "sha256": "6e0b49b646794c65fb3de42dbf5d2b186018119cfa89575d4ca4191d0f1f06ee",
+    "bytes": 14168387,
+    "fill": 20
+  },
+  {
+    "name": "pexels-angelica-reyn-35454765-7157486_3.jpg",
+    "sha256": "547d7feb0371e79cfb731358de38ce382e2258cee0f264518c841d5ab013b3db",
+    "bytes": 3744838,
+    "fill": 13
+  },
+  {
+    "name": "pexels-angelica-reyn-35454765-7157486_4.jpg",
+    "sha256": "547d7feb0371e79cfb731358de38ce382e2258cee0f264518c841d5ab013b3db",
+    "bytes": 3744838,
+    "fill": 13
+  },
+  {
+    "name": "pexels-stephen-leonardi-587681991-26776776.png",
+    "sha256": "2495706f71cbe6d12086e32a484c9036c116a04ea866f20a9c095278a1f240b0",
+    "bytes": 43421024,
+    "fill": 21
+  }
+]

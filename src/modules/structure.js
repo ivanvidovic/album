@@ -228,3 +228,25 @@ export function copySection(s,n,src,dst,withWords=false){
  s.cues=out;return true
 }
 
+
+// Repair a single omission only when the original copy and timings match.
+// Read all cue identities and anchors from the current reference sheet.
+export function restoreMissingWord(s,reference,index,word){
+ const row=reference.lines[index],parts=row?.text.split(/\s+/)
+ if(!parts?.[word]||!word||word>=parts.length-1)return false
+ const old=parts.filter((_,j)=>j!==word).join(' ')
+ const l=s?.lines?.find(x=>x.id===row.id)
+ if(!l||l.locked||!l.timed||l.text!==old||l.frame!==row.frame||l.end!==row.end||l.sourceRow!==row.sourceRow)return false
+ const prior=row.starts.filter((_,j)=>j!==word)
+ if(!l.starts||l.starts.length!==prior.length||prior.some((x,i)=>Math.abs(l.starts[i]-x)>1e-6))return false
+ l.text=row.text;l.starts=row.starts.slice()
+ if(typeof s.sourceText==='string')s.sourceText=s.sourceText.replace(old,()=>row.text)
+ const offset=reference.lines.slice(0,index).reduce((n,x)=>n+x.starts.length,0)
+ const [before,added,after]=reference.words.slice(offset+word-1,offset+word+2)
+ const i=s.words?.findIndex(w=>w.s===after.s&&w.w===after.w)??-1,prev=s.words?.[i-1]
+ if(i>0&&prev?.w===before.w&&prev.s===before.s&&prev.e===after.s){
+  prev.e=added.s
+  s.words.splice(i,0,{...added})
+ }
+ return true
+}

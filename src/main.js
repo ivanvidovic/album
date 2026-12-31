@@ -11,7 +11,7 @@ import {glidePose} from './interface/wave.js'
 import {recordPress} from './interface/record-label.js'
 import {score,tones} from './interface/score.js';
 import {intervals,keepPins,refreshGaps,splitBlock,removeBlocks,clipboard,pasteBlocks,duplicateBlocks,moveBlocks,putBlock} from './modules/blocks.js';
-import {types,partType,uid,tags,identify,wordFrame,newPart,setPart,mergePart,sheetText,structureFromSheet,headings,retimeText,targetFrame,advance,followLinks,copySection} from './modules/structure.js';
+import {restoreMissingWord,types,partType,uid,tags,identify,wordFrame,newPart,setPart,mergePart,sheetText,structureFromSheet,headings,retimeText,targetFrame,advance,followLinks,copySection} from './modules/structure.js';
 import {wordAudition} from './modules/audition.js';
 import {needsReview,tightCue} from './modules/reading.js';
 import {projectPanel} from './interface/projects.js';
@@ -51,6 +51,11 @@ let sourceFile=null,artFile=null,fontFile=null,recognizer=null,artistPreview=nul
 let stopFilm=false,takeSurface=null,view='both',deviceLevel=0;
 let wideOutput,tallOutput,modeCPU=new URLSearchParams(location.search).has('canvas'),tuneTicks=0,lastBudget=0,expensive=0;
 let tempType=null,exporting=false;
+document.addEventListener('keydown',e=>{
+ if(e.key==='Tab')document.documentElement.setAttribute('data-tab-nav','')
+},true)
+document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-tab-nav'),true)
+
 const nativeReady=detect();
 import {driveRows,setDrive} from '../albums/american-fable/drive.js';
 import {openTake} from './engine/take.js';
@@ -67,9 +72,12 @@ import {initIcons,icon,label} from './interface/icons.js';
 
 const $=id=>document.getElementById(id),all=selector=>[...document.querySelectorAll(selector)];
 const practice36=new URLSearchParams(location.search).get('practice')
+// GitHub Pages publishes the demo, never the private WAVs or collected projects.
+const pages=location.hostname.endsWith('.github.io')
+const preview=document.documentElement.hasAttribute('data-studio-preview')
 const scratch36=new Map()
 const journal36=practice36?{getItem:k=>scratch36.get(k)??null,setItem:(k,v)=>scratch36.set(k,v)}:null
-const clock=new Transport(album.fps),media=practice36?{get:async k=>scratch36.get(k),put:async(k,v)=>scratch36.set(k,v)}:memory(),root='studio.beta2.'+album.id+'.';
+const clock=new Transport(album.fps),media=practice36?{get:async k=>scratch36.get(k),put:async(k,v)=>scratch36.set(k,v)}:memory(),root=(preview?'studio.preview.beta2.':'studio.beta2.')+album.id+'.';
 const storage=(k,def)=>{try{return JSON.parse((journal36||localStorage).getItem(root+k))??def}catch{return def}};
 const put=(k,v)=>{try{(journal36||localStorage).setItem(root+k,JSON.stringify(v))}catch{issue('Your browser could not keep this edit. Leave this tab open until storage is available.')}};
 let state,trackId='demo',selected=0,armed=false,live=null,cut='cut',scene,ui,device,mode,lastClockFrame=-1;
@@ -264,7 +272,7 @@ function history(from,to){
   if(!from.length)return;
   if(nowScanning)cancelScan('Cancelled · history restored');
   stopPreview();to.push(snapShot());const h=JSON.parse(from.pop());
-  if(clock.frames===recordedFrames)upgradeFactoryMap(h.state,h)
+  if(clock.frames===recordedFrames){upgradeFactoryMap(h.state,h);correctFactoryLine(h.state)}
   ;({state,selected,cut,picked}=h);
   picked??=emptyPick();
   $('sheet').value=state.sheetDraft??sheetText(state);
@@ -1278,7 +1286,7 @@ async function setSong(file,restoring=false,pack=null){
     clearLane();hidePalette();trackId=id;library.begin(id);
     state=pack?.state||record.state;
     const fresh=!state;
-    if(!fresh&&clock.frames===recordedFrames)upgradeFactoryMap(state);
+    if(!fresh&&clock.frames===recordedFrames){upgradeFactoryMap(state);correctFactoryLine(state)}
     if(state?.edition!=null&&(!Number.isInteger(state.edition)||!stock[state.edition]))delete state.edition
     if(!state)state=freshSong(trackId);
     if(isEdition(trackId)){
@@ -1339,6 +1347,10 @@ async function setSong(file,restoring=false,pack=null){
     if(savedMedia){
      if(!restoring||file||storage('track','demo')==='demo')put('track',trackId);
      noteHere();queuePreview()
+     if(pages&&!practice36&&file&&!isEdition(id)&&id!==homeId){
+      put('pagesProject',id)
+      if(state.lines.some(l=>l.id?.startsWith?.('take6b-')))put('pagesFable',id)
+     }
     }
     if(problems.length)library.report(problems.join(' '));
     if(record.recovered)status('Recovered from version history');
@@ -1592,6 +1604,34 @@ function selectType(index,focus=false,visibleFrame=null,e=null){
  if(e&&!focus)openPalette('type',e);
  if(focus){$('line').focus({preventScroll:true});$('line').select()}
 }
+// Use the hit row, which can be the neighbouring line of a moving marquee.
+// The field lives in the UI and cannot appear in the exported artwork.
+function editOnStage(row,e,holder){
+ const i=row.index,line=state.lines[i];
+ if(!line)return selectType(i,true,row.frame);
+ selectType(i,false,row.frame);
+ const original=state,field=E('input','stageLyricEdit');
+ field.type='text';field.value=line.text;field.autocomplete='off';
+ field.setAttribute('aria-label','Edit lyric on artwork');
+ const r=holder.getBoundingClientRect(),width=Math.min(innerWidth-24,Math.max(280,Math.min(620,r.width*.84)));
+ Object.assign(field.style,{width:width+'px',left:clamp(r.left+(r.width-width)/2,12,innerWidth-width-12)+'px',top:clamp(e.clientY-20,10,innerHeight-52)+'px'});
+ let cancel=false;
+ field.onkeydown=event=>{
+  event.stopPropagation();
+  if(event.isComposing||!['Escape','Enter'].includes(event.key))return;
+  event.preventDefault();cancel=event.key==='Escape';field.blur()
+ };
+ field.onblur=()=>{
+  field.remove();const text=field.value.trim();
+  if(cancel||!text||state!==original||state.lines[i]!==line||text===line.text)return;
+  before();
+  if(text.split(/\s+/).length!==line.text.trim().split(/\s+/).length){delete line.starts;line.estimated=true}
+  Object.assign(line,{text,locked:true,review:false,sample:false});
+  state.lines=state.lines.slice();
+  save();ui.icons();refreshLyrics();sync();lineField();mark()
+ };
+ document.body.append(field);field.focus({preventScroll:true});field.select()
+}
 function inspectArt(n,e){
  if(picked.track==='lines'&&(n!==-1||lettering.active()))choose(emptyPick('cues'));
  lettering.clear();
@@ -1653,7 +1693,7 @@ function artwork(){
    const raw=hit(e,right),type=typeof raw==='object'?raw:null,n=type?-1:raw;
    hovered=raw===-1?null:{holder,raw,right};
    target.hover(clock.playing||take?null:(type?.index??null));
-   surface().style.cursor=type?'default':n!==-1?'pointer':'';
+   surface().style.cursor=type?'text':n!==-1?'pointer':'';
    if(!right&&n!==over){over=n;drawRim()}
   };
   holder.onpointerleave=()=>{hovered=null;target.hover(null);over=-1;drawRim();surface().style.cursor=''};
@@ -1700,8 +1740,10 @@ function artwork(){
   const holder=e.target.closest('#frame,#portrait');
   if(holder){
    const item=hit(e,holder===secondary);
-   if(lettering.active())return selectType(lettering.index(),true,clock.frame);
-   if(typeof item==='object')return selectType(item.index,true,item.frame);
+   if(typeof item==='object'){
+    e.preventDefault();
+    return editOnStage(item,e,holder)
+   }
    if(item!==-1)return
   }
   e.preventDefault();viewport.actual()
@@ -1768,7 +1810,7 @@ function theme(change){
   const doc=document.documentElement;
   if(change){
     tones39.toggle();stylings.refresh()
-    try{localStorage.setItem('studio.theme',doc.dataset.theme)}catch{}
+    try{localStorage.setItem(preview?'studio.preview.theme':'studio.theme',doc.dataset.theme)}catch{}
   }
   const light=doc.dataset.theme==='light';
   icon($('theme'),light?'moon':'sun');label($('theme'),light?'Dark theme':'Light theme');
@@ -1850,9 +1892,13 @@ function bind(){
   keys=shortcuts({issue,run:command});
   $('help').onclick=()=>keys.open();
   document.addEventListener('pointerdown',()=>keyboardFocus=false);
-  const busy=()=>$('details').open||popup.open||keys.active()||exporting||rangeUI?.active();
+  // A floating lyric editor can stay open while auditioning a block.
+  // Only transport passes through, and only after focus leaves the sheet.
+  const floatingLine=()=>popup.open&&popup.classList.contains('floating')&&body.querySelector('.timing');
+  const busy=action=>$('details').open||keys.active()||exporting||rangeUI?.active()||
+   popup.open&&!(action==='play'&&floatingLine()&&!popup.contains(document.activeElement));
   function command(action,e){
-   if(!action||busy())return;
+   if(!action||busy(action))return;
    if(ui.busy()||scoreUI.busy()){
     if(action==='snap'){e.preventDefault();$('snap').click()}
     return
@@ -1917,7 +1963,9 @@ function bind(){
      }
      return $('recFrame')?.contentWindow.recordsKey?.(e)
     }
-    if(busy()||e.defaultPrevented||e.isComposing)return;
+    if(e.defaultPrevented||e.isComposing)return;
+    if(e.key==='Escape'&&floatingLine()){e.preventDefault();closeSheet();return}
+    if(busy(keys.match(e)))return;
     if(e.key==='Tab')keyboardFocus=true;
     if(e.target.matches('textarea,input:not([type=range]):not([type=checkbox]):not([type=radio])')||e.target.isContentEditable||e.target.matches('select')){
      if(e.key==='Escape'||(e.key==='Enter'&&e.target.tagName==='INPUT'))e.target.blur();
@@ -1951,13 +1999,13 @@ function bind(){
    const action=held.get(e.code);
    held.delete(e.code);viewport.releaseKey(e,action);
    if(action==='solo')guides.restore();
-   if(action==='play'&&holdSpace){holdSpace=false;viewport.cursor();if(!panned&&!busy())$('play').click()}
+   if(action==='play'&&holdSpace){holdSpace=false;viewport.cursor();if(!panned&&!busy(action))$('play').click()}
   };
   window.onblur=()=>{holdSpace=false;held.clear();viewport.cursor()};
 
 }
 async function init(){
-  initIcons(el=>keys?.hint(el));theme(false);document.title=album.title+' · Studio';$('title').textContent=album.title;$('artist').textContent=album.artist;
+  initIcons(el=>keys?.hint(el));theme(false);document.title=album.title+' · Studio'+(preview?' · Preview':'');$('title').textContent=album.title;$('artist').textContent=album.artist;
   clock.loop=storage('loop',true);
   const [art,font,catalog46]=await Promise.all([loadArtwork(),media.get(root+'font').catch(()=>null),readFills(),loadPrints(),initFaces().catch(()=>issue('A font is unavailable.'))]);
   if(font)try{fontFile=font;await localFont(font)}catch{issue('Please reload your local typeface.')}
@@ -1987,7 +2035,9 @@ async function init(){
   artwork();bind();setupFiles();watchDesk();setupHelp36();
   if(!practice36)upgradeLibrary481()
   if(practice36||new URLSearchParams(location.search).has('demo'))await setSong(null,true)
-  else await official(new URLSearchParams(location.search).has('rehearsal')?homeId:storage('primary27',masterId))
+  else if(new URLSearchParams(location.search).has('rehearsal'))await official(homeId)
+  else if(pages)await openPages()
+  else await official(storage('primary27',masterId))
   if(practice36&&ready){
    document.title='Practice · Studio'
    document.body.classList.add('practice36')
@@ -2143,6 +2193,10 @@ function syncBeta(){
  const s=state.settings;
  $('rateReset').disabled=s.printFps===album.settings.printFps;
  $('heldMotion').hidden=!s.wiggleFps;
+ const fixed=s.lyricMode&&s.lyricMotion==='hold';
+ $('fixedOptions').hidden=!fixed;
+ $('letterFlow').hidden=fixed;
+ pressed($('fixedWords'),!!s.fixedWords);pressed($('fixedFade'),!!s.fixedFade);
  $('letterFlow').classList.toggle('fixed',!s.lyricMode);
  $('motionDetail').inert=!s.lyricMode;
  pressed($('normalizeLyrics'),s.normalizeLyrics!==false);$('normalizeLyrics').disabled=!s.lyricMode;
@@ -2158,7 +2212,7 @@ function syncBeta(){
  $('motionDetail').dataset.note=({hold:'Holds each line until the next cue.',step:'Follows the timing of each word.'})[s.lyricMotion]||'';
  wordNotice();
  const straight=state.edition!=null||!!s.signal||!!state.cover||(s.lyricMode&&s.lyricMotion==='scroll');
- $('typeSource').value=s.lyricMode?'sheet':'fixed';$('typePlace').value=straight?'flat':s.place;
+ $('typeSource').value=s.lyricMode&&!fixed?'sheet':'fixed';$('typePlace').value=straight?'flat':s.place;
  $('patterns').selectedIndex=s.pattern;$('typePlace').disabled=straight;
  pressed($('inkTheme'),s.lightInk);
  $('albumName').textContent=state.name||album.title;syncPin();syncPerformance();showAxes();
@@ -2173,6 +2227,8 @@ function lineField(){
  $('line').placeholder=state.settings.lyricMode?'Add a lyric here':'Type a line';
 }
 function editLineField(){
+ // A transient empty value during select-all / replacement is not a delete.
+ if(state.settings.lyricMode&&!$('line').value.trim())return;
  const s=state.settings;if(!typingField){before();typingField=true}
  if(s.lyricMode){
   let l=lineAt(state,clock.frame);
@@ -2260,7 +2316,10 @@ function bindType(){
  $('type').addEventListener('pointerdown',e=>{
   if(!e.target.closest('#typeEye'))outlineType()
  },true);
- choices($('typeSource'),'Text Source',[['sheet','Timed Lyrics','lyrics','Lyrics'],['fixed','Fixed Line','type','Fixed']],'inline');
+ choices($('typeSource'),'Lyric style',[['sheet','Motion lyrics','lyrics','Motion'],['fixed','Fixed lyrics','type','Fixed']],'inline');
+ for(const key of ['fixedWords','fixedFade'])$(key).onclick=()=>{
+  before();const s=state.settings;s[key]=!s[key];save();sync()
+ };
  choices($('typePlace'),'Text Placement',[['arc','Sun Arc','arc','Arc'],['flat','Straight','flat','Flat']],'inline');
  choices($('lyricMotion'),'Lyric Motion',motion,'tiles');
  const examples=['Orig','AA','aa','Aa Bb','Aa bb','AaAa','AA bb'];
@@ -2285,7 +2344,12 @@ function bindType(){
  };
  $('resetWords').onclick=()=>{before();for(const k of ['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'])state.settings[k]=album.settings[k];save();sync()};
  $('lyricMotion').onchange=e=>{
-  before();const s=state.settings;s.lyricMode=true;s.lyricMotion=e.target.value;s.caption=true;
+  before();const s=state.settings;
+  if(e.target.value==='hold'){
+   if(s.lyricMotion!=='hold')s.lastLyricMotion=s.lyricMotion;
+   s.fixedWords??=true
+  }
+  s.lyricMode=true;s.lyricMotion=e.target.value;s.caption=true;
   if(s.lyricMotion==='crawl'){state.lyricFlow??={master:{id:'adaptive'}};s.normalizeLyrics=true}
   if(!clock.playing&&state.lines.length&&!lineAt(state,clock.frame))seek((state.lines.find(l=>l.frame>=clock.frame)||state.lines[0]).frame,true);
   if(!clock.playing&&s.lyricMotion==='crawl'){
@@ -2295,8 +2359,20 @@ function bindType(){
   save();sync();mark();if(!$('type').hidden)outlineType()
  };
 
- $('typeSource').onchange=e=>{before();state.settings.lyricMode=e.target.value==='sheet';state.settings.caption=true;save();sync();
-  lettering.clear();outlineType()};
+ $('typeSource').onchange=e=>{
+  before();const s=state.settings,fixed=e.target.value==='fixed';
+  s.caption=true;
+  // Both styles follow the same lyric sheet. Retain intentional standalone
+  // titles in legacy projects until a sheet style is explicitly chosen.
+  s.lyricMode=!fixed||state.lines.length>0||s.lyricMode;
+  if(fixed){
+   if(s.lyricMotion!=='hold')s.lastLyricMotion=s.lyricMotion;
+   s.lyricMotion='hold';s.fixedWords??=true;
+  }else if(s.lyricMotion==='hold'){
+   s.lyricMotion=motion.some(([k])=>k===s.lastLyricMotion&&k!=='hold')?s.lastLyricMotion:'crawl'
+  }
+  save();sync();lineField();lettering.clear();outlineType()
+ };
  $('typePlace').onchange=e=>{before();state.settings.place=e.target.value;save();sync()};
  $('line').onfocus=()=>{
   if(clock.playing)pause();
@@ -2368,6 +2444,10 @@ function updateRange(key){
 // Look bins contain only scene descriptors. UI thumbnails never enter a project.
 let scoreUI,lookGroup='original',binStamp='',blockCopy=[];
 const canArrange=()=>ready&&!take&&!exporting;
+function correctFactoryLine(s){
+ if(!s?.lines?.some(l=>l.text?.endsWith("ain't on the take")))return
+ restoreMissingWord(s,master(freshSong(masterId,recordedFrames)),6,5)
+}
 function freshSong(id,frames=clock.frames){
  const s=defaults(id);
  if(id==='demo'){
@@ -4300,7 +4380,11 @@ function setupBeta(){
 
 }
 
-init().catch(err=>{console.error(err);$('busy').textContent='Artwork could not load. Extract the full folder and reopen Launch Studio.bat.'});
+init().catch(err=>{
+ console.error(err)
+ $('busy').textContent=pages?'Studio could not start. Refresh the page.':'Studio could not start. '+err.message
+ if(pages){const demo=E('a','',' Open demo');demo.href='?demo';$('busy').append(demo)}
+});
 
 // Local, same-page module API for trusted automation. No server endpoint,
 // message listener, remote script execution, file write or implicit export.
@@ -4475,7 +4559,7 @@ function syncEdition(){
 import {masterId,master,recordedFrames,upgradeFactoryMap,legacyTest} from '../albums/american-fable/master.js'
 const homeId='american-fable-02-210'
 // Membership belongs to a library entry, never to its duplicates or recovery snapshots.
-const listed=id=>storage('records.include.'+id,id===masterId||id===storage('primary27',masterId))===true
+const listed=id=>storage('records.include.'+id,id===masterId||id===storage('primary27',masterId)||pages&&(id==='demo'||id===storage('pagesFable','')))===true
 const include=(id,on)=>put('records.include.'+id,!!on)
 // Only the old test entries are retired. The audio, history and raw projects
 // remain available through Trash. Restoring a card is a permanent opt-in.
@@ -4489,6 +4573,27 @@ function upgradeLibrary481(){
   put('library481',true)
  }catch(e){issue(e.message)}
 }
+// Private projects remain in the browser's existing media store. A stale
+// pointer must never reset an edit to the factory defaults or block startup.
+async function openPages(){
+ const id=storage('pagesProject',storage('track','demo'))
+ if(id!=='demo'&&!isEdition(id)&&library.recent().some(x=>x.id===id&&!x.template)){
+  const file=await media.get(root+'audio:'+id).catch(()=>null)
+  if(file)return setSong(file,false,{id,local:true})
+  if(id===storage('pagesFable',''))put('pagesFable',null)
+ }
+ await setSong(null,true)
+}
+function rehearsalSilence(){
+ // Same 210-second, mono 8-bit silence as the offline rehearsal.
+ const pcm=new Uint8Array(210*8000).fill(128)
+ const header=new DataView(new ArrayBuffer(44))
+ for(const [i,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])
+  for(let k=0;k<s.length;k++)header.setUint8(i+k,s.charCodeAt(k))
+ for(const [i,v] of [[4,36+pcm.length],[16,16],[24,8000],[28,8000],[40,pcm.length]])header.setUint32(i,v,true)
+ for(const [i,v] of [[20,1],[22,1],[32,1],[34,8]])header.setUint16(i,v,true)
+ return new File([header.buffer,pcm],'American Fable · Untimed.wav',{type:'audio/wav'})
+}
 async function official(id=masterId){
  if(ready&&trackId===id){closeSheet();return}
  const stored=await media.get(root+'audio:'+id)
@@ -4498,6 +4603,14 @@ async function official(id=masterId){
  }
  if(id!==masterId&&id!==homeId)return official(masterId)
  const recorded=id===masterId
+ if(pages){
+  if(recorded){
+   put('pagesFable',null)
+   throw Error('This browser no longer has the recording. Open your local .avs project again.')
+  }
+  closeSheet()
+  return setSong(rehearsalSilence(),false,{id,state:rehearse(freshSong(id,5040))})
+ }
  const res=await fetch(new URL('../albums/american-fable/'+(recorded?'master':'rehearsal')+'.wav',import.meta.url))
  if(!res.ok)throw Error('Extract the complete American Fable album folder.')
  const s=recorded?master(freshSong(id,recordedFrames)):rehearse(freshSong(id,5040))
@@ -4535,8 +4648,14 @@ function mapSong(){
  body.append(tools,picker,panes)
  tools.append(sources)
  for(const [id,title] of [[masterId,'American Fable'],[homeId,'Rehearsal'],['demo','Demo · 0:44']]){
-  const source=act(title,()=>id==='demo'?switchProject(id):official(id))
-  source.setAttribute('aria-pressed',String(trackId===id))
+  const localId=pages&&id===masterId?storage('pagesFable',masterId):id
+  const pickFile=pages&&id===masterId&&!library.recent().some(x=>x.id===localId)
+  const source=act(pickFile?title+'…':title,()=>{
+   if(pickFile){closeSheet();return $('projectFile').click()}
+   return id==='demo'?switchProject(id):official(localId)
+  })
+  if(pickFile)label(source,'Open American-Fable.avs from this device')
+  source.setAttribute('aria-pressed',String(trackId===localId))
   sources.append(source)
  }
  function tool(glyph,tip,fn){

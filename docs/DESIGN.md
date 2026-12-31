@@ -1,5 +1,11 @@
 # Interaction and layout rules
 
+## Grid layout changes · Beta 48.9
+
+Capture the visible position of each sleeve, including a partially completed arrangement. The source and destination can each contain more sleeves than the other. Tuck at the missing endpoint for each individual sleeve. The selected cover stays in front. Keep the full stage available during the move. Use fractional coordinates and release hover tilt from its current pose. Wait for a rotating display to settle before measuring.
+
+Keep pointer focus clear of halos and automatic underlines. Preserve keyboard navigation, native text editing and existing active states.
+
 ## Tactile controls · Beta 48.8
 
 - The two view buttons share a single face in the parent toolbar. The destination controls its direction, including on keyboard activation or a reversed passage. A mouse hover leads by 1.5 px. A press compresses by 1 px. The face moves for 240 ms and honors reduced motion.

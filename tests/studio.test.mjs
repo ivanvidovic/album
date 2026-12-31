@@ -413,7 +413,7 @@ test('all example projects have unique titles, bundled recordings and usable art
  assert.ok(list.some(a=>a.lines.length)&&list.some(a=>!a.lines.length))
  for(const a of list){
   assert.equal(colors(defaultsFor(a.edition).palette).length,3)
-  assert.ok(readFileSync(new URL('../albums/editions/'+a.edition+'.mp3',import.meta.url)).length>100000)
+  assert.ok(readFileSync(new URL('../albums/editions/'+(a.edition===28?'undertow':a.edition)+'.mp3',import.meta.url)).length>100000)
  }
 })
 test('master framing follows the star and forks only on an explicit change',()=>{

@@ -4,9 +4,9 @@ export const designs=['Original','Redband','Spawning Colors','Brown Trout','Pris
 export const direction={6:7,7:1,8:8,9:9,10:10,11:5,12:2,13:3,14:4,15:6,16:11,20:12,17:13,19:14,28:17,24:16}
 const photos=new Map()
 export async function loadPrints(){
- await Promise.all(['4','0','6','3','17-view','20-view','6-view'].map(async k=>{
+ await Promise.all(['4','0','6','3'].map(async k=>{
   const img=new Image()
-  img.src=new URL(k.includes('view')?'../../albums/american-fable/library/'+k+'.webp':'../../assets/salmonids/'+k+'-1.webp',import.meta.url)
+  img.src=new URL('../../assets/salmonids/'+k+'-1.webp',import.meta.url)
   await img.decode();photos.set(k,img)
  }))
 }
@@ -120,25 +120,73 @@ export function jacket(g,s,t,name,by,inks,energy=0){
   }
   break
  }
- case 7:case 9:{
-  g.save()
-  if(d===9){g.beginPath();g.arc(500,506,357,0,tau);g.clip()}
-  else{g.beginPath();g.rect(75,182,850,642);g.clip()}
-  block(45,122,920,750,ink)
-  circle(440+80*b,349+15*a,121+beat*9,accent)
-  for(let i=0;i<5;i++){
-   g.save()
-   const x=(i-2)*a*20*travel,y=310+i*108
-   g.translate(x,0);g.beginPath();g.moveTo(-120,y)
-   for(let j=0;j<19;j++)g.lineTo(j*74-120,y+sin(j*1.1+i*.83)*43+cos(j*.65+i)*51)
-   g.lineTo(1250,1100);g.lineTo(-120,1100);g.clip()
-   if((i+d)%3===1)block(-120,150,1450,940,paper)
-   else windowed(i%2?'20-view':'17-view',-120,y-110,1360,600,i%2?1:-1)
-   g.restore()
+ // These three editions are generated solely from their own palette,
+ // phase and controls. Keep the existing printable design IDs stable.
+ case 7:{
+  // A concertina with a diagonal reverse fold. Adjacent panels meet at
+  // shared vertices so the creases hold together while it opens.
+  g.save();g.translate(500,500);g.rotate(-.33)
+  const seam=j=>[-346+j*70+(j%2?25+13*a*travel:0),58*sin(.7*j+.31)+45*b*travel+(j%2?-17:19)]
+  const facet=(p,q,r,u,c1,c2)=>{
+   const fill=g.createLinearGradient(...p,...q)
+   fill.addColorStop(0,c1);fill.addColorStop(1,c2)
+   g.beginPath();g.moveTo(...p);g.lineTo(...q);g.lineTo(...r);g.lineTo(...u)
+   g.closePath();g.fillStyle=fill;g.fill()
+  }
+  const face=(j,sign)=>{
+   const [x,y]=seam(j)
+   return [x+sign*(j%2?-25:18)+sign*35*a,y+sign*238]
+  }
+  for(let j=0;j<10;j++){
+   const u=seam(j),v=seam(j+1),dark=j%2
+   facet(u,v,face(j+1,-1),face(j,-1),dark?accent:ink,paper)
+   facet(u,v,face(j+1,1),face(j,1),dark?paper:accent,dark?ink:paper)
+   g.beginPath();g.moveTo(...u);g.lineTo(...v);g.lineWidth=1;g.strokeStyle=ink;g.stroke()
+  }
+  g.restore();break
+ }
+ case 9:{
+  // Circular relief print. Each cut shifts with its depth.
+  g.save();g.beginPath();g.arc(500,506,357,0,tau);g.clip()
+  block(130,140,740,730,ink)
+  circle(593+28*b,339+20*a,96,accent)
+  const ridge=(y,k,fill)=>{
+   g.beginPath();g.moveTo(0,910)
+   for(let x=0;x<=1000;x+=10){
+    const u=x+k*18*a*travel
+    g.lineTo(x,y+41*sin(.009*u+k*3)+23*sin(.019*u+k)+7*cos(.042*u)+5*sin(.19*u+k))
+   }
+   g.lineTo(1000,910);g.fillStyle=fill;g.fill()
+  }
+  g.globalAlpha=.28;ridge(403,1,paper)
+  g.globalAlpha=.5;ridge(465,2,paper)
+  g.globalAlpha=1;ridge(548,3,paper)
+  block(125,614,750,6,ink)
+  for(let j=0;j<12;j++)block(140+68*j,620,6,175,ink)
+  g.save();g.translate(506+162*a,612)
+  for(let car=-2;car<=2;car++){
+   const x=car*75-36
+   block(x,-31,72,30,'#c63828');block(x,-35,72,4,ink)
+   for(let j=0;j<6;j++)block(x+6+j*11,-24,6,10,'#ffe3a2')
+   for(let j=0;j<2;j++)block(x+7+j*46,-4,13,6,ink)
   }
   g.restore()
-  if(d===9)for(let i=0;i<3;i++)block(450+i*34,498,6,360-i*48,paper)
-  break
+  block(95,706,810,210,accent)
+  for(let j=0;j<49;j++){
+   const x=j*20+40*a*travel,r=111+49*cos(.21*j)+21*sin(j*63.1)
+   g.beginPath();g.moveTo(x,783-r)
+   for(const sign of [1,-1]){
+    for(let n=0;n<5;n++){
+     const k=sign===1?n:4-n
+     g.lineTo(x+sign*(5+4*k),783-r*(.76-.18*k))
+     g.lineTo(x+sign*(2+4*k),783-r*(.80-.18*k))
+    }
+    if(sign===1)g.lineTo(x,815)
+   }
+   g.closePath();g.fillStyle=paper;g.fill();block(x-1.5,775,3,40,paper)
+  }
+  block(95,778,810,140,paper)
+  g.restore();break
  }
  case 8:{
   g.save();g.translate(500,509)
@@ -241,8 +289,29 @@ export function jacket(g,s,t,name,by,inks,energy=0){
   break
  }
  case 12:{
-  windowed('6-view',0,0,1000,1000)
-  for(let i=0;i<12;i++)block(0,180+i*54,470+300*sin(t+i*.44)*amp,5,accent)
+  // Slit of reflected light, with independently travelling afterimages.
+  const x=370+131*a,y=552+27*b
+  block(0,140,1000,750,paper)
+  const glow=g.createRadialGradient(x,y,0,x,y,520)
+  glow.addColorStop(0,accent);glow.addColorStop(.44,ink);glow.addColorStop(1,paper)
+  g.fillStyle=glow;g.fillRect(0,140,1000,740)
+  for(let j=0;j<14;j++){
+   const t1=171+26*j
+   block(0,t1,x-37+28*sin(t+j*.41)*amp,2,paper)
+  }
+  block(x-4,140,8,y-140,'#fff4cf')
+  for(let j=0;j<47;j++){
+   const u=j/47
+   const reach=(12+151*u)*(1+.45*cos(2*t+j*1.7)*amp)
+   const light=g.createLinearGradient(x-reach,0,x+reach,0)
+   light.addColorStop(0,ink+'00');light.addColorStop(.5,'#fff5c4');light.addColorStop(1,ink+'00')
+   g.fillStyle=light;g.fillRect(x-reach,y+u*346,2*reach,6-5*u)
+  }
+  circle(632,y-84,11,paper)
+  g.beginPath();g.moveTo(613,y-23);g.quadraticCurveTo(614,y-76,629,y-76)
+  g.lineTo(635,y-76);g.quadraticCurveTo(650,y-76,651,y-23);g.fill()
+  block(620,y-23,9,29,paper);block(636,y-23,9,29,paper)
+  g.save();g.globalAlpha=.35;block(619,y+7,26,72,paper);g.restore()
   block(0,0,1000,144,paper);block(0,873,1000,127,paper)
  }
  }
