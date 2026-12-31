@@ -2,12 +2,12 @@
 // and typography remain separate at every proof and output resolution.
 export const designs=['Original','Redband','Spawning Colors','Brown Trout','Prism','High Desert','Night Loom','Folded Paper','Pollen','Ridgeline','Transit','Sundial','Afterimage','Chamber','Chitin','Ossuary','Inscription','Undertow']
 export const direction={6:7,7:1,8:8,9:9,10:10,11:5,12:2,13:3,14:4,15:6,16:11,20:12,17:13,19:14,28:17,24:16}
+import {studioImage} from '../engine/image.js'
 const photos=new Map()
 export async function loadPrints(){
  await Promise.all(['4','0','6','3'].map(async k=>{
-  const img=new Image()
-  img.src=new URL('../../assets/salmonids/'+k+'-1.webp',import.meta.url)
-  await img.decode();photos.set(k,img)
+  const url=new URL('../../assets/salmonids/'+k+'-1.webp',import.meta.url)
+  photos.set(k,await studioImage(url))
  }))
 }
 const {sin,cos,PI}=Math

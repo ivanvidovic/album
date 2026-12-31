@@ -11,7 +11,7 @@ const report=(...a)=>console.log(new Date().toISOString().slice(11,19),...a)
  try{
   const p=await b.newPage({viewport:{width:1344,height:860}})
   p.setDefaultTimeout(140000)
-  const errors=[],audio=[]
+  const errors=[],audio=[];let interrupted,attempts=0
   p.on('pageerror',e=>{errors.push(e.message);report('ERROR',e.stack?.slice(0,480))})
   p.on('response',res=>{if(res.status()>=400){errors.push(res.url());report(res.status(),res.url())}})
   p.on('console',m=>{if(m.type()==='error')report(m.type(),m.text().slice(0,265))})
@@ -19,6 +19,10 @@ const report=(...a)=>console.log(new Date().toISOString().slice(11,19),...a)
   await p.route('**/*',route=>{
    const url=route.request().url(),u=new URL(url)
    if(!url.startsWith(home)||route.request().method()!=='GET'){errors.push('unexpected '+url);return route.abort()}
+   if(section==='demo'&&u.pathname.includes('/preview/albums/american-fable/art/')&&u.pathname.endsWith('.png')){
+    if(!interrupted){interrupted=u.pathname;return route.abort('failed')}
+    if(u.pathname===interrupted&&u.searchParams.get('retry')==='1')attempts++
+   }
    const file=path.join(src,decodeURIComponent(u.pathname.slice(7).replace(/^preview\//,''))||'index.html')
    if(!file.startsWith(src+'/')||!fs.existsSync(file)){errors.push('missing '+url);return route.fulfill({status:404})}
    if(/\.(mp3|wav)$/.test(file))audio.push(u.pathname)
@@ -50,6 +54,8 @@ const report=(...a)=>console.log(new Date().toISOString().slice(11,19),...a)
    assert.equal(await item.textContent(),before)
    await boot('preview/?canvas')
    assert.ok(await p.evaluate(()=>document.title.includes('Preview')))
+   assert.ok(interrupted);assert.equal(attempts,1);await lines(9)
+   report('preview recovered from one interrupted artwork request')
   }
   if(section==='records'){
    await p.click('#recordsOpen')

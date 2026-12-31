@@ -1,3 +1,4 @@
+import {studioImage} from '../../src/engine/image.js'
 import {photoLayers} from '../../src/modules/fills.js'
 import {barePaper} from './brand.js';
 import {createDrive} from './drive.js';
@@ -14,9 +15,8 @@ export async function loadArtwork(){
   const art={};let at=0;
   await Promise.all(Array.from({length:5},async()=>{
     while(at<names.length){
-      const key=names[at++],img=new Image();
-      img.src=new URL(key+'.png',baseURI).href;
-      await img.decode();art[key]=img;
+      const key=names[at++];
+      art[key]=await studioImage(new URL(key+'.png',baseURI));
     }
   }));
   art.paper=barePaper(art.paper);

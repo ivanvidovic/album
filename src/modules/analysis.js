@@ -1,3 +1,4 @@
+import {studioImage} from '../engine/image.js'
 import {visualRegistry} from './extensions.js';
 import {mod} from '../engine/scene.js';
 // One analysis cache shared by the timeline, motion instruments, and exporter.
@@ -50,7 +51,7 @@ export const signals=['Collage','Contours','Vinyl grooves','Oscilloscope','Stere
 export const visualChoices=[...signals.map((name,id)=>({id,name})),...visualRegistry.entries];
 let eyeData,artLoaded=false;
 export async function loadPrint(){
- const image=new Image();image.src=new URL('../../assets/eye.webp',import.meta.url);await image.decode();
+ const image=await studioImage(new URL('../../assets/eye.webp',import.meta.url));
  const c=document.createElement('canvas');c.width=160;c.height=84;
  const g=c.getContext('2d');g.drawImage(image,0,0,160,84);eyeData=g.getImageData(0,0,160,84).data;artLoaded=true;
 }
