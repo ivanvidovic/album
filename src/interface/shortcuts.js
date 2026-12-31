@@ -108,7 +108,7 @@ export function shortcuts({issue,run}){
  function commit(next,text,remember=true){
   if(remember)prior=assigned;
   assigned=next;index();let saved=true;
-  try{localStorage.setItem(storageKey,JSON.stringify(assigned))}catch{saved=false;issue('Shortcuts changed for this session only. Check browser storage.')}
+  try{if(!new URLSearchParams(location.search).get('practice'))localStorage.setItem(storageKey,JSON.stringify(assigned))}catch{saved=false;issue('Shortcuts changed for this session only. Check browser storage.')}
   draw(saved?text:'Storage full · Session only')
  }
  function say(text,...actions){

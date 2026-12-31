@@ -22,7 +22,7 @@ export function projectPanel(api,initial=''){
   listing.setAttribute('aria-pressed',String(api.listed(id)))
   for(const b of wall.querySelectorAll('.tileRecord'))b.setAttribute('aria-pressed',String(api.listed(b.dataset.id)))
  }
- listing.hidden=id==='demo'||api.isEdition(id)
+ listing.hidden=api.isEdition(id)
  listing.setAttribute('aria-pressed',String(api.listed(id)))
  heading.append(name,listing,lamp());
  const tools=el('div','projectTools'),prompt=el('div','projectPrompt'),wall=el('div','projectWall'),foot=el('div','projectMedia');
@@ -93,7 +93,7 @@ export function projectPanel(api,initial=''){
  size.onchange=resize
  search.oninput=cards;filter.onchange=cards
  sort.onchange=()=>{api.write('library.sort',sort.selectedIndex);cards()}
- const protectedItem=x=>x.starter||x.example||x.id===id||x.id===api.home
+ const protectedItem=x=>x.example||x.id===id||x.id===api.home
  const move=(items,on)=>{
   const ids=items.filter(x=>!protectedItem(x)).map(x=>x.id)
   if(!ids.length)return
@@ -120,9 +120,9 @@ export function projectPanel(api,initial=''){
    finally{body.inert=false}
   }
   actions.append(button('Duplicate',()=>run('copy')))
-  const unlocked=selected.filter(x=>!x.template&&!x.starter)
+  const unlocked=selected.filter(x=>!x.template)
   if(!page){
-   const pins=selected.filter(x=>!x.starter),pin=pins.some(x=>!x.pinned)
+   const pins=selected,pin=pins.some(x=>!x.pinned)
    if(pins.length)actions.append(button(pin?'Pin':'Unpin',()=>{for(const x of pins)if(!!x.pinned!==pin)library.pin(x.id);cards()}))
    if(unlocked.length){
     const on=unlocked.some(x=>!api.listed(x.id))
@@ -157,10 +157,10 @@ export function projectPanel(api,initial=''){
   filter.hidden=page!==0;paint.hidden=page===2
   const records=library.recent(page===2).filter(x=>!api.isEdition(x.id))
   const list=page===1?api.examples:page===2?records:records.filter(x=>!api.bundledTests.includes(x.id))
-  rows=list.filter(x=>[true,api.listed(x.id)&&!x.starter,x.pinned,x.hasLyrics,x.hasAudio===false][filter.selectedIndex]&&[x.name,x.by,x.artist,x.source].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
-  rows.sort((a,b)=>[()=>page===1?0:Number(!!b.pinned)-Number(!!a.pinned)||(b.at||0)-(a.at||0),()=>a.name.localeCompare(b.name),()=>(a.frames||1056)-(b.frames||1056),()=>String(a.artist||a.by||'').localeCompare(b.artist||b.by||'')][sort.selectedIndex]())
+  rows=list.filter(x=>[true,api.listed(x.id),x.pinned,x.hasLyrics,x.hasAudio===false][filter.selectedIndex]&&[x.name,x.by,x.artist,x.source].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
+  rows.sort((a,b)=>[()=>page===1?0:Number(!!b.pinned)-Number(!!a.pinned)||(b.at||0)-(a.at||0),()=>a.name.localeCompare(b.name),()=>(a.frames||960)-(b.frames||960),()=>String(a.artist||a.by||'').localeCompare(b.artist||b.by||'')][sort.selectedIndex]())
   for(const [index,item] of rows.entries()){
-   const active=item.id===id,locked=item.template||item.starter
+   const active=item.id===id,locked=item.template
    const tile=el('div','projectTile'+(active?' isCurrent':''))
    const btn=button('',()=>{if(brush||page===2||batch.length)return selection(batch.includes(index)?batch.filter(i=>i!==index):[...batch,index])
     return item.example?api.openEdition(item.id):api.open(item)},null,'openTile')
@@ -170,7 +170,7 @@ export function projectPanel(api,initial=''){
     img.alt='';img.decoding='async';img.loading='lazy'
     api.preview(item).then(src=>{if(img.isConnected&&src)img.src=src}).catch(()=>{})
    }
-   const meta=[item.by||item.artist,item.starter?'Demo':active?'Current':item.template?'Template':item.id===api.home?'Default':'',lengthOf(item.frames||1056)].filter(Boolean)
+   const meta=[item.by||item.artist,active?'Current':item.template?'Template':item.id===api.home?'Default':'',lengthOf(item.frames||960)].filter(Boolean)
    btn.append(img,el('b','',item.name),el('small','',meta.join(' · ')),el('small','listDetail',[item.at?time(item.at):'',item.hasAudio===false?'Awaiting Audio':'',item.hasLyrics||item.lines?.length?'Lyrics':'',!locked&&!item.example&&api.listed(item.id)?'In Records':''].filter(Boolean).join(' · ')))
    tile.append(btn)
    if(!page){
@@ -178,7 +178,7 @@ export function projectPanel(api,initial=''){
      const toggle=button('',()=>{api.include(item.id,!api.listed(item.id));syncListing()},'record','tileRecord')
      toggle.dataset.id=item.id;label(toggle,'Include in Records · '+item.name);tile.append(toggle)
     }else{const badge=el('span','tileLock');icon(badge,'protect');tile.append(badge)}
-    if(!item.starter){
+    {
      const pin=button('',()=>{const y=wall.scrollTop;library.pin(item.id);cards();wall.scrollTop=y},'pin','tilePin')
      pin.setAttribute('aria-pressed',String(!!item.pinned));label(pin,(item.pinned?'Unpin ':'Pin ')+item.name);tile.append(pin)
     }

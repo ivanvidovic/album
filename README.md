@@ -1,16 +1,20 @@
-# Album Visualizer Studio v0.2.0-beta.48.10
+# Album Visualizer Studio v0.2.0-beta.48.11
 
 ## Browser edition
 
 [Open Studio](https://ivanvidovic.github.io/album/) · [Open the test build](https://ivanvidovic.github.io/album/preview/) · [Start the demo](https://ivanvidovic.github.io/album/?demo)
 
-A fresh browser opens [Night Bloom by Soft Relay](docs/BETA-48.10.md), a 40-second original instrumental with six animated botanical Looks and ten timed lines. Press Space to start playback. Browse the 30 example sleeves and recordings from Records settings. Open a private project by dropping its .avs file onto Studio or pressing Command+O on Mac or Ctrl+O on Windows. The normal link reloads your last locally stored project at frame zero in the same browser profile. Save a separate .avs copy to keep your work.
+A fresh browser opens [Night Bloom by Soft Relay](docs/BETA-48.11.md), a 40-second original instrumental with six animated botanical Looks and ten timed lines. Press Space to start playback. Browse the 30 example sleeves and recordings from Records settings. Open a private project by dropping its .avs file onto Studio or pressing Command+O on Mac or Ctrl+O on Windows. The normal link reloads your last locally stored project at frame zero in the same browser profile. Save a separate .avs copy to keep your work.
 
 The preview URL has separate project storage and preferences. Both links are publicly accessible. Imported projects stay on your device. See [GitHub Pages testing](docs/GITHUB-PAGES.md).
 
 ## Getting started
 
 Use **Song Map** to jump between sections. Pick a Look or change the petals in **Compose → Motion**. Choose **Outputs** to compare formats. The top-center **Records** button takes the current artwork into Player. Press Escape to return to Studio.
+
+## Beta 48.11
+
+[Night Bloom typography and the new Quick Tour](docs/BETA-48.11.md)
 
 ## Beta 48.10
 
@@ -135,7 +139,7 @@ In Records, right-click the vinyl or open **Record settings → Record label**. 
 
 Open **Help → Show me** and search for a task. Orange points to the next action, teal marks a related control or destination, and green confirms an action. Drag the guide by its header. Skip a step, or close and resume through Help. Live guides work directly on the current project. Choose **Practice** for an isolated demo. Practice edits last only in that tab. Use Save to keep a portable copy.
 
-Click the car, road or sky to adjust it. Right-click for actions near the pointer. Drag a panel by its title and pin it to reuse the same position. Double-click its title to restore automatic placement.
+In Night Bloom, use Motion to shape the flower. In American Fable, click the car, road or sky to adjust it. Right-click for actions near the pointer. Drag a panel by its title and pin it to reuse the same position. Double-click its title to restore automatic placement.
 
 ## Build a song in beta.44
 

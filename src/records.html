@@ -391,7 +391,7 @@ body.keys #wave:focus-visible #head{width:3px}
 <pre id="stats" hidden></pre></main><button hidden id="removeRecord">Remove from Records</button><div id="touch"></div>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),FPS=24,N=1056;
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),FPS=24;
 const host=parent.recordsBridge,albums=[]
 let revision=0
 function catalog(current){

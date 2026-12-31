@@ -1,6 +1,10 @@
 # Album Visualizer Studio
 
-This is the editable release of v0.2.0-beta.48.10 for the Dustin Kensrue American Fable Visualizers project. Open this directory as the project root. For Records changes see docs/DESIGN.md and run tests/sleeve.cjs. Preserve the albumCover identifier independently of export selections. Keep this guide and the docs beside the source when handing off the project. There is no build step for the browser app.
+This is the editable release of v0.2.0-beta.48.11 for the Dustin Kensrue American Fable Visualizers project. Open this directory as the project root. For Records changes see docs/DESIGN.md and run tests/sleeve.cjs. Preserve the albumCover identifier independently of export selections. Keep this guide and the docs beside the source when handing off the project. There is no build step for the browser app.
+
+## Beta 48.11
+
+See docs/BETA-48.11.md. Keep the lettering outside the artwork masks. Practice must use an isolated copy of Night Bloom. Preserve the private master and the independent example library.
 
 ## Beta 48.10
 

@@ -226,7 +226,7 @@ export function recordPress({owner,session,apply,read,write,sleeve}){
     (a.example&&active&&!project.recordLabel&&!e.asset))){
    e.active=active;return e
   }
-  const preset=heritage?'Heritage':a.id==='demo'?'Split':labels[Array.from(title).reduce((x,c)=>31*x+c.codePointAt(0)>>>0,0)%labels.length]
+  const preset=heritage?'Heritage':labels[Array.from(title).reduce((x,c)=>31*x+c.codePointAt(0)>>>0,0)%labels.length]
   e={source,active,title,artist:a.by,style:project?.recordLabel?.style||preset,
     colors:palette(heritage&&!art?.cover?art?.sun:source),art:heritage?art?.paper:null,
     custom:null,asset:project?.recordLabel?.asset,tiles:new Map()}

@@ -11,7 +11,7 @@ desktop.ini
 *.mov
 *.zip
 *.mp3
-!assets/audio/road-test.mp3
+!assets/audio/night-bloom.mp3
 !albums/editions/[0-9].mp3
 !albums/editions/1[0-9].mp3
 !albums/editions/2[0-79].mp3

@@ -35,28 +35,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await p.locator('.lineLoop').getAttribute('aria-pressed'),'false');
  await click('#sheetClose');assert.deepEqual(await state(),untouched);
  console.log('PASS phrase and word audition');
- // Work on a duplicate. The bundled demo is kept separate and cannot be pinned.
- await library();await click('#duplicateProject');await fill('First copy');await change('demo');
+ // Work on a duplicate. The original project should keep its own framing.
+ await library();await click('#duplicateProject');await fill('First copy');await change('night-bloom');
  await mod(123);const first=await id();
  await library();await p.locator('.currentTitle').fill('My version');await p.keyboard.press('Tab');
  await click('.tilePin');await click('#makeTemplate');await fill('Test master');await p.waitForTimeout(690);
  console.log('items',await p.locator('.projectTile').count(),await p.locator('.projectTile img').evaluateAll(a=>a.map(e=>e.naturalWidth)));
- assert.equal(await p.locator('.projectTile').count(),2);assert(await p.locator('.tilePin[aria-pressed=true]').count()===2);
+ assert.equal(await p.locator('.projectTile').count(),3);assert(await p.locator('.tilePin[aria-pressed=true]').count()===2);
  await click('#duplicateProject');await fill('Fork');await change(first);assert.equal((await state()).name,'Fork');
  const fork=await id();await mod(154);await library();await click('[data-project^=template]');await change(fork);const c=await id();assert((await state()).name.includes('Test master'));
  await click('#outputs');assert.equal(await p.locator('#outputDock [data-axis=Zoom]').first().inputValue(),'123');
- await library();assert.equal(await p.locator('[data-project=starter]').count(),0);await click('#sheetClose');await click('#mapSong');await p.getByText('Demo · 0:44',{exact:true}).click();await change(c);
- const d=await id();console.log('starter',d);await click('#outputs');assert.equal(await p.locator('#outputDock [data-axis=Zoom]').first().inputValue(),'100');
+ await library();assert.equal(await p.locator('[data-project=starter]').count(),0);await click('#sheetClose');await click('#mapSong');await p.getByText('Night Bloom · 0:40',{exact:true}).click();await change(c);
+ const d=await id();console.log('demo',d);await click('#outputs');assert.equal(await p.locator('#outputDock [data-axis=Zoom]').first().inputValue(),'100');
  await library();await click('[data-project="'+first+'"]');await change(d);assert.equal((await state()).name,'My version');
  await library();await click('#showVersions');await p.waitForTimeout(450);
  console.log('history',await p.locator('.revision').count());
  await p.locator('.revision').last().click();await change(first);const v=await id();assert((await state()).name.includes('restored'));
  await p.keyboard.press('Control+Shift+s');
  const [dl]=await Promise.all([p.waitForEvent('download',{timeout:28000}),fill('Save As Test')]);
- console.log('save as',dl.suggestedFilename());assert.equal(dl.suggestedFilename(),'Save As Test _ Demo.avs');await dl.saveAs(avs);
+ console.log('save as',dl.suggestedFilename());assert.equal(dl.suggestedFilename(),'Save As Test.avs');await dl.saveAs(avs);
  await change(v);const ss=await state();assert.equal(ss.name,'Save As Test');
  await p.context().close();p=await boot();
- await p.locator('#projectFile').setInputFiles(avs);await change('demo');assert.deepEqual(await state(),ss);
+ await p.locator('#projectFile').setInputFiles(avs);await change('night-bloom');assert.deepEqual(await state(),ss);
  // Exercise the fallback when both normal autosave records are missing.
  await p.waitForTimeout(1100);
  const owner=await id();
@@ -77,6 +77,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await click('#theme');await library();
  for(const width of [680,390,325]){await p.setViewportSize({width,height:782});await p.waitForTimeout(220);
  assert(await p.locator('#sheetContent').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'overflow '+width)}
- assert.deepEqual(errors,[]);console.log('PASS templates, pin, starter, fork, history, Save As, reopen, light + narrow');
+ assert.deepEqual(errors,[]);console.log('PASS templates, pin, demo, fork, history, Save As, reopen, light + narrow');
  }finally{await b.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1})

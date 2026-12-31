@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-beta.48.11
+
+- Reflow the Night Bloom title and artist continuously between the wide print, square sleeve and vertical layout. Preserve the letters through Look changes and reversals.
+- Use Night Bloom throughout startup, Quick Tour, demo reset and recovery. Remove the superseded built-in demo and its audio.
+- Avoid redundant renderer initialization on software-only devices. Keep export independent of preview motion.
+
 ## 0.2.0-beta.48.10
 
 - New default project, Night Bloom by Soft Relay. Six editable botanical Looks accompany an original 40-second score, timed words and a moving chorus marker.

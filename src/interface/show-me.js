@@ -2,7 +2,7 @@ import {beside,moveBox,fitBox} from './float.js'
 import {icon,label} from './icons.js'
 
 export const catalog=[
- ['quick','Quick Tour','Five actions in a practice copy','record'],
+ ['quick','Quick Tour','Explore Night Bloom in a practice copy','record'],
  ['import','Import audio and lyrics','Create','folder'],
  ['chorus','Assign artwork to a chorus','Create','layers'],
  ['auto','Auto-animate the timeline','Create','dice'],
@@ -30,12 +30,23 @@ export function guidePlan(id,s){
  const text=s.lines?[]:[words]
  const pad=step('Choose a Look','Click a thumbnail to see the artwork change at the playhead.','#pads','look','looks','#stage')
  const drop=step('Place it on the timeline','Drag a thumbnail to the Looks track. Release at the vertical guide.','#events','block','looks','#pads')
- const art=step('Shape the artwork','Click the sky, road or car. Adjust a slider in the panel beside it.','#screens','art','visual','#inspectOpen')
+ const art=s.bloom?step('Shape the flower','Move Outer petals or Depth. Play a few seconds to see your change in motion.','#bloomDials','art','botanical'):step('Shape the artwork','Click the sky, road or car. Adjust a slider in the panel beside it.','#screens','art','visual','#inspectOpen')
  const records=step('Play your record','Open Records, drag the vinyl to scrub, then use this same button to return to Studio.','#recordsOpen','returned','studio')
- const deliver=step('Choose a format','Open Outputs. Click an image to inspect its framing. The corner checkboxes build your export queue.','#outputs','board','studio')
  const exportStep=step('Review the queue','Open Export to check the file names, ranges and formats. Nothing renders until you confirm.','#exportOpen','exportOpen','outputs')
  const plans={
- quick:[pad,drop,art,records,deliver],
+ quick:[pad,drop,art,
+ step('Change the paper','Adjust Master Intensity. Watch the grain and ink on the petals.','#masterDial','stock','surface'),
+ step('Listen to the shape','Press Space to play, then choose a visualizer such as Contours.','#bank','signal','visualizers'),
+ step('Return to the flower','Choose Night Bloom to bring back your arrangement.','#bank [data-signal="0"]','flower','visualizers'),
+ step('Open Song Map','Open the map to inspect sections, lyrics and Looks side by side.','#mapSong','map','studio'),
+ step('Jump to the chorus','Choose Chorus on the left, then click a lyric on the right to seek there.',sheet+'.partList','jump','map',sheet+'.lineList'),
+ step('Compare Fixed and Motion','Play from the chorus. Switch Motion on chorus off to hold the complete line.','#bloomPhrase','fixed','type'),
+ step('Bring back the movement','Turn Motion on chorus back on. Verses stay fixed while the chorus moves.','#bloomPhrase','motion','type'),
+ step('Compare formats','Open Outputs and choose a different shape. Use Compare to see it beside YouTube.','#outputs','board','studio'),
+ records,
+ step('Save this version','Click Save to download your practice project with its audio and edits.','#collect','saved','studio'),
+ step('Find your copy','Open Projects. Choose Open and select the .avs file to work on a copy.','#projectMenu','library','studio')],
+
  import:[...attach,...(s.lines?[step('Review the sheet','Compare the lines and section headings. Update applies wording changes. Align uses the recording.','#paste','words','lyrics','#lineTrack')]:text)],
  align:[...attach,...text,step('Match the performance',s.scanning?'Alignment is running. Let it finish before reviewing the timing.':'Check your text first. Choose Align and let the vocal scan finish. Instrumental demos cannot supply real vocal timing.','#align','aligned','lyrics','#scanRail'),step('Check the entrances','Play a phrase, then click its text in Lyrics. Check the start and end times before choosing Confirm. Amber marks estimates.','#lyricList','review','lyrics','#play')],
  chorus:[...s.chorus?[]:[step('Mark a chorus','Mark the chorus on Sections, or insert [Chorus] in the lyric sheet before its first line and choose Update.','#sheet','section','lyrics','#applySheet')],
@@ -97,7 +108,7 @@ export function installShowMe(api){
    for(const [key,name,section,glyph] of catalog){
     if(q&&!(name+' '+section).toLowerCase().includes(q))continue
     if(key!=='quick'&&group!==section){group=section;list.append(make('small','category',section))}
-    add(name,glyph,()=>key==='quick'?practice(key):start(key),key==='quick'?'Practice · 1 min':'')
+    add(name,glyph,()=>key==='quick'?practice(key):start(key),key==='quick'?'Practice · Night Bloom':'')
    }
    if(!q||'keyboard shortcuts'.includes(q))add('Keyboard Shortcuts','keyboard',()=>$('help').click(),'?')
    if(!q||'about studio'.includes(q))add('About Studio','tour',()=>$('information').click())
@@ -150,13 +161,13 @@ export function installShowMe(api){
  function target(){
   if(!current)return null
   if(current.when==='returned'){
-   const description=window.recordsBridge?'Drag the record to scrub. Use Studio above to return to your timeline.':current.copy
+   const description=window.recordsBridge?'Drag the vinyl, explore Browse or try Immerse. Use Studio at the top to return.':current.copy
    if(copy.textContent!==description)copy.textContent=description
    return $('recordsOpen')
   }
   if(current.when==='board'&&current.target==='#outputs'&&api.state().outputs)return query('.artboards')
   if(current.when==='review'&&query('#sheetDialog[open] .timing'))return query('#sheetDialog[open] .actions .primary')||query('#sheetDialog[open] .timing')
-  if(current.when==='art'&&!$('palette').hidden)return query('#localRows input:not(:disabled)')||$('palette')
+  if(current.when==='art'&&current.go==='visual'&&!$('palette').hidden)return query('#localRows input:not(:disabled)')||$('palette')
   if(current.when==='linked'&&query('.pick26:not([hidden])'))return query('.pick26:not([hidden])')
   return query(current.target)
  }
@@ -215,6 +226,8 @@ export function installShowMe(api){
    for(const [selector,action] of [['.pad','look'],['#events .event','selected'],['#cutType button','transition'],['#auditionOutput','audition'],['#play','play'],['#projectMenu','library'],]){
     if(q.matches(selector))notify(action)
    }
+   if(q.dataset.signal!=null)notify(q.dataset.signal==='0'?'flower':'signal')
+   if(q.matches('.mapLine,.mapStamp,#sheetClose'))notify('jump')
    if(q.dataset.board){notify('board');if(q.dataset.board==='canvas')notify('canvas')}
    if(q.dataset.queue)queueMicrotask(()=>{const s=api.state();if(s.queue&&(id!=='canvas'||s.canvas))notify('queued')})
   }
@@ -222,7 +235,8 @@ export function installShowMe(api){
   schedule()
  },true)
  document.addEventListener('change',e=>{
-  if(e.target.closest('#localRows'))notify('art')
+  if(e.target.closest('#localRows,#bloomDials'))notify('art')
+  if(e.target.closest('#surface'))notify('stock')
   if(e.target.matches('#outputDock [data-axis]'))notify('framed')
  },true)
  document.addEventListener('keydown',e=>{

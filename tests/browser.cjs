@@ -4,7 +4,7 @@ async function check(p,url){
  const el=s=>p.locator(s).first(),click=s=>el(s).click(),wait=(n=510)=>p.waitForTimeout(n),key=k=>p.keyboard.press(k);
  await p.addInitScript(root=>{for(let [k,v]of Object.entries({tourDone:true,quality:'low',view:'both'}))if(!localStorage[root+k])localStorage.setItem(root+k,JSON.stringify(v))},root);
  const ready=async()=>{await p.waitForFunction(()=>document.querySelector('#busy').hidden,null,{timeout:80000});await wait()};
- await p.goto(url+'?canvas&demo');await ready();await key('ArrowRight');
+ await p.goto(url+'?canvas&rehearsal');await ready();await key('ArrowRight');
  const coords=()=>p.evaluate(()=>{
   const get=id=>document.getElementById(id),stage=get('stage').getBoundingClientRect();
   const a=['frame','portrait'].map(id=>get(id).getBoundingClientRect()).filter(r=>r.width>0);

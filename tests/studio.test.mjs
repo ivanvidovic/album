@@ -14,7 +14,7 @@ import {exposure} from '../src/engine/surface.js';
 import {driftAt} from '../src/engine/registration.js';
 import {zipSync,unzipSync,strToU8,strFromU8} from '../lib/zip.js';
 const root=fileURLToPath(new URL('../',import.meta.url)),frames=1056;
-const demo=()=>{const s={settings:structuredClone(album.settings),cues:album.initial(true),lines:[],sections:[]};prepare(s,frames);return s};
+const demo=()=>{const s={settings:structuredClone(album.settings),cues:Array.from({length:8},(_,i)=>({...album.initial()[0],frame:i*120,values:album.looks[i%5].values.slice(),cut:i?'step':'cut'})),lines:[],sections:[]};prepare(s,frames);return s};
 const plan=(...ops)=>({version:1,album:album.id,ops});
 const example=JSON.parse(readFileSync(join(root,'tools/example.json')));
 const edit=(s,...ops)=>applyPlan(s,plan(...ops),{frames});
@@ -27,8 +27,8 @@ test('the same seed reproduces cues, respects pins and leaves source objects int
  const s=demo();s.cues[2].pin=true;const old=structuredClone(s);
  const a=applyPlan(s,example,{frames}),b=applyPlan(s,example,{frames});
  assert.deepEqual(a,b);assert.deepEqual(s,old);assert(a.report.changed);
- assert.deepEqual(a.state.cues.find(v=>v.frame===237),old.cues[2]);
- assert(a.report.changedFrames.every(f=>f>=120&&f<470));
+ assert.deepEqual(a.state.cues.find(v=>v.frame===240),old.cues[2]);
+ assert(a.report.changedFrames.every(f=>f>=120&&f<480));
  assert.equal(a.state.delivery.profiles.canvas.frame.Zoom,110);
  assert.equal(a.state.delivery.profiles.youtube.frame.Zoom,100);
  assert.deepEqual(a.state.delivery.queue,['youtube','canvas'])
@@ -36,7 +36,7 @@ test('the same seed reproduces cues, respects pins and leaves source objects int
 test('all-or-nothing edits, fixed opening cue and strict parameters',()=>{
  const s=demo();s.cues[3].pin=true;const old=structuredClone(s);
  for(const op of [
-  {op:'look',frame:354,name:'Cover'},{op:'settings',values:{grain:120}},{op:'settings',values:{alias:1}},
+  {op:'look',frame:360,name:'Cover'},{op:'settings',values:{grain:120}},{op:'settings',values:{alias:1}},
   {op:'transition',frame:0,cut:'ink'},{op:'transition',frame:121,cut:'tear'},
   {op:'transition',frame:120,cut:'peel'},{op:'look',frame:frames,name:'Cover'},
   {op:'look',frame:11,values:[8,0,0,0,0,0]},{op:'frame',id:'canvas',scale:90},
@@ -335,7 +335,7 @@ test('Show me offers twelve live guides and an isolated five-action tour',()=>{
  assert.equal(guides.length,13)
  assert.equal(new Set(guides.map(c=>c[0])).size,guides.length)
  for(const [id] of guides)assert(guidePlan(id,s).every(x=>x.when&&x.copy&&x.target))
- assert.deepEqual(guidePlan('quick',s).map(x=>x.when),['look','block','art','returned','board'])
+ assert.deepEqual(guidePlan('quick',{...s,bloom:true}).map(x=>x.when),['look','block','art','stock','signal','flower','map','jump','fixed','motion','board','returned','saved','library'])
  assert.equal(guidePlan('align',s)[0].when,'audio')
  assert.equal(guidePlan('align',{...s,audio:true,awaiting:false})[0].when,'aligned')
  assert.equal(guidePlan('chorus',s)[0].when,'map')
@@ -347,7 +347,7 @@ test('Show me offers twelve live guides and an isolated five-action tour',()=>{
 import {cleanTitle,fitLines,palette,labels as sleeveLabels} from '../src/interface/record-label.js'
 test('Vinyl titles keep actual words and drop internal status suffixes',()=>{
  assert.equal(cleanTitle('American Fable · Rehearsal'),'American Fable')
- assert.equal(cleanTitle('The Open Road · Demo'),'The Open Road')
+ assert.equal(cleanTitle('Night Bloom · Demo'),'Night Bloom')
  assert.equal(cleanTitle('Another Rehearsal'),'Another Rehearsal')
  assert.equal(cleanTitle('  '),'Untitled')
  assert.equal(new Set(sleeveLabels).size,5)

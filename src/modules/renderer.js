@@ -1,5 +1,6 @@
 import {beginLayer} from './layers.js'
 import {isBloom} from '../../albums/night-bloom/project.js'
+import {aspectPose} from '../../albums/night-bloom/lettering.js'
 import {drawBloom} from '../../albums/night-bloom/scene.js'
 import {plate} from './editions.js'
 import {registration} from '../engine/registration.js';
@@ -252,12 +253,16 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   // Resolve the aperture once for the illustration and the lyric baseline.
   let bloomBox
   if(flower&&!s.signal&&!state.cover){
-   const width=board?.width??w,height=board?.height??h
-   const k=Math.min(width,height),reveal=state.bloomOpen??(state.listening||state.thumbnail&&state.sleevePose?0:1)
+   const origin=between?pose.from.board:board
+   const width=origin?.width??w,height=origin?.height??h
+   const k=board?Math.min(board.width,board.height):Math.min(width,height)
+   const reveal=state.bloomOpen??(state.listening||state.thumbnail&&state.sleevePose?0:1)
    const w0=k+(width-k)*reveal,h0=k+(height-k)*reveal
    const mix=lens??0
-   const cy=oy+540+((board?board.y+height/2:oy+540)-oy-540)*reveal
-   bloomBox={w:w0+(W/px/z-w0)*mix,h:h0+(H/px/z-h0)*mix,
+   // Express both centers in the common camera space before interpolating.
+   const offset=origin?origin.y+height/2-(origin.tall?426:0)-540:0
+   const cy=oy+540+offset*reveal
+   bloomBox={layout:state.bloomLayout??(lens!=null?aspectPose(W/H)*mix:aspectPose(width/height)*reveal),w:w0+(W/px/z-w0)*mix,h:h0+(H/px/z-h0)*mix,
     x:ox+960+((W*.5-left)/px/z-dx/z-ox-960)*mix,
     y:cy+((H*.5-top)/px/z-dy/z-cy)*mix}
   }
@@ -297,7 +302,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    const closingNow=tail?.mix>0
    const period=loop&&!live?1:Math.max(1,Math.round(clock.frames/480))
    g.save();g.translate(dim.x,dim.y)
-   drawBloom(g,{dim,s,phase:loop&&!live?p:mod(live?physical:f,clock.frames)*period/clock.frames,
+   drawBloom(g,{dim,s,layout:dim.layout,phase:loop&&!live?p:mod(live?physical:f,clock.frames)*period/clock.frames,
     features,index,beat:Math.min(1.5,beat*gain*1.65),title:state.name||'Night Bloom',artist:state.artist||'Soft Relay',
     from:closingNow?now.values:now.before,to:closingNow?head.values:values,mix:closingNow?tail.mix:now.progress,kind:closingNow?tail.kind:cue.cut})
    g.restore()

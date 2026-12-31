@@ -19,7 +19,7 @@ const report=(...a)=>console.log(new Date().toISOString().slice(11,19),...a)
   await p.route('**/*',route=>{
    const url=route.request().url(),u=new URL(url)
    if(!url.startsWith(home)||route.request().method()!=='GET'){errors.push('unexpected '+url);return route.abort()}
-   if(/american-fable|Lowdrag-Narrow|road-test|eye\.webp/.test(u.pathname))foreign.push(u.pathname)
+   if(/american-fable|Lowdrag-Narrow|eye\.webp/.test(u.pathname))foreign.push(u.pathname)
    if(section==='rehearsal'&&u.pathname.includes('/albums/american-fable/art/')&&u.pathname.endsWith('.png')){
     if(!interrupted){interrupted=u.pathname;return route.abort('failed')}
     if(u.pathname===interrupted&&u.searchParams.get('retry')==='1')attempts++

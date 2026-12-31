@@ -10,7 +10,7 @@ const src=path.resolve(__dirname,'..'),home='https://studio-fixture.github.io/al
  p.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,180))})
  await p.route('**/*',r=>{
   const req=r.request(),u=new URL(req.url()),f=path.join(src,u.pathname.slice(7)||'index.html')
-  if(!req.url().startsWith(home)||req.method()!=='GET'||!f.startsWith(src+'/')||/american-fable|Lowdrag-Narrow|eye\.webp|road-test/i.test(f.slice(src.length))||!fs.existsSync(f)){
+  if(!req.url().startsWith(home)||req.method()!=='GET'||!f.startsWith(src+'/')||/american-fable|Lowdrag-Narrow|eye\.webp/i.test(f.slice(src.length))||!fs.existsSync(f)){
    bad.push(u.pathname);return r.abort()
   }
   return r.fulfill({path:f})

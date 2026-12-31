@@ -16,7 +16,7 @@ Open Song Map to select a section or lyric. The eight Look cues, four markers an
 
 A fresh profile opens Night Bloom. Studio keeps a separate project ID for the new demo. Save a copy with Ctrl+S or Command+S before clearing browser storage. Import the .avs on 48.10 or later to work on an independent copy. The art is drawn by the app from the project parameters. The file contains the project and instrumental. There are no American Fable images, stems, lyrics or fonts embedded in the file.
 
-The previous demo is available at [The Open Road](https://ivanvidovic.github.io/album/?legacy-demo). The legacy artwork loads on demand. The private American Fable recording stays outside the public release. Open your own copy through the project picker. The desktop package also supports the master from Song Map.
+The legacy artwork loads on demand. The private American Fable recording stays outside the public release. Open your own copy through the project picker. The desktop package also supports the master from Song Map.
 
 ## Checks
 
