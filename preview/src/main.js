@@ -65,12 +65,13 @@ import {createBloom} from '../albums/night-bloom/scene.js'
 import {albumLook} from './interface/threads.js'
 const album={...legacy,looks:structuredClone(bloomLooks),slots:petals,panelIds:null}
 let botanical,landscape,loadingLandscape,master,upgradeFactoryMap
+const ensureDisplayFace=()=>loadDisplayFace().catch(()=>issue('Lowdrag Narrow is unavailable.'))
 const forBotanical=s=>isBloom(s)||s?.edition!=null
 async function prepareLandscape(){
  if(landscape)return landscape
  if(!loadingLandscape)loadingLandscape=(async()=>{
   const [{loadArtwork,createScene},factory,catalog46]=await Promise.all([
-   import('../albums/american-fable/scene.js'),import('../albums/american-fable/master.js'),readFills(),loadPrint()
+   import('../albums/american-fable/scene.js'),import('../albums/american-fable/master.js'),readFills(),loadPrint(),ensureDisplayFace()
   ])
   const art=await loadArtwork()
   master=factory.master;upgradeFactoryMap=factory.upgradeFactoryMap
@@ -106,7 +107,7 @@ async function openBloom(restoring=false){
 import {readFills,prepareFills,plateKey} from './modules/fills.js'
 import {fillEditor} from './interface/fill-editor.js'
 
-import {faces,initFaces,localFont,localIndex,lowdragIndex} from '../assets/fonts/library.js';
+import {faces,initFaces,loadDisplayFace,localFont,localIndex,lowdragIndex} from '../assets/fonts/library.js';
 
 import {clamp,canvas,levelAt,poseAt,insertAt,same} from './engine/scene.js';
 import {Transport,memory} from './engine/audio.js';
@@ -1202,7 +1203,7 @@ function tab(name,target=null,keepView=false){
   else if(selection!==null)hidePalette();
 
   if(name==='looks'&&old!=='looks')paintBank();
-  if(name==='type'){lineField();showAxes();outlineType()}
+  if(name==='type'){ensureDisplayFace().then(()=>mark());lineField();showAxes();outlineType()}
   if(name==='lyrics'&&old!=='lyrics')refreshLyrics();
 
   for(const el of all('[data-tab]')){
@@ -1333,6 +1334,7 @@ async function setSong(file,restoring=false,pack=null){
     }
     if(seq!==newTrack)return;
     const target=pack?.state||record.state
+    if(target?.settings?.face===lowdragIndex)await ensureDisplayFace()
     const nextScene=forBotanical(target)||(!target&&(id===bloomId||isEdition(id)))?botanical:await prepareLandscape()
     if(seq!==newTrack)return
     if(oldReady)saveDesk(true);
@@ -2073,7 +2075,7 @@ function bind(){
 async function init(){
   initIcons(el=>keys?.hint(el));theme(false);document.title='Studio'+(preview?' · Preview':'');
   clock.loop=storage('loop',true);
-  const [font]=await Promise.all([media.get(root+'font').catch(()=>null),loadPrints(),initFaces().catch(()=>issue('A font is unavailable.'))])
+  const [font]=await Promise.all([media.get(root+'font').catch(()=>null),loadPrints(),initFaces({deferDisplay:true}).catch(()=>issue('A font is unavailable.'))])
   if(font)try{fontFile=font;await localFont(font)}catch{issue('Please reload your local typeface.')}
   scene=botanical=createBloom()
   paletteSource(s=>s.delivery?previewData(s,clock.frames,clock.cover,96):null)

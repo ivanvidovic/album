@@ -19,10 +19,23 @@ export const faces=[
  ['caveat','Caveat','Hand','Caveat',700,1]
 ];
 let variants=new Map(),fonts=new Map(),local=null,serial=0;
-export async function initFaces(){
+// Register the older display face on demand. A clean botanical project
+// should never preload the font that belongs to the landscape sleeve.
+let legacyFace
+export function loadDisplayFace(){
+ if(!legacyFace)legacyFace=(async()=>{
+  const [file,,,name,weight]=faces[lowdragIndex]
+  const url=new URL('./'+file+'.otf',import.meta.url)
+  const face=await new FontFace(name,'url("'+url.href+'")',{weight:String(weight)}).load()
+  document.fonts.add(face)
+ })().catch(e=>{legacyFace=null;throw e})
+ return legacyFace
+}
+export async function initFaces({deferDisplay=false}={}){
  await Promise.all(faces.map(async ([file,,,name,weight,,axes])=>{
   if(file==='local')return;
-  const buf=await fetch(new URL('./'+file+(file==='Lowdrag-Narrow'?'.otf':'.woff2'),import.meta.url)).then(r=>r.arrayBuffer());
+  if(file==='Lowdrag-Narrow')return deferDisplay?undefined:loadDisplayFace()
+  const buf=await fetch(new URL('./'+file+'.woff2',import.meta.url)).then(r=>r.arrayBuffer());
   fonts.set(file,buf);
   const face=new FontFace(name,buf,{weight:axes?axes[0][2]+' '+axes[0][3]:String(weight)});
   await face.load();document.fonts.add(face)
