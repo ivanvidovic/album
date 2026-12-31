@@ -344,27 +344,19 @@ export function markerPose(f,start,stop,x0,x1,em,bounce,normalized=true){
 }
 
 // Printed once, in local coordinates. The same specks travel with the sun.
-const punches=new WeakMap(),noArt={};
+const punches=new WeakMap(),mips=new WeakMap(),noArt={};
 function punch(art){
  const key=art||noArt;
  if(punches.has(key))return punches.get(key);
- const c=document.createElement('canvas');c.width=c.height=256;
- const g=c.getContext('2d');g.translate(128,128);
+ const c=document.createElement('canvas');c.width=c.height=512;
+ const g=c.getContext('2d');g.scale(2,2);g.translate(128,128);
  function disk(x,y,r,color){
   g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=color;g.fill()
  }
- function edge(r,x,y,seed){
-  g.beginPath();
-  for(let i=0;i<138;i++){
-   const a=i*Math.PI/69,n=r+(hash(seed+i)%1000/1000-.5)*2.3+Math.sin(a*5)*.76;
-   g.lineTo(x+n*Math.cos(a),y+n*Math.sin(a))
-  }
-  g.closePath()
- }
- // A small dark registration offset and a narrow unprinted paper rim.
- edge(111,4,8,906);g.fillStyle='#2c231e';g.fill();
- edge(111,0,0,321);g.fillStyle='#fff0be';g.fill();
- edge(104,-1,1,13);g.fillStyle='#f3b72e';g.fill();
+ // Circular edges at double resolution. Keep the print, rim and offset.
+ disk(4,8,111,'#2c231e');
+ disk(0,0,111,'#fff0be');
+ disk(-1,1,104,'#f3b72e');
  g.save();g.clip();
  if(art?.sun){g.globalAlpha=.42;g.drawImage(art.sun,art.sun.width*.43,art.sun.height*.36,98,98,-108,-108,216,216);g.globalAlpha=1}
  // Angled halftone shadow with a soft ink shoulder. Keep the highlight warm.
@@ -395,5 +387,18 @@ function sunToken(g,x,y,r,art,angle,press,weight){
  }
  const n=r*128/111;
  g.translate(0,r*press*.08);g.scale((1+press*.075)*weight,(1-press*.085)*weight);
- g.imageSmoothingQuality='high';g.drawImage(punch(art),-n,-n,n*2,n*2);g.restore()
+ // Filter down in powers of two before the final, often rotated draw.
+ // This also works on renderers that ignore imageSmoothingQuality.
+ const m=g.getTransform(),pixels=2*n*Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d));
+ let sprite=punch(art);
+ while(sprite.width>32&&sprite.width>=pixels*2){
+  if(!mips.has(sprite)){
+   const c=document.createElement('canvas');c.width=c.height=sprite.width/2;
+   const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(sprite,0,0,c.width,c.height);mips.set(sprite,c)
+  }
+  sprite=mips.get(sprite)
+ }
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ g.drawImage(sprite,-n,-n,n*2,n*2);g.restore()
 }

@@ -57,7 +57,7 @@ export function guidePlan(id,s){
  art:[art,step('Preview the movement','Play through the adjustment. A linked control updates the other formats too.','#play','play','timeline')],
  move:[...s.blocks?[]:[drop],step('Move a Look','Drag from the middle of an unlocked block. Release when its edge aligns with a nearby cut. Alt-drag copies.','#events','block','timeline','#snap')],
  cut:[...s.blocks>1?[]:[drop],step('Select a cut','Click a Look after the opening shot to select its incoming transition.','#events','selected','timeline'),
- step('Pick a transition','Choose a transition. Use Duration to set its length and the preview button to audition it.','#cutType','transition','motion','#listenCut')],
+ step('Pick a transition','Hover over a symbol to see its motion. Choose a transition and set its duration.','#cutType','transition','motion','#cutType button')],
  frame:[step('Choose a frame','Select an output thumbnail. This focuses the controls without changing the queue.','.artboards','board','outputs'),
  step('Frame the artwork','Increase Scale to unlock horizontal and vertical movement. Drag the preview to reposition it.','[data-axis="Zoom"]','framed','outputs','#screens')],
  canvas:[...s.canvas?[]:[step('Include Canvas','Check the corner of the Canvas tile to include it in your export.','[data-queue="canvas"]','queued','outputs')],

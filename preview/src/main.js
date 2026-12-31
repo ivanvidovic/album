@@ -13,7 +13,7 @@ import {score,tones} from './interface/score.js';
 import {intervals,keepPins,refreshGaps,splitBlock,removeBlocks,clipboard,pasteBlocks,duplicateBlocks,moveBlocks,putBlock} from './modules/blocks.js';
 import {restoreMissingWord,types,partType,uid,tags,identify,wordFrame,newPart,setPart,mergePart,sheetText,structureFromSheet,headings,retimeText,targetFrame,advance,followLinks,copySection} from './modules/structure.js';
 import {wordAudition} from './modules/audition.js';
-import {needsReview,tightCue} from './modules/reading.js';
+import {needsReview,tightCue,confirmReading,rememberReading} from './modules/reading.js';
 import {recordPreferences} from './modules/record-preferences.js';
 import {projectPanel} from './interface/projects.js';
 import {scanView} from './interface/scan-view.js';
@@ -513,21 +513,13 @@ function setRipple(){
  ripple=!ripple;put('ripple',ripple);pressed($('ripple'),ripple);
  status(ripple?'Ripple on · Later clips follow':'Ripple off')
 }
-function previewSelection(kind){
+function loopSelection(){
  if(audition){stopPreview();return}
- const isCut=kind==='transition';
- let pair=bounds(state,picked,clock.frames);
- let i=selected;
- if(isCut){
-  if(!i)i=1;
-  const q=state.cues[i];if(!q)return status('Add another look to audition its transition');
-  const next=state.cues[i+1]?.frame??clock.frames;
-  const t=boundary(state.cues,i,clock.frames);pair=[Math.max(0,t.start-18),Math.min(clock.frames,next,t.end+24)]
- }
+ const kind='selection',pair=bounds(state,picked,clock.frames);
  if(!pair)return status('Select clips to loop');
  audition={kind,frame:clock.frame,range:clock.range,loop:clock.loop,playing:clock.playing};
  clock.pause();clock.loop=true;clock.range=pair;seek(pair[0],true);
- $('previewExit').textContent=(isCut?'Audition':'Selection loop')+'  ×';$('previewExit').hidden=false;
+ $('previewExit').textContent='Selection loop  ×';$('previewExit').hidden=false;
  $('deck').classList.add('previewing');pressed($('loop'),true);ui.overlays();start()
 }
 function stopPreview(resume=true){
@@ -577,8 +569,7 @@ function durationRack(host,recipe=null){
  face.numbers=data;
  const swap=E('button','mini cutVariation');
  swap.type='button';icon(swap,'dice');label(swap,'New variation · Keep timing and material settings');
- const anchor=head.querySelector('#listenCut');
- head.insertBefore(data,anchor);head.insertBefore(swap,anchor);head.classList.add('cutHead');
+ head.append(data,swap);head.classList.add('cutHead');
  const glass=canvas(172,172);glass.className='transitionLoupe';
  label(glass,'Detail · Point at the artwork to magnify a region');
  const panel=E('div','materialControl');
@@ -694,7 +685,7 @@ function durationText(control,caps=spanLimits(state.cues,cutTargets(),clock.fram
  control.setAttribute('aria-valuetext',out.textContent)
 }
 function applyCut(kind){
- // A preset edits only the cue. Audition and its shortcut own the transport.
+ // Preset selection edits the cue without touching the transport.
  if(!Object.hasOwn(techniques,kind))return;
  const ids=cutTargets();
  if(!ids.length&&looks().some(i=>state.cues[i]?.pin))return;
@@ -764,7 +755,7 @@ function quickTools(type,n){
 function menu(e,track=picked.track){
  const lyric=track==='lines',wave=track==='wave',n=wave?0:picked.ids.length,items=[];
  const add=(name,glyph,key,fn,off=false)=>{
-  const action=({I:'in',O:'out','0':'fit',A:'audition','⇧ L':'selection','⇧ 0':'fitPick','Ctrl C':'copy','Ctrl V':'paste',P:'pin','Ctrl D':'duplicate','Ctrl A':'all',Del:'remove',S:'snap'})[key];
+  const action=({I:'in',O:'out','0':'fit','⇧ L':'selection','⇧ 0':'fitPick','Ctrl C':'copy','Ctrl V':'paste',P:'pin','Ctrl D':'duplicate','Ctrl A':'all',Del:'remove',S:'snap'})[key];
   items.push({name,glyph,key:action?keys.format(action).split('  /  ')[0]:key,fn,off})
  };
  if(wave){
@@ -778,7 +769,6 @@ function menu(e,track=picked.track){
  }else if(n){
   if(!lyric){
    add('Open Motion','motion','',()=>rackTab('motion','cuts'));
-   add('Audition','audition','A',()=>previewSelection('transition'),state.cues.length<2);
    add('Timing Link','chain','',timingLink,!editable().length);
    add('Save Look','save','',()=>saveCustom(selectedCue().values));
    add('Tags & note','noteCue','',tagLooks,!editable().length);
@@ -789,7 +779,7 @@ function menu(e,track=picked.track){
   }
   add('Create Section','structure','⇧ M',()=>editSection());
   add('Split at Playhead','scissors','Ctrl K',splitHere);
-  add('Loop Selection','loop','⇧ L',()=>previewSelection('selection'));
+  add('Loop Selection','loop','⇧ L',loopSelection);
   add('Zoom to Fit','magnify','⇧ 0',()=>ui.fitSelection());
   items.push(null);
   if(!lyric){
@@ -1298,7 +1288,6 @@ function panel(){
   addControls('sizeDials',typeDials);
   choices($('cutType'),'Transitions',cuts,'tiles').onchange=e=>applyCut(e.target.value);
   strokeControl=durationRack($('durationPanel'));followLoupe(mark);
-  $('listenCut').onclick=()=>previewSelection('transition');
   for(const b of all('[data-rate]'))b.onclick=()=>{before();state.settings.printFps=+b.dataset.rate;save();sync()};
   $('rateReset').onclick=()=>{before();state.settings.printFps=album.settings.printFps;save();sync()};
   function resetGroup(keys,localKeys=[]){
@@ -1423,11 +1412,12 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
      for(const [key,def] of Object.entries(defaultsFor(state.edition)))if(!Number.isFinite(prior[key]))prior[key]=def
      if(!Number.isInteger(prior.palette)||!stock[prior.palette])prior.palette=state.edition
     }
-    if(!Object.hasOwn(prior,'markWidth')){prior.markWidth=100;prior.taper=0}
+    if(!Object.hasOwn(prior,'markWidth')){prior.markWidth=100;prior.taper??=0}
     if(prior.wiggleHz==null){prior.wiggleFps??=12;prior.wiggleHz=prior.wiggleFps}
     state.settings={...structuredClone(album.settings),wiggle:0,...prior};
     state.settings.seconds=clamp(Math.round((Number(state.settings.seconds)||8)*24),72,192)/24;
-    state.recipe={...structuredClone(baseline),...state.recipe};state.lines??=[];state.sections??=[];state.words??=[];
+    state.recipe={...structuredClone(baseline),...state.recipe};state.lines??=[];
+    for(const line of state.lines)rememberReading(line);state.sections??=[];state.words??=[];
     const deliveryLibrary=storage('deliveries',[]);
     const preferred=fresh&&deliveryLibrary.find(e=>e.name===storage('favoriteOutput',''));
     prepare(state,clock.frames,preferred?preferred.delivery:state.delivery);
@@ -2058,7 +2048,7 @@ function bind(){
     case 'openProject':return $('projectFile').click();
     case 'compose':case 'outputs':return workspace(action==='outputs');
     case 'outputPlay':if(outputMode)auditionOutput(activeId());return;
-    case 'audition':case 'selection':return previewSelection(action==='audition'?'transition':'selection');
+    case 'selection':return loopSelection();
     case 'solo':if(!guides.isolate(over>=0?over:selection))status('Hover or select a mountain to isolate it');return;
     case 'in':case 'out':{
      const k=action==='in'?'i':'o';
@@ -2258,7 +2248,6 @@ function syncPin(){
  box.disabled=disabled;
  $('cutName').textContent=disabled?'Pinned':!rows.length?'Default':rows.length>1?rows.length+' Looks':'Selected Look'
  label($('cutName'),(!rows.length?'For future Looks':'For the selection')+' · '+titleOf(cut))
- $('listenCut').disabled=state.cues.length<2;
  const caps=spanLimits(state.cues,cutTargets(),clock.frames)
  const step=caps.size?Math.max(...Array.from(caps.keys(),i=>state.cues[i].span||spanDefault)):rows[0]?.span||state.recipe.span||spanDefault;
  const limit=durationLimit();
@@ -3984,7 +3973,7 @@ function editLyric(index,adding=false){
    l.starts=times.map(f=>f/(end-start));l.estimated=false
   }else if(input.value.trim()!==l.text.trim()){delete l.starts;l.estimated=true}
   if(index&&lines[index-1].end>start)lines[index-1].end=start;
-  Object.assign(l,{frame:start,end,text:input.value.trim(),locked:true,review:false,sample:false});
+  Object.assign(l,{frame:start,end,text:input.value.trim(),sample:false});confirmReading(l);
   applyLines(lines);seek(start);closeSheet();guide36?.notify('review');
   if(next===true){
    let n=state.lines.findIndex((q,j)=>j>index&&needsReview(q));
@@ -4496,7 +4485,7 @@ function setupBeta(){
  $('review').oncontextmenu=e=>{
   e.preventDefault()
   const rows=picked.track==='lines'?picked.ids.filter(i=>state.lines[i]&&needsReview(state.lines[i])):[]
-  const approve=list=>{before();for(const l of list){l.review=false;l.locked=true}save();refreshLyrics();ui.icons();mark();guide36?.notify('review')}
+  const approve=list=>{before();for(const l of list)confirmReading(l);save();refreshLyrics();ui.icons();mark();guide36?.notify('review')}
   openMenu(e,'Confirm timing and lock',[
    {name:'Selected lines',key:String(rows.length),glyph:'check',off:!rows.length,fn:()=>approve(rows.map(i=>state.lines[i]))},
    {name:'All flagged lines',key:'',glyph:'all',fn:()=>approve(state.lines.filter(needsReview))}
@@ -4753,7 +4742,16 @@ async function official(id=masterId,seq=++newTrack){
  }
  const res=await fetch(new URL('../albums/american-fable/'+(recorded?'master':'rehearsal')+'.wav',import.meta.url))
  if(!res.ok)throw Error('Extract the complete American Fable album folder.')
- const s=recorded?master(freshSong(id,recordedFrames)):rehearse(freshSong(id,5040))
+ // The dedicated desktop package pairs the user's project metadata with
+ // its original recording. The local library path above always takes priority.
+ let s
+ if(recorded&&document.documentElement.hasAttribute('data-private-master')){
+  const seed=await fetch(new URL('../albums/american-fable/seed.private.json',import.meta.url),{cache:'no-store'})
+  if(!seed.ok)throw Error('The private project is missing. Extract the full Studio folder.')
+  const pack=await seed.json()
+  if(pack.version!==1||pack.album!==album.id||pack.frames!==recordedFrames||!pack.state?.settings)throw Error('Check the private project and recording.')
+  s=pack.state
+ }else s=recorded?master(freshSong(id,recordedFrames)):rehearse(freshSong(id,5040))
  const file=new File([await res.blob()],recorded?'American Fable.wav':'American Fable · Untimed.wav',{type:'audio/wav'})
  if(seq!==newTrack)return
  closeSheet()

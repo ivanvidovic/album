@@ -3,8 +3,16 @@ import {wordStarts} from './lyrics.js';
 import {levelAt,clamp} from '../engine/scene.js';
 const fps=24;
 const ease=u=>u*u*(3-2*u);
+// A review covers one text and timing revision. Locks also protect alignment.
+const readingKey=l=>JSON.stringify([l.text,l.frame,l.end,l.starts??null]);
+export function confirmReading(l){
+ l.locked=true;l.review=false;l.readingApproval=readingKey(l)
+}
+export function rememberReading(l){
+ if(l.locked&&!l.review&&l.readingApproval==null)l.readingApproval=readingKey(l)
+}
 export function tightCue(l){
- if(!l||l.sample||l.locked&&!l.review)return false;
+ if(!l||l.sample||!l.review&&(l.readingApproval!=null?l.readingApproval===readingKey(l):l.locked))return false;
  const sec=(l.end-l.frame)/fps;
  const words=l.text.trim().split(/\s+/).length;
  return sec<.58||words>sec*4.3||l.text.trim().length>sec*19
