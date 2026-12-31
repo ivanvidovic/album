@@ -33,7 +33,7 @@ import {installWheel} from './interface/wheel.js';
 import {wiggleDial} from './interface/wiggle.js';
 import {typeTarget} from './interface/type-target.js';
 let hovered=null,lettering,viewport,detail=false,detailTimer;
-import {choices,optionRow,cuts,motion,waves} from './interface/choices.js';
+import {previewGlyph,choices,optionRow,cuts,motion,waves} from './interface/choices.js';
 import {emptyPick,exclusive,bounds,plan,copies,pulseGrid,reroll} from './modules/edit.js';
 import {openMenu,closeMenu,attachControls,installGuides} from './interface/tools.js';
 import {beginTurn,finishTurn} from './engine/turn.js';
@@ -316,7 +316,6 @@ function save(){
   mark();
 }
 function before(frame){
-  if(audition?.kind==='once')stopPreview();
   const a=snapShot(frame);
   if(undo.at(-1)!==a)undo.push(a);
   if(undo.length>120)undo.shift();redo=[];
@@ -536,7 +535,6 @@ function stopPreview(resume=true){
  const old=audition;audition=null;clock.silent=false;if($('auditionOutput'))pressed($('auditionOutput'),false);
  clock.pause();if(old.kind==="flow")clock.reviewRate=1;clock.loop=old.loop;clock.range=old.range;seek(old.frame,true);
  $('previewExit').hidden=true;$('deck').classList.remove('previewing');ui.overlays();buttonStatus();
- if(old.kind==='once'){selected=old.selected;ui.resume(old.zoom);syncCut()}
  if(old.kind==='flow'){ui.resume(old.zoom);flowPanel.endReview()}
  pressed($('loop'),old.loop);if(resume&&old.playing)start();return true
 }
@@ -695,31 +693,12 @@ function durationText(control,caps=spanLimits(state.cues,cutTargets(),clock.fram
  }
  control.setAttribute('aria-valuetext',out.textContent)
 }
-function previewCut(kind,recipe=null){
- if(!ready||take||exporting||armed||!clock.data)return
- const cues=state.cues
- const i=(!recipe&&cutTargets()[0])||cues.findIndex((q,j)=>j>0&&!q.gap&&!cues[j-1].gap&&q.frame>=clock.frame)
- const index=i>0?i:cues.findIndex((q,j)=>j>0&&!q.gap&&!cues[j-1].gap)
- if(index<1)return
- // A default or recipe is auditioned without altering the example boundary.
- const source=recipe||(!cutTargets().length?state.recipe:null)
- const copy=cues.slice(),q=cues[index]
- if(source)copy[index]={...q,cut:kind,span:source.span,placement:source.placement||'center',stroke:source.stroke,tuning:source.tuning}
- const t=boundary(copy,index,clock.frames)
- const from=Math.max(cues[index-1].frame,t.start-15),to=Math.min(cues[index+1]?.frame??clock.frames,t.end+18)
- audition={kind:'once',frame:clock.frame,range:clock.range,loop:clock.loop,playing:clock.playing,selected,cues:copy,to,zoom:ui.snapshot()}
- clock.pause();clock.loop=false;clock.range=[from,to];seek(from,true)
- $('previewExit').textContent='Preview Transition  ×';$('previewExit').hidden=false
- $('deck').classList.add('previewing');pressed($('loop'),false);ui.overlays();start()
- // Stop audio on the audio clock even if a frame is delayed.
- if(clock.source)clock.source.stop(clock.epoch+(to-from)/clock.fps)
-}
 function applyCut(kind){
- if(audition)stopPreview()
+ // A preset edits only the cue. Audition and its shortcut own the transport.
  if(!Object.hasOwn(techniques,kind))return;
  const ids=cutTargets();
  if(!ids.length&&looks().some(i=>state.cues[i]?.pin))return;
- if(ids.length?ids.every(i=>state.cues[i].cut===kind):state.recipe.cut===kind)return previewCut(kind);
+ if(ids.length?ids.every(i=>state.cues[i].cut===kind):state.recipe.cut===kind)return;
  before();
  if(!ids.length)state.recipe.cut=kind;
  const fresh=[];
@@ -730,7 +709,7 @@ function applyCut(kind){
   q.cut=kind;q.span??=state.recipe.span;q.seed??=q.frame
  }
  initialize(state.cues,fresh);
- live=null;save();ui.icons();ui.clips();syncCut();previewCut(kind)
+ live=null;save();ui.icons();ui.clips();syncCut()
 }
 function rackTab(name,target='top',keepView=false){
  if(outputMode)workspace(false);
@@ -901,7 +880,7 @@ function seek(f,keep=false){
   ui.tick(false);mark();
   const i=levelAt(state.cues,clock.frame);
   if(!keep&&picked.ids.length)choose(emptyPick(picked.track));
-  if(audition?.kind!=='once'&&(!picked.ids.length||picked.track==='lines')&&i!==selected){selected=i;syncCut()}
+  if((!picked.ids.length||picked.track==='lines')&&i!==selected){selected=i;syncCut()}
 }
 function arm(){
   stopPreview(false);
@@ -967,7 +946,6 @@ function display(now){
   }
   if(!ready||exporting)return;
   const {frame:f,time,elapsedFrame}=clock.position();
-  if(audition?.kind==='once'&&(elapsedFrame>=audition.to||time>=clock.duration))return stopPreview();
   if(clock.playing&&!clock.loop&&time>=clock.duration)pause();
   let frame=f;
   if(initialIdle)frame=Math.floor(now/1000*album.fps);
@@ -1002,7 +980,7 @@ function display(now){
       pad.classList.toggle('active',active);pad.setAttribute('aria-pressed',String(active));
     }
   }
-  if(audition?.kind!=='once'&&(clock.playing||take)&&(!picked.ids.length||picked.track==='lines')&&selected!==levelAt(state.cues,f)){selected=levelAt(state.cues,f);syncCut()}
+  if((clock.playing||take)&&(!picked.ids.length||picked.track==='lines')&&selected!==levelAt(state.cues,f)){selected=levelAt(state.cues,f);syncCut()}
   refreshChoices();dirty=false;current=frame;
 }
 function loop(now){
@@ -1131,8 +1109,7 @@ function render(frame,values,s,elapsedFrame,liveTime){
   }
   return cfg
  }
- const preview=audition?.kind==='once'?{...state,cues:audition.cues}:state;
- const idle=initialIdle&&!clock.playing,video=idle?{...state,settings:{...s,cycleLooks:false},cues:[{frame:0,cut:'cut',values}],lines:[]}:preview;
+ const idle=initialIdle&&!clock.playing,video=idle?{...state,settings:{...s,cycleLooks:false},cues:[{frame:0,cut:'cut',values}],lines:[]}:state;
  const cfg=artistPreview||tempType!=null?{...video,settings:{...video.settings,...(artistPreview||{}),pattern:tempType??s.pattern}}:video;
  const artOverride=live?.values||(idle?values:null);
  // Ambient artwork can run before Play. Lyrics always use the transport.
@@ -1144,7 +1121,7 @@ function render(frame,values,s,elapsedFrame,liveTime){
   wideOutput.draw(frame,playback(liveView(viewState(false,cfg),idle?frame:elapsedFrame)),clock,artOverride,null,text);
  }
  if(view!=='wide'){
-  const right=viewState(true,artistPreview||tempType!=null?cfg:preview),b=right.settings.board;
+  const right=viewState(true,artistPreview||tempType!=null?cfg:state),b=right.settings.board;
   if(view==='tall'||state.delivery.focus===state.delivery.other)right.soloCanvas=true;
   const local=idle?frame:(take?frame:elapsedFrame)-b.start;
   if(parked&&!b.loop)right.typeFrame=clock.frame;
@@ -2195,7 +2172,6 @@ const popup=$('sheetDialog'),body=$('sheetContent');
 const nearby=contextSheet(popup)
 let cuePlayer=null;
 function closeSheet(){if(!exporting){
- if(audition?.kind==='once')stopPreview();
  if(cuePlayer){cuePlayer.stop();cuePlayer=null;forcedText=null}
  popup.close();$('tip').hidden=true;mark()}}
 function sheet(title,floating=false){
@@ -2945,7 +2921,7 @@ function generate(showRange=false,part=null){
   const span=slider(foot,'Duration',2,Math.max(2,clock.frames),1,recipe.span,x=>recipe.span=x,baseline.span,' f',noop,noop);
   const autoStroke=durationRack(foot,recipe);
   const showCut=()=>{autoStroke.draw([recipe]);current.textContent=titleOf(recipe.cut);suspend(span,recipe.cut==='cut');mark()};
-  sel.onchange=()=>{if(audition)stopPreview();recipe.cut=sel.value;showCut();previewCut(recipe.cut,recipe)};showCut();
+  sel.onchange=()=>{recipe.cut=sel.value;showCut()};showCut();
   const n=E('input');Object.assign(n,{type:'number',value:recipe.seed,min:0,max:999999,step:1});field('Seed',n,knobs);n.oninput=()=>recipe.seed=+n.value;
   const details=E('div','duo weights');knobs.append(E('hr'),E('b','','Image Weights'),details);
   album.looks.slice(0,5).forEach((v,i)=>slider(details,v.name,0,100,1,Math.round(recipe.weights[i]*50),x=>recipe.weights[i]=x/50,50,'',noop,noop))
@@ -5264,7 +5240,7 @@ $('recordsOpen').onclick=async()=>{
  const needsReframe=()=>isBloom(state)||sourceId()!==coverId(state)
  const progress=()=>journey?.active?travelCurve(journey.progress,.045,.81):1
  let painted=-1
- window.recordsBridge={recordPreferences,recordPointer,portalBusy(on){
+ window.recordsBridge={previewGlyph,recordPreferences,recordPointer,portalBusy(on){
   document.body.classList.toggle('portalTravel',on)
   if(!on)waitingForMove=true
  },showBar,pointBox,createTide,band:createBand(),appearance:()=>stylings.sync(),timelineState:()=>state,needle:playhead(),gallery:b=>stylings.gallery(b),bindLooks:b=>stylings.bind(b),closeLooks:()=>stylings.close(),glidePose,travel,mode36,turnGlyph,bindContextRange,press,wax,listed,include,prepareEdition,examples,travelCurve,travelDuration,gridDuration,playerTracks,

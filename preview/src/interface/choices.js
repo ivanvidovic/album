@@ -52,7 +52,8 @@ export function choices(host,name,rows,style='',index=0){
   b.addEventListener('click',()=>{
    if(b.disabled)return;value=i;partial=[];refresh();host.dispatchEvent(new Event('change',{bubbles:true}))
   });
-  if(host.id==='cutType')transitionIcon(b,key)
+  if(rows===cuts)transitionIcon(b,key)
+  if(rows===motion)lyricIcon(b,key)
   host.append(b);return b
  });
  function refresh(){
@@ -100,36 +101,81 @@ export function optionRow(parent,name,items,initial){
  return choices(host,name,labels[name]||items,'inline',initial)
 }
 
-// Tiny, deterministic material studies. Never start a scene renderer on hover.
+
+// One short gesture, scoped to the control's own document (including Records).
+// Pointer focus must not replay the gesture when the user clicks.
+export function previewGlyph(button,paint,reset,turn=0){
+ const view=button.ownerDocument.defaultView
+ const quiet=view.matchMedia('(prefers-reduced-motion: reduce)')
+ let frame=0,amount=0,inside=false,leaving=false
+ function end(){
+  view.cancelAnimationFrame(frame);frame=amount=0;leaving=false;reset()
+ }
+ function play(){
+  if(button.disabled||quiet.matches||frame&&!leaving)return
+  view.cancelAnimationFrame(frame);leaving=false
+  const start=view.performance.now()-amount*800
+  function tick(now){
+   if(quiet.matches||button.disabled||!button.isConnected||button.closest('[hidden]'))return end()
+   amount=Math.max(0,(now-start)/800)
+   if(amount>=1)return end()
+   paint(amount)
+   frame=view.requestAnimationFrame(tick)
+  }
+  frame=view.requestAnimationFrame(tick)
+ }
+ function settle(){
+  if(!frame||leaving)return
+  view.cancelAnimationFrame(frame);leaving=true
+  const from=amount,to=from<turn?0:1,start=view.performance.now()
+  function tick(now){
+   const u=Math.max(0,(now-start)/165)
+   if(u>=1||quiet.matches||!button.isConnected||button.closest('[hidden]'))return end()
+   amount=to+(from-to)*(1-u)**2
+   paint(amount)
+   frame=view.requestAnimationFrame(tick)
+  }
+  frame=view.requestAnimationFrame(tick)
+ }
+ button.addEventListener('pointerenter',e=>{
+  if(e.pointerType==='touch'||e.buttons)return
+  inside=true;play()
+ })
+ const leave=()=>{inside=false;settle()}
+ button.addEventListener('pointerleave',leave)
+ button.addEventListener('pointercancel',leave)
+ button.addEventListener('focus',()=>{if(!inside&&button.matches(':focus-visible'))play()})
+ button.addEventListener('blur',()=>{if(!inside)settle()})
+}
+
+// Preserve the actual material silhouette, including the stepped and torn edges.
 function transitionIcon(button,kind){
  const svg=button.querySelector('svg')
- let frame=0
- const clear=()=>{cancelAnimationFrame(frame);svg.style.clipPath=''}
- button.addEventListener('pointerleave',clear)
- button.addEventListener('blur',clear)
- function show(){
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches||button.disabled)return
-  clear()
-  const start=performance.now()
-  function run(t){
-   const u=Math.min(1,(t-start)/620),p=(1-(1-u)**2)*110
-   if(u>=1||!svg.isConnected){clear();return}
-   if(kind==='cut')svg.style.clipPath='inset(0 '+(u<.19?50:0)+'% 0 0)'
-   else if(['ink','burn','spatter','print'].includes(kind))svg.style.clipPath='circle('+p+'% at 45% 54%)'
-   else{
-    const rows=kind==='pixel'?6:kind==='step'?3:18
-    const path=['0% 0%']
-    for(let i=0;i<rows;i++){
-     const offset=kind==='step'?i*10:kind==='roller'?0:kind==='etch'?(i%2)*15:Math.sin(31.78*i+1)*9
-     const x=Math.max(0,p-offset*(1-u))+'% '
-     path.push(x+100*i/rows+'%',x+100*(i+1)/rows+'%')
-    }
-    svg.style.clipPath='polygon('+path.join(',')+',0% 100%)'
+ previewGlyph(button,u=>{
+  const p=(1-(1-u)**2)*110
+  if(kind==='cut')svg.style.clipPath='inset(0 '+(u<.28?50:0)+'% 0 0)'
+  else if(['ink','burn','spatter','print'].includes(kind))svg.style.clipPath='circle('+p+'% at 45% 54%)'
+  else{
+   const rows=kind==='pixel'?6:kind==='step'?3:18
+   const path=['0% 0%']
+   for(let i=0;i<rows;i++){
+    const offset=kind==='step'?i*10:kind==='roller'?0:kind==='etch'?(i%2)*15:Math.sin(31.78*i+1)*9
+    const x=Math.max(0,p-offset*(1-u))+'% '
+    path.push(x+100*i/rows+'%',x+100*(i+1)/rows+'%')
    }
-   frame=requestAnimationFrame(run)
+   svg.style.clipPath='polygon('+path.join(',')+',0% 100%)'
   }
-  frame=requestAnimationFrame(run)
- }
- button.addEventListener('pointerenter',show)
- button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))show()})
+ },()=>svg.style.clipPath='')
+}
+function lyricIcon(button,kind){
+ const svg=button.querySelector('svg'),mark=svg.firstElementChild
+ previewGlyph(button,t=>{
+  const arc=Math.sin(Math.PI*t)**2,shift=arc*Math.cos(Math.PI*t)*9
+  if(kind==='hold')mark.setAttribute('transform','translate(12 12) scale('+(1-.14*arc)+') translate(-12 -12)')
+  if(kind==='scroll')mark.setAttribute('transform','translate(0 '+shift+')')
+  if(kind==='crawl')mark.setAttribute('transform','rotate('+shift*7+' 12 19)')
+  if(kind==='step')mark.setAttribute('transform','translate('+shift+' 0)')
+  if(kind==='karaoke')svg.children[1].setAttribute('cy',5+6*Math.sin(2*Math.PI*t)**2)
+  if(kind==='press')mark.setAttribute('transform','translate(0 '+(2*arc)+')')
+ },()=>{mark.removeAttribute('transform');if(kind==='karaoke')svg.children[1].setAttribute('cy',5)},.5)
 }
