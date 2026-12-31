@@ -313,7 +313,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    const [x,y,turn]=at(pose.x,rest+dy);
    const rIn=cap((f-line.frame+1)/2),rOut=cap((line.end-f)/3);
    const strength=Math.min(.74+.26*rIn,rOut)
-   if(!inks)sunToken(g,x,y,r,scene?.art,turn,pose.press,strength)
+   if(!inks)lyricToken(g,x,y,r,turn,pose.press,strength,ink,state.artwork==='night-bloom')
    else{
     g.save();g.translate(x,y);g.rotate(turn);g.scale(1+pose.press*.2,1-pose.press*.24)
     g.fillStyle=inks[2];g.strokeStyle=inks[1];g.lineWidth=r*.14
@@ -344,61 +344,12 @@ export function markerPose(f,start,stop,x0,x1,em,bounce,normalized=true){
 }
 
 // Printed once, in local coordinates. The same specks travel with the sun.
-const punches=new WeakMap(),mips=new WeakMap(),noArt={};
-function punch(art){
- const key=art||noArt;
- if(punches.has(key))return punches.get(key);
- const c=document.createElement('canvas');c.width=c.height=512;
- const g=c.getContext('2d');g.scale(2,2);g.translate(128,128);
- function disk(x,y,r,color){
-  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=color;g.fill()
- }
- // Circular edges at double resolution. Keep the print, rim and offset.
- disk(4,8,111,'#2c231e');
- disk(0,0,111,'#fff0be');
- disk(-1,1,104,'#f3b72e');
- g.save();g.clip();
- if(art?.sun){g.globalAlpha=.42;g.drawImage(art.sun,art.sun.width*.43,art.sun.height*.36,98,98,-108,-108,216,216);g.globalAlpha=1}
- // Angled halftone shadow with a soft ink shoulder. Keep the highlight warm.
- g.rotate(-.41);
- for(let j=-12;j<13;j++)for(let i=-12;i<13;i++){
-  const x=i*10.7+(j&1)*5.35,y=j*10.7;
-  const shade=cap((Math.hypot(x+17,y+41)-74)/66);
-  if(shade>0)disk(x,y,shade*5.9,'#923916')
- }
- g.rotate(.41);
- g.globalAlpha=.8;
- for(let i=0;i<105;i++)disk((hash(i)%214)-107,(hash(i+917)%214)-107,(hash(i+83)%23)/10+.45,i%5?'#ffe7a3':'#6f3c26');
- g.globalAlpha=1;
- g.beginPath();g.arc(0,0,81,-2.72,-1.85);g.strokeStyle='#ffe9a9';g.lineWidth=9;g.lineCap='round';g.stroke();
- g.restore();punches.set(key,c);return c
-}
-function sunToken(g,x,y,r,art,angle,press,weight){
- if(weight<=0||r<=0)return;
- g.save();g.translate(x,y);g.rotate(angle);
- // Brief rays on contact cue the beat even at small preview sizes.
- if(press>.09&&r>4.5){
-  g.save();g.fillStyle='#fff0c7';g.globalAlpha=cap(press*1.7);
-  for(const a of [-1.04,-.39,.31,1.03]){
-   g.save();g.rotate(a);const d=r*(1.14+.16*(1-press));
-   g.beginPath();g.moveTo(-r*.10,-d);g.lineTo(-r*.055,-d-r*.46);g.lineTo(r*.078,-d-r*.43);g.lineTo(r*.105,-d);g.fill();g.restore()
-  }
-  g.restore()
- }
- const n=r*128/111;
- g.translate(0,r*press*.08);g.scale((1+press*.075)*weight,(1-press*.085)*weight);
- // Filter down in powers of two before the final, often rotated draw.
- // This also works on renderers that ignore imageSmoothingQuality.
- const m=g.getTransform(),pixels=2*n*Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d));
- let sprite=punch(art);
- while(sprite.width>32&&sprite.width>=pixels*2){
-  if(!mips.has(sprite)){
-   const c=document.createElement('canvas');c.width=c.height=sprite.width/2;
-   const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(sprite,0,0,c.width,c.height);mips.set(sprite,c)
-  }
-  sprite=mips.get(sprite)
- }
- g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- g.drawImage(sprite,-n,-n,n*2,n*2);g.restore()
+// Use the line ink and a thin opposing rim. Draw at final resolution.
+function lyricToken(g,x,y,r,turn,press,weight,ink,bloom){
+ if(weight<=0||r<=0)return
+ g.save();g.translate(x,y);g.rotate(turn);g.scale(weight*(1+.075*press),weight*(1-.085*press))
+ g.beginPath();g.arc(0,0,r,0,Math.PI*2)
+ g.fillStyle=bloom?'#e2dcff':ink
+ g.strokeStyle=bloom?'#272340':ink==='#302d2b'?'#f5eacf':'#362d29'
+ g.lineWidth=Math.max(.7,r*.13);g.fill();g.stroke();g.restore()
 }

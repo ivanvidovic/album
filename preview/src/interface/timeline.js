@@ -541,7 +541,7 @@ export function timeline(api,clock,album,scene){
     }else if(!m.moved&&m.kind==='move'&&m.active.ids.length>1){
      api.choose(exclusive(m.track,m.i))
     }
-    if(!cancel&&!m.moved&&m.plain&&!m.badge&&m.track&&m.i>=0&&!m.edge){
+    if(!cancel&&!m.badge&&m.track&&api.pick().ids.length&&((!m.moved&&m.i>=0&&!m.edge)||m.kind==='sweep')){
      api.inspect(m.track==='cues'?'looks':'lyrics','top')
     }
     if(m.run&&!clock.playing)api.start();

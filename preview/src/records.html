@@ -339,7 +339,28 @@ header{visibility:hidden!important;pointer-events:none}
 :root body.keys input:focus-visible::-moz-range-thumb{scale:1.25}
 body.keys #wave:focus-visible #head{width:3px}
 </style>
-<main id="stage" data-mode="play">
+<style> #sampleRail{.day .preview{background:linear-gradient(165deg,#eeeDE9,#d9d8d3);color:#171817}.preview:active{cursor:grabbing}.preview .arrow{position:absolute;top:50%;transform:translateY(-50%);left:9px;z-index:6;width:27px;height:30px;border-radius:5px;color:inherit;background:#30312fe6;box-shadow:0 0 0 1px #ffffff0a}.day .arrow{background:#ffffffdf}.preview .arrow.next{right:9px;left:auto}.preview .arrow:hover{color:var(--page);background:var(--ink)}.arrow:active svg{transform:scale(.8)}.shelf{position:absolute;inset:0;width:100%;height:100%}.deck{height:var(--size);width:calc(var(--size)*1.64);position:relative;pointer-events:none}.jacket,.disc{position:absolute;left:0;top:0;width:var(--size);height:var(--size);box-shadow:0 2px 3px #0005,0 6px 12px -4px #0006}.jacket{overflow:hidden}.jacket canvas{width:100%;height:100%;position:absolute;inset:0}.disc{left:calc(var(--size)*.64);border-radius:50%;overflow:hidden;transform:scale(.955);background:radial-gradient(circle,transparent 67%,#151517 68%,#09090b 70%),repeating-radial-gradient(circle,#0000 0px,#0006 .65px,#ffffff0b 1px,#0000 1.5px),conic-gradient(from 20deg,#141416,#48484b 10%,#161617 16%,#0e0d10 34%,#39393e 43%,#131316 49%,#131316 58%,#434348 64%,#161617 72%,#0e0d10 86%,#414146 95%,#141416);box-shadow:inset 0 0 0 1px #64646970,0 2px 5px #0006}.disc i{position:absolute;width:35%;height:35%;left:32.5%;top:32.5%;border-radius:50%;box-shadow:0 0 0 1px #080809,0 0 0 2px #fff2;display:grid;place-items:center}.disc i:after{content:'';width:10%;height:10%;border-radius:50%;background:#101110;box-shadow:0 0 0 1px #0003}.disc i:before{position:absolute;content:'A';font:700 8px Studio;top:10%;left:42%}.layout1 .deck{margin-left:42px}.layout2 .deck{margin-right:15px}.meta{width:clamp(85px,34cqw,152px);display:flex;flex-direction:column;gap:4px;pointer-events:none}.meta b,.meta span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.meta b{font-size:14px;font-weight:670}.meta span{font-size:11px;opacity:.68}} #sampleRail{--size:96px;height:116px;display:grid;place-items:center;position:relative;background:#141414;color:#eee;overflow:hidden;cursor:grab;touch-action:none;border-radius:5px}
+#sampleRail .shelf,#sampleRail .deck{grid-area:1/1}
+#sampleRail .arrow{position:absolute;left:7px;top:50%;transform:translateY(-50%);color:white;width:26px;height:30px;background:#30312fe6;border-radius:5px;display:grid;place-items:center;padding:0}
+#sampleRail .arrow.next{left:auto;right:7px}
+#sampleRail .arrow svg{width:16px;height:16px}
+#stage aside :is(#moods,#swaps) button.motionTile{height:72px;display:grid;grid-template-rows:42px 16px;gap:2px;justify-items:center;align-content:center;align-items:center;color:var(--fg);background:color-mix(in srgb,var(--fg) 4%,var(--bg));padding:0;font-size:12px;line-height:16px}
+#stage aside :is(#moods,#swaps,#designs,#stockChoices) button.on{background:color-mix(in srgb,var(--fg) 9%,var(--bg));color:var(--fg);box-shadow:inset 0 0 0 1.5px currentColor}
+#stage aside .motionTile canvas{height:36px;width:auto;position:static}
+#stage aside #moods canvas{height:32px}
+#stage aside .motionTile span{color:inherit}
+html[data-theme=light] .motionTile canvas{filter:invert(1)}
+@container (width >= 620px) and (height < 910px){
+#stage aside{width:min(756px,100% - 16px)}
+#stage aside #playbackPanel{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#stage aside .optionColumn{border-top:0;margin:0;border-left:1px solid var(--edge);padding:0 0 0 14px}
+}
+@container (height < 570px) or ((width < 620px) and (height < 850px)){
+#stage aside #sampleRail{height:72px;--size:58px}
+#stage aside :is(#moods,#swaps) button.motionTile{height:50px;grid-template-rows:30px 14px;font-size:11px}
+#stage aside .motionTile canvas,#stage aside #moods canvas{height:26px}
+}
+</style><main id="stage" data-mode="play">
 <header><div class="group"><button id="browse" title="Browse records (B)"></button><span id="number"></span></div>
 <button id="exit26">← Studio</button>
 <div class="group"><button id="theme" title="Change theme (T)"></button><button id="prefs" title="Settings"></button><button id="rotate" title="Rotate 90° (R)"></button><button id="full" title="Fullscreen (F)"></button></div></header><div id="table">
@@ -358,11 +379,11 @@ body.keys #wave:focus-visible #head{width:3px}
 <aside hidden>
 <div class="row"><strong>Records</strong><small id="sensor"></small><small id="pressMessage" role="status"></small><button id="close" title="Close"></button></div>
 <div id="playbackPanel">
-<div class="presetColumn">
+<div class="presetColumn"><div id="sampleRail"></div>
 <div class="pickGroup">
 <strong id="kind26">Collection</strong><div id="designs"></div></div>
-<div id="motion26"><strong>Motion</strong><div id="moods"></div></div>
-<div class="pickGroup"><strong>Transition</strong><div id="swaps"></div></div>
+<div id="motion26"><strong>Browse Motion</strong><div id="moods"></div></div>
+<div class="pickGroup"><strong>Record Flips</strong><div id="swaps"></div></div>
 </div>
 <div class="optionColumn">
 <div id="pressPanel">
@@ -979,7 +1000,7 @@ function transitionDiagram(button,i){
 const swaps=['Gatefold','Circle','Sleeve','Slide']
 const collectionHints=['A straight line of covers at equal scale','Magnify the selected sleeve','Align the top edges','Align the bottom edges','Step down from the center','Keep distant sleeves on the horizon','Focus tightly on the selected sleeve','Grid · Use the full space for covers. Click to play or use the arrow keys and Enter']
 const transitionHints=['Open the cover along its spine','Reveal the next sleeve through a circular opening','Pull the sleeve off the next record','Slide both prints inside the jacket as the vinyl moves in and out']
-function tabs(){
+let previewRail;function tabs(){
  showPacks()
  for(const [id,list,chosen,hints] of [['designs',names,styleB,collectionHints],['swaps',swaps,styleP,transitionHints]]){
   const group=$(id),browse=id==='designs'
@@ -988,7 +1009,7 @@ function tabs(){
    if(!b){
     b=document.createElement('button')
     b.append(designMark(i,browse),name)
-    if(!browse)transitionDiagram(b,i)
+    
     b.title=hints[i]+(browse?' · Applies in Browse · [ / ]':'')
     b.onclick=()=>browse?chooseLayout(i):rememberSwap(i)
     group.append(b)
@@ -997,6 +1018,7 @@ function tabs(){
    b.setAttribute('aria-pressed',i===chosen)
   })
  }
+ previewRail??=parent.studioRail?.(document);previewRail?.sync()
 }
 function chooseLayout(i){
  if(shuttle||host.moving)return
@@ -1092,7 +1114,7 @@ function showPacks(){
   return
  }
  for(const i of [0,2,3,4]){
-  const b=document.createElement('button');b.textContent=pack[i][0];b.dataset.pack=i;motionDiagram(b,i);b.title=b.textContent+' · Shift + [ / ]';b.setAttribute('aria-pressed',s.pick===i);b.classList.toggle('on',s.pick===i)
+  const b=document.createElement('button');b.textContent=pack[i][0];b.dataset.pack=i;b.title=b.textContent+' · Shift + [ / ]';b.setAttribute('aria-pressed',s.pick===i);b.classList.toggle('on',s.pick===i)
   b.onclick=()=>selectFeel(i);p.append(b)
  }
 

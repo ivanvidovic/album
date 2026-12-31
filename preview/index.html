@@ -18,7 +18,7 @@
 body.bloom #inspectOpen,body.bloom #motionDials [data-key="sky"],body.bloom #wiggleDials,body.bloom #heldMotion,body.bloom #movement,body.bloom #motionDials,body.bloom #motionDials~hr,body.bloom #inspectOpen~.section,body.bloom #materials,body.bloom #typePlace{display:none!important}
 body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .pad .patch canvas{height:100%;object-fit:cover}
 #bloomPanel{margin-top:14px} #bloomPhrase{width:100%;margin:8px 0}
-</style><link rel="stylesheet" href="./src/interface/layout.css"></head>
+</style><link rel="stylesheet" href="./src/interface/layout.css"><link rel="stylesheet" href="./src/interface/motion-review.css"></head>
 <body>
 <div id="tour" hidden></div>
 <header class="bar">
@@ -114,22 +114,23 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
         <div id="bank"></div>
       </section>
       <section id="motion" role="tabpanel" hidden>
-        <div id="editionMotion"></div>
-        <section id="bloomPanel" hidden><div class="section"><b>Botanical Motion</b><button class="mini" id="resetBloom" data-icon="reset" title="Reset botanical controls"></button></div><div id="bloomDials"></div></section>
+        <button id="toggleScene" type="button">Scene Preview</button>
+        <div id="miniScene"><canvas id="sceneImage" width="384" height="216"></canvas><button id="scenePlayer" aria-label="Play Scene">▶︎</button></div>
         <div id="spanDial"><section id="cuts">
-         <div class="toolRow"><b id="cutHeading">Transitions</b><span id="cutName"></span></div>
+         <div class="toolRow"><b id="cutHeading">Transitions</b><span id="cutName"></span><button id="setTransition">Set as Default</button></div>
          <div id="cutType"></div>
         </section>
-        <div id="durationPanel"></div></div>
-        <div id="cutAlignment"><small id="spanRead"></small><details id="newAlignment"><summary>New Transition Default</summary></details></div>
+        
+        <div id="cutAlignment"><small id="spanRead"></small></div><div id="durationPanel"></div></div>
         <hr>
+        <div id="editionMotion"></div>
+        <section id="bloomPanel" hidden><div class="section"><b>Botanical Motion</b><button class="mini" id="resetBloom" data-icon="reset" title="Reset botanical controls"></button></div><div id="bloomDials"></div></section>
         <div class="section" id="movement"><b>Scene Movement</b><button class="mini" id="resetMotion" data-icon="reset" title="Reset scene movement, including road and car"></button></div>
         <div id="motionDials"></div>
-        <div id="inspectOpen"><button id="skyOpen" data-icon="sky">Sky</button><button id="roadOpen" data-icon="road">Road</button><button id="carOpen" data-icon="car">El Camino</button></div>
-        <hr>
-        <div class="section"><b>Mountain Wiggle</b><small id="heldMotion" hidden title="Older project · Adjust amplitude or frequency to switch to smooth movement">Stepped</small><button id="resetWiggle" class="mini" data-icon="reset" title="Reset wiggle on all panels"></button></div>
-        <div id="wiggleDials"></div>
-      </section>
+        <div id="elementGroup"><hr><div class="section"><b>Artwork Elements</b><span id="mountainActions"><small id="heldMotion" hidden>Stepped</small><button id="resetWiggle" class="mini" data-icon="reset" title="Reset wiggle on all panels"></button></span></div>
+<div id="inspectOpen"><button id="skyOpen" data-drawer="skyDials">Sky</button><button id="mountainOpen" data-drawer="wiggleDials">Mountains</button><button id="roadOpen" data-drawer="roadDials">Road</button><button id="carOpen" data-drawer="carDials">El Camino</button></div>
+<div id="skyDials"></div><div id="wiggleDials" hidden></div><div id="roadDials" hidden></div><div id="carDials" hidden></div></div>
+</section>
       <section id="surface" role="tabpanel" hidden>
         <div class="section"><b>Surface</b><button id="materials" aria-label="Independent mountain textures" title="Switch between unified and independent mountain textures"><span>Unified</span><span id="modeText">Independent</span></button><button class="mini" id="resetSurface" data-icon="reset" title="Reset textures and print rate"></button></div>
         <div id="masterDial"></div>
@@ -149,8 +150,8 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
         <button id="bloomPhrase" hidden aria-pressed="false" title="Hold the verse and animate the chorus">Motion on chorus</button>
         <div id="fixedOptions" class="toolRow" hidden><b>Fixed</b><button id="fixedWords" aria-pressed="false">Highlight word</button><button id="fixedFade" aria-pressed="false">Crossfade</button></div>
         <div id="letterFlow">
-         <div class="toolRow"><b>Animation</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
-         <div id="lyricMotion"></div>
+         <div class="toolRow"><b>Lyric Motion</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
+         <div id="sampleLine"></div><div id="lyricMotion"></div>
          <div id="motionDetail"></div></div>
         <div id="fontShelf">
           <div id="faceDock">
