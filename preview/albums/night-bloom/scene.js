@@ -148,30 +148,15 @@ function design(g,v,dim,settings,moment,features,index,beat,mini){
  g.restore()
  g.restore()
 }
-// Ink expands radially, brush wipes diagonally, tear follows a seeded edge.
-// The same mask is used for offline frames, seeking and the loop return.
+import {printReveal} from '../../src/engine/print-reveal.js'
 function drawPrint(g,params){
  const {from,to,mix,kind,s,dim}=params
- const draw=v=>design(g,v,dim,s,params.phase,params.features,params.index,params.beat,false)
- if(!from||mix>=1)return draw(to)
- draw(from)
+ const draw=(ctx,v)=>design(ctx,v,dim,s,params.phase,params.features,params.index,params.beat,false)
+ if(!from||mix>=1||kind==='cut'||kind==='step')return draw(g,to)
+ draw(g,from)
  if(mix<=0)return
- const t=mix*mix*(3-2*mix),r=Math.hypot(dim.w,dim.h)*.55
- g.save();g.beginPath()
- if(kind==='ink'||kind==='spatter'){
-  for(let i=0;i<=168;i++){
-   const a=i*tau/168,d=r*t*(1+(.11*sin(6*a+2*t)+.045*sin(19*a-3*t))*(1-t))
-   g.lineTo(d*cos(a),d*sin(a))
-  }
- }else{
-  g.moveTo(-r,-r)
-  for(let j=0;j<=128;j++){
-   const a=j/128,edge=kind==='tear'?.052*noise(j)+.055*sin(23*a):.27*(a-.5)+.06*sin(53*a)+.04*noise(j)
-   g.lineTo((2*t-1+edge*4*t*(1-t))*r,(2*a-1)*r)
-  }
-  g.lineTo(-r,r)
- }
- g.closePath();g.clip();draw(to);g.restore()
+ const inks=pigments[to[0]]
+ printReveal(g,params.transition||{cut:kind},mix,{...dim,petals:shapes[to[0]][0]},inks,ctx=>draw(ctx,to))
 }
 // Compose the live text once, outside all cut masks.
 export function drawBloom(g,params){

@@ -300,11 +300,19 @@ export function output(dest,scene,nativeTall,forceCPU=false){
     beat+=(features.levels[5*k+1]||0)*(5-j)/15
    }
    const closingNow=tail?.mix>0
+   const last=closingNow?state.cues[levelAt(state.cues,Math.min(start+duration,clock.frames)-1)]:cue
+   const effect=closingNow?{...last,cut:last.cut||tail.kind,seed:tail.seed,variants:null}:cue
+   let bloomTo=closingNow?head.values:values
+   if(closingNow&&effect.cut==='cut'&&tail.mix<1)bloomTo=now.values
+   if(closingNow&&effect.cut==='step'){
+    const span=tail.span
+    bloomTo=poseAt([{frame:0,values:now.values},{...effect,values:head.values,placement:'start',frame:span,span}],span+phase-(duration-span),layout.order,3*span)
+   }
    const period=loop&&!live?1:Math.max(1,Math.round(clock.frames/480))
    g.save();g.translate(dim.x,dim.y)
    drawBloom(g,{dim,s,layout:dim.layout,phase:loop&&!live?p:mod(live?physical:f,clock.frames)*period/clock.frames,
     features,index,beat:Math.min(1.5,beat*gain*1.65),title:state.name||'Night Bloom',artist:state.artist||'Soft Relay',
-    from:closingNow?now.values:now.before,to:closingNow?head.values:values,mix:closingNow?tail.mix:now.progress,kind:closingNow?tail.kind:cue.cut})
+    from:closingNow?now.values:now.before,to:bloomTo,mix:closingNow?tail.mix:now.progress,kind:effect.cut,transition:effect})
    g.restore()
   }else if(state.edition!=null&&!s.signal&&!state.cover){
    const scale=Math.min(board?.width??w,board?.height??h)/1000

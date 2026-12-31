@@ -685,6 +685,16 @@ function durationText(control,caps=spanLimits(state.cues,cutTargets(),clock.fram
  }
  control.setAttribute('aria-valuetext',out.textContent)
 }
+function assignTransition(list,ids,kind){
+ const fresh=[];
+ for(const i of ids){
+  const q=list[i];
+  if(isPaint(kind)&&!q.stroke&&!isPaint(q.cut))fresh.push([q,state.recipe]);
+  if(!q.placement||q.cut==='cut'&&kind!=='cut')q.placement=state.recipe.placement||'center';
+  q.cut=kind;q.span??=state.recipe.span;q.seed??=q.frame
+ }
+ initialize(list,fresh);
+}
 function applyCut(kind){
  // Preset selection edits the cue without touching the transport.
  if(!Object.hasOwn(techniques,kind))return;
@@ -693,14 +703,7 @@ function applyCut(kind){
  if(ids.length?ids.every(i=>state.cues[i].cut===kind):state.recipe.cut===kind)return;
  before();
  if(!ids.length)state.recipe.cut=kind;
- const fresh=[];
- for(const i of ids){
-  const q=state.cues[i];
-  if(isPaint(kind)&&!q.stroke&&!isPaint(q.cut))fresh.push([q,state.recipe]);
-  if(!q.placement||q.cut==='cut'&&kind!=='cut')q.placement=state.recipe.placement||'center';
-  q.cut=kind;q.span??=state.recipe.span;q.seed??=q.frame
- }
- initialize(state.cues,fresh);
+ assignTransition(state.cues,ids,kind);
  live=null;save();ui.icons();ui.clips();syncCut()
 }
 function rackTab(name,target='top',keepView=false){
@@ -4422,12 +4425,12 @@ function setupMotionReview(){
  }
  buttons.forEach((b,i)=>b.onclick=()=>chooseLayer(i))
  chooseLayer(0)
- let request=0,showing=null,plates,signature,player,owner,continuous=false,current=0,token=0,layered,compose
+ let bloomFrame,request=0,showing=null,plates,signature,player,owner,continuous=false,current=0,token=0,layered,compose
  function stop(){
   token++;cancelAnimationFrame(request);continuous=false;play.textContent='';icon(play,'play');play.setAttribute('aria-label','Play Scene')
  }
  function capture(){
-  const list=state.cues.filter(q=>!q.gap),chosen=strokeRows()[0]
+  const list=state.cues.filter(q=>!q.gap),rows=strokeRows(),chosen=rows.find(q=>q===state.cues[picked.active])||rows[0]
   const ix=Math.max(1,list.indexOf(chosen)),prev=list[ix-1]||list[0]
   const next=list[ix]||prev
   if(!next)return
@@ -4437,6 +4440,31 @@ function setupMotionReview(){
   const pic=canvas(384,216)
   player?.release();player=output(pic,scene,false,true)
   const cfg={...source,settings:{...source.settings,caption:false,cycleLooks:false}}
+  bloomFrame=null
+  if(isBloom(source)&&!source.cover&&!cfg.settings.signal){
+   const index=state.cues.indexOf(next)
+   const show=(config,f,override)=>{player.draw(f,config,clock,override);draw(pic)}
+   plates=null;showing=null;signature=key
+   bloomFrame=kind=>{
+    const cfg=viewState(false),cues=structuredClone(state.cues)
+    cfg.cues=cues
+    const ids=cutTargets()
+    const target=index>0?index:1
+    if(!cues[target])cues.push({...state.recipe,frame:Math.floor(clock.frames/2),values:prev.values.map(n=>(n+1)%5)})
+    const q=cues[target]
+    if(!ids.length&&chosen===state.recipe){
+     Object.assign(q,{span:state.recipe.span,placement:state.recipe.placement})
+     copyTuning(q,state.recipe)
+    }
+    assignTransition(cues,ids.includes(target)?ids:[target],kind)
+    const timing=boundary(cues,target,clock.frames)
+    const duration=kind==='cut'?12:Math.max(1,timing.span)
+    const start=kind==='cut'?q.frame-6:timing.start
+    return {duration,draw:n=>show(cfg,clamp(start+n,0,clock.frames-1),null)}
+   }
+   show(cfg,prev.frame,prev.values)
+   return
+  }
   layered=!isBloom(source)&&source.edition==null&&!source.cover&&!cfg.settings.signal&&prev&&next&&!same(prev.values,next.values)
   compose=values=>{player.draw(next.frame,cfg,clock,values);return pic}
   plates=[prev,next].map((q,i)=>{
@@ -4451,8 +4479,28 @@ function setupMotionReview(){
  function draw(v){g.drawImage(v,0,0,picture.width,picture.height)}
  function preview(kind){
   if(stage.hidden||$('motion').hidden||!state||!scene)return
-  capture();if(!plates)return
+  capture();if(!plates&&!bloomFrame)return
   const id=++token;cancelAnimationFrame(request);stage.dataset.effect=kind
+  if(bloomFrame){
+   const test=bloomFrame(kind)
+   let begin=performance.now(),last=-1
+   const tick=now=>{
+    if(id!==token)return
+    if(stage.hidden||$('motion').hidden||document.hidden){stop();return}
+    const n=clamp(Math.floor((now-begin)*.024),0,test.duration-1)
+    if(last!==n){
+     const start=performance.now()
+     test.draw(n);last=n
+     begin+=Math.max(0,performance.now()-start-42)
+    }
+    if(n===test.duration-1){
+     if(!continuous)return
+     if(now-begin>=test.duration/.024+800)return preview(strokeRows()[0].cut)
+    }
+    request=requestAnimationFrame(tick)
+   }
+   request=requestAnimationFrame(tick);return
+  }
   const q=strokeRows()[0],duration=kind==='cut'?1:Math.max(2,q.span||state.recipe.span||32)
   const startPlate=showing||plates[current],target=1-current,endPlate=plates[target]
   const sequence=layered&&kind==='step'?[{frame:0,cut:'cut',values:plates[current].values},{...q,frame:duration+1,span:duration,placement:'start',cut:'step',values:endPlate.values}]:null
@@ -4496,7 +4544,7 @@ function setupMotionReview(){
  function refresh(){
   if(stage.hidden||$('motion').hidden||!ready){if(owner!==scene){stop();g.clearRect(0,0,picture.width,picture.height);signature=null;plates=null}return}
   const old=signature;capture()
-  if(old!==signature&&plates){stop();draw(plates[0].v)}
+  if(old!==signature){stop();if(plates)draw(plates[0].v)}
  }
  decorate($('cutType'),2,preview)
  play.onclick=()=>{if(continuous)return stop();continuous=true;play.textContent='';icon(play,'pause');play.setAttribute('aria-label','Pause Scene');preview(strokeRows()[0].cut)}
