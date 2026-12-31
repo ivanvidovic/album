@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-beta.48.13
+
+- Find Night Bloom at the top of Examples. Personal duplicates stay in Projects.
+- Preview the current lyric in Type. Adjust linked values on aligned scales across the inspectors.
+- Pick Looks visually in Song Map. Open Timing Link from the timeline or Song Map.
+- Compare motion curves in Records. Circle keeps the saved transition ID. Interface grain uses Fine.
+- Keep the record inside the sleeve while Grid covers gather or spread.
+
 ## 0.2.0-beta.48.12
 
 - Use Grid and Slide for missing preferences, retaining previous choices independently.

@@ -1,6 +1,14 @@
 # Album Visualizer Studio
 
-This is the editable release of v0.2.0-beta.48.12 for the Dustin Kensrue American Fable Visualizers project. Open this directory as the project root. For Records changes see docs/DESIGN.md and run tests/sleeve.cjs. Preserve the albumCover identifier independently of export selections. Keep this guide and the docs beside the source when handing off the project. There is no build step for the browser app.
+This is the editable release of v0.2.0-beta.48.13 for the Dustin Kensrue American Fable Visualizers project. Open this directory as the project root. For Records changes see docs/DESIGN.md and run tests/sleeve.cjs. Preserve the albumCover identifier independently of export selections. Keep this guide and the docs beside the source when handing off the project. There is no build step for the browser app.
+
+## Beta 48.13
+
+- Find Night Bloom at the top of Examples. Personal duplicates stay in Projects.
+- Preview the current lyric in Type. Adjust linked values on aligned scales across the inspectors.
+- Pick Looks visually in Song Map. Open Timing Link from the timeline or Song Map.
+- Compare motion curves in Records. Circle keeps the saved transition ID. Interface grain uses Fine.
+- Keep the record inside the sleeve while Grid covers gather or spread.
 
 ## Beta 48.12
 

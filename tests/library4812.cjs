@@ -107,7 +107,7 @@ async function inspect(){
    if(!track.paused)play()
    $('prefs').click()
    const size=()=>[settings.offsetLeft,settings.offsetTop,settings.offsetWidth,settings.offsetHeight,settings.scrollHeight]
-   const a=size();settings.querySelector('summary').click();const b=size()
+   const a=size();if(settings.querySelector('summary'))throw Error('Advanced should be inline');const b=size()
    $('mockups').click();const c=size();$('mockups').click()
    $('designs').children[0].click();$('moods').children[2].click()
    $('auto').click();$('idle').value=4;$('idle').dispatchEvent(new Event('input'))

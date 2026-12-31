@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const promise=page.waitForEvent('download')
  await page.click('#collect');await (await promise).saveAs(file)
  assert(fs.statSync(file).size>67450538)
- await page.click('#mapSong');await page.getByRole('button',{name:'Rehearsal',exact:true}).click()
+ await page.click('#mapSong');await page.click('.mapSourceMenu summary');await page.getByRole('button',{name:'Rehearsal',exact:true}).click()
  await page.waitForFunction(()=>!document.querySelector('#pending28').hidden)
  assert.equal((await read()).lines.length,36)
  await page.setInputFiles('#projectFile',file)

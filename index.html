@@ -18,7 +18,7 @@
 body.bloom #inspectOpen,body.bloom #motionDials [data-key="sky"],body.bloom #wiggleDials,body.bloom #heldMotion,body.bloom #movement,body.bloom #motionDials,body.bloom #motionDials~hr,body.bloom #inspectOpen~.section,body.bloom #materials,body.bloom #typePlace{display:none!important}
 body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .pad .patch canvas{height:100%;object-fit:cover}
 #bloomPanel{margin-top:14px} #bloomPhrase{width:100%;margin:8px 0}
-</style></head>
+</style><link rel="stylesheet" href="./src/interface/layout.css"></head>
 <body>
 <div id="tour" hidden></div>
 <header class="bar">
@@ -30,7 +30,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
     </div>
     <div id="songMeta">
       <div class="identity"><b id="songTitle">Night Bloom</b><span id="projectTitle">Soft Relay</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
-      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.12</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
+      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.13</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
     </div>
   </div>
   <span hidden id="title"></span><span hidden id="artist"></span>
@@ -115,7 +115,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
       </section>
       <section id="motion" role="tabpanel" hidden>
         <div id="editionMotion"></div>
-        <section id="bloomPanel" hidden><div class="section"><b>Botanical motion</b><button class="mini" id="resetBloom" data-icon="reset" title="Reset botanical controls"></button></div><div id="bloomDials"></div></section>
+        <section id="bloomPanel" hidden><div class="section"><b>Botanical Motion</b><button class="mini" id="resetBloom" data-icon="reset" title="Reset botanical controls"></button></div><div id="bloomDials"></div></section>
         <div id="spanDial"><section id="cuts">
          <div class="toolRow"><b id="cutHeading">Transitions</b><span id="cutName"></span><button id="listenCut" data-icon="audition" class="mini" title="Audition transition · A"></button></div>
          <div id="cutType"></div>
@@ -131,7 +131,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
         <div id="wiggleDials"></div>
       </section>
       <section id="surface" role="tabpanel" hidden>
-        <div class="section"><b>Surface</b><button id="materials" data-icon="layers" title="Switch between unified and independent mountain textures"><span id="modeText">Independent</span></button><button class="mini" id="resetSurface" data-icon="reset" title="Reset textures and print rate"></button></div>
+        <div class="section"><b>Surface</b><button id="materials" aria-label="Independent mountain textures" title="Switch between unified and independent mountain textures"><span>Unified</span><span id="modeText">Independent</span></button><button class="mini" id="resetSurface" data-icon="reset" title="Reset textures and print rate"></button></div>
         <div id="masterDial"></div>
         <hr>
         <div class="surfaceMatrix">
@@ -149,7 +149,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
         <button id="bloomPhrase" hidden aria-pressed="false" title="Hold the verse and animate the chorus">Motion on chorus</button>
         <div id="fixedOptions" class="toolRow" hidden><b>Fixed</b><button id="fixedWords" aria-pressed="false">Highlight word</button><button id="fixedFade" aria-pressed="false">Crossfade</button></div>
         <div id="letterFlow">
-         <div class="toolRow"><b>Motion</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
+         <div class="toolRow"><b>Animation</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
          <div id="lyricMotion"></div>
          <div id="motionDetail"></div></div>
         <div id="fontShelf">
@@ -157,7 +157,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
             <div class="section"><b>Typefaces</b><span id="activeFace"></span><button id="importFont" data-icon="add" class="mini" title="Load a local font"></button></div>
             <div id="axisStage">
               <div id="variations" role="group" aria-label="Typeface adjustments"></div>
-              <span id="specimen" aria-hidden="true">Aa Gg &amp; 0123</span>
+              <span id="specimen" aria-hidden="true"></span>
             </div>
           </div>
           <div id="faces" role="group" aria-label="Typefaces"></div>
@@ -189,7 +189,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
     <div id="modes" role="group" aria-label="Sequence tools"><button id="auto" data-icon="dice" title="Auto · Generate sequence"><span>Auto</span></button><button id="perform" data-icon="record" title="Perform · Record looks as you play · R"><span>Perform</span></button><button id="edit" data-icon="edit" title="Edit · Pause and edit cues"><span>Edit</span></button></div>
     <button id="take" data-icon="capture"><span id="takeInfo" class="mono">6 s</span></button>
     <div class="cluster" id="clipTools" role="group" aria-label="Selected clips">
-      <button id="splitClip" data-icon="scissors" title="Split at playhead · Ctrl K"></button><button id="insert" data-icon="addCue" title="Place current look · Enter"></button><button id="pin" data-icon="pin" title="Pin the selected look · P"></button><button id="remove" data-icon="trash" title="Remove selected cue · Delete"></button>
+      <button id="splitClip" data-icon="scissors" title="Split at playhead · Ctrl K"></button><button id="insert" data-icon="addCue" title="Place current look · Enter"></button><button id="timingShortcut" data-icon="chainCue" title="Timing Link · Align a Look to a lyric, word, marker or beat"></button><button id="pin" data-icon="pin" title="Pin the selected look · P"></button><button id="remove" data-icon="trash" title="Remove selected cue · Delete"></button>
     </div>
 
     </div>
