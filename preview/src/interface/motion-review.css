@@ -1,10 +1,8 @@
-#motion #miniScene,#sampleLine{position:relative;overflow:hidden;border-radius:7px;background:#141414;margin:5px 0 12px}
-#sceneImage{display:block;width:100%;aspect-ratio:2.5;object-fit:cover}
+#sampleLine{position:relative;overflow:hidden;border-radius:7px;background:#141414;margin:5px 0 12px}
 #sampleLine{height:76px}
 #sampleLine canvas{height:100%;width:100%}
-#sampleLine button,#scenePlayer{position:absolute;right:9px;top:50%;transform:translateY(-50%);background:#242422e8;color:#fff;border-radius:5px;width:28px;height:28px;display:grid;place-items:center;padding:0;font-size:12px}
-#toggleScene,#setTransition{font:600 12px Albert,sans-serif;height:24px;background:none;padding:0;color:var(--fg)}
-#toggleScene{display:block;margin-left:auto}
+#sampleLine button{position:absolute;right:9px;top:50%;transform:translateY(-50%);background:#242422e8;color:#fff;border-radius:5px;width:28px;height:28px;display:grid;place-items:center;padding:0;font-size:12px}
+#setTransition{font:600 12px Albert,sans-serif;height:24px;background:none;padding:0;color:var(--fg)}
 #motion #cutName{margin-left:auto;white-space:nowrap;font:11px DM,monospace}
 #motion #cuts .toolRow{gap:8px}
 #motion #cutType,#motion #inspectOpen,#type #lyricMotion{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:8px}
@@ -34,17 +32,13 @@ html[data-theme=light] .motionTile canvas{filter:invert(1)}
 #motion #cutHeading{margin-right:auto}
 #motion #spanDial{margin-top:5px}
 #motion #cutType span{opacity:1}
-#miniScene[hidden]{display:none}
 #composeTools #letterFlow #lyricMotion button span{min-width:0}
-#sceneImage{aspect-ratio:16/9;object-fit:contain}
-#scenePlayer{font-family:Arial,sans-serif}
 #composeTools #letterFlow #lyricMotion button{flex-direction:row;background:var(--shelf)}
 #composeTools #letterFlow #lyricMotion button canvas{height:31px;width:40px}
 #composeTools #letterFlow #lyricMotion{background:transparent;padding:0}
 #composeTools #letterFlow #lyricMotion button[aria-pressed=true]{background:color-mix(in srgb,var(--fg) 9%,var(--shelf))}
 #composeTools #inspectOpen button{font-size:11px}
 #elementGroup .dial.chainDial{min-height:37px}
-#scenePlayer svg{width:14px;height:14px}
 #composeTools #motion #cuts #cutType button.motionTile{height:72px}
 #composeTools #motion #cuts #cutType button.motionTile canvas{height:36px}
 #motion #elementGroup #inspectOpen button svg{stroke:currentColor;fill:none;stroke-width:2}

@@ -239,7 +239,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    if(region)ctx.drawImage(pic,...region)
    else ctx.drawImage(pic,0,0)
   }
-  const interpolate=livePlate&&state.liveLetters&&state.subframes!==false&&s.caption&&s.lyricMode&&
+  const interpolate=!(s.surfaceInk>=0&&behind)&&livePlate&&state.liveLetters&&state.subframes!==false&&s.caption&&s.lyricMode&&
    (behind||!loop||state.listening)&&!between&&!overrideText&&W*H<=6400000
   refresh=null
   if(!interpolate)releaseType()
@@ -395,7 +395,12 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   if(s.signal){
    g.save();g.translate(board?.x||0,board?.y||0);
    const features=loop?loopFeatures(clock.features,start,duration):clock.features;
-   plot(g,board?.width||w,board?.height||h,s.signal,features,loop?phase:f,s.gain,s.lightInk,flower);g.restore()
+   plot(g,board?.width||w,board?.height||h,s.signal,features,loop?phase:f,s.gain,s.lightInk,flower,s);g.restore()
+  }
+  if(s.surfaceInk>=0){
+   g.save();g.resetTransform();g.globalCompositeOperation='soft-light'
+   g.fillStyle='#'+s.surfaceInk.toString(16).padStart(6,'0')
+   g.globalAlpha=(s.surfaceAlpha??25)/100;g.fillRect(0,0,W,H);g.restore()
   }
   if((!loop||state.listening)&&s.caption&&!behind)lettering();
   g.restore();

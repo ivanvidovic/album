@@ -152,3 +152,6 @@
  #stage aside label.measureRow{grid-template-columns:7em minmax(0,1fr) 34px;gap:5px}
  #stage aside .labelHead:has(#customStock[aria-pressed=true]) #proof{display:none}
 }
+#stage aside #labelColors{display:flex;gap:5px}
+#stage aside #labelColors button{width:16px;height:16px;border-radius:50%;padding:0;border:1px solid #8887}
+#stage aside #labelColors button:hover{border-color:currentColor}

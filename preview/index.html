@@ -18,7 +18,7 @@
 body.bloom #inspectOpen,body.bloom #motionDials [data-key="sky"],body.bloom #wiggleDials,body.bloom #heldMotion,body.bloom #movement,body.bloom #motionDials,body.bloom #motionDials~hr,body.bloom #inspectOpen~.section,body.bloom #materials,body.bloom #typePlace{display:none!important}
 body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .pad .patch canvas{height:100%;object-fit:cover}
 #bloomPanel{margin-top:14px} #bloomPhrase{width:100%;margin:8px 0}
-</style><link rel="stylesheet" href="./src/interface/layout.css"><link rel="stylesheet" href="./src/interface/motion-review.css"><link rel="stylesheet" href="./src/interface/type-studio.css"></head>
+</style><link rel="stylesheet" href="./src/interface/layout.css"><link rel="stylesheet" href="./src/interface/motion-review.css"><link rel="stylesheet" href="./src/interface/type-studio.css"><link rel="stylesheet" href="./src/interface/colors.css"></head>
 <body>
 <div id="tour" hidden></div>
 <header class="bar">
@@ -30,7 +30,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
     </div>
     <div id="songMeta">
       <div class="identity"><b id="songTitle">Night Bloom</b><span id="projectTitle">Soft Relay</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
-      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.19</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
+      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.20</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
     </div>
   </div>
   <span hidden id="title"></span><span hidden id="artist"></span>
@@ -114,8 +114,6 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
         <div id="bank"></div>
       </section>
       <section id="motion" role="tabpanel" hidden>
-        <button id="toggleScene" type="button">Scene Preview</button>
-        <div id="miniScene"><canvas id="sceneImage" width="384" height="216"></canvas><button id="scenePlayer" aria-label="Play Scene">▶︎</button></div>
         <div id="spanDial"><section id="cuts">
          <div class="toolRow"><b id="cutHeading">Transitions</b><span id="cutName"></span><button id="setTransition">Set as Default</button></div>
          <div id="cutType"></div>
@@ -146,13 +144,6 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
         <div class="typeBar"><div id="typeSource"></div><div id="typePlace"></div><button id="typeEye" data-icon="eye" class="mini" title="Show or hide the type layer"></button></div>
         <div class="lineEdit"><input type="text" id="line" maxlength="120" aria-label="Text on the sun" placeholder="Type a line…" autocomplete="off"></div>
         <div id="patterns"></div>
-        <div id="sizeDials"></div>
-        <button id="bloomPhrase" hidden aria-pressed="false" title="Hold the verse and animate the chorus">Motion on chorus</button>
-        <div id="fixedOptions" class="toolRow" hidden><b>Fixed</b><button id="fixedWords" aria-pressed="false">Highlight word</button><button id="fixedFade" aria-pressed="false">Crossfade</button></div>
-        <div id="letterFlow">
-         <div class="toolRow"><b>Lyric Motion</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
-         <div id="sampleLine"></div><div id="lyricMotion"></div>
-         <div id="lyricHint"></div><div id="motionDetail"></div><div id="timing18"></div></div><div id="type18"></div>
         <div id="fontShelf">
           <div id="faceDock">
             <div class="section"><b>Typefaces</b><span id="activeFace"></span><button id="importFont" data-icon="add" class="mini" title="Load a local font"></button></div>
@@ -162,7 +153,15 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
             </div>
           </div>
           <div id="faces" role="group" aria-label="Typefaces"></div>
-        </div></section>
+        </div>
+        <div id="sizeDials"></div>
+        <button id="bloomPhrase" hidden aria-pressed="false" title="Hold the verse and animate the chorus">Motion on chorus</button>
+        <div id="fixedOptions" class="toolRow" hidden><b>Fixed</b><button id="fixedWords" aria-pressed="false">Highlight word</button><button id="fixedFade" aria-pressed="false">Crossfade</button></div>
+        <div id="letterFlow">
+         <div class="toolRow"><b>Lyric Motion</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
+         <div id="sampleLine"></div><div id="lyricMotion"></div>
+         <div id="lyricHint"></div><div id="motionDetail"></div><div id="timing18"></div></div><div id="type18"></div>
+</section>
       <section id="lyrics" role="tabpanel" hidden>
         <div id="flow47"></div><hr><div class="section" id="lyricHead"><b id="matchCount">Lyrics</b><button id="scan" data-icon="wave" title="Scan English vocals locally">Scan</button><button id="sheetOpen" data-icon="folder" title="Import a lyric sheet"></button></div>
         <div id="paste"><textarea id="sheet" rows="3" placeholder="[Verse 1]&#10;Paste lyrics to align automatically" aria-label="Lyric sheet"></textarea>

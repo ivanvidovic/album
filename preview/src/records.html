@@ -341,8 +341,8 @@ body.keys #wave:focus-visible #head{width:3px}
 </style>
 <style> #sampleRail{.day .preview{background:linear-gradient(165deg,#eeeDE9,#d9d8d3);color:#171817}.preview:active{cursor:grabbing}.preview .arrow{position:absolute;top:50%;transform:translateY(-50%);left:9px;z-index:6;width:27px;height:30px;border-radius:5px;color:inherit;background:#30312fe6;box-shadow:0 0 0 1px #ffffff0a}.day .arrow{background:#ffffffdf}.preview .arrow.next{right:9px;left:auto}.preview .arrow:hover{color:var(--page);background:var(--ink)}.arrow:active svg{transform:scale(.8)}.shelf{position:absolute;inset:0;width:100%;height:100%}.deck{height:var(--size);width:calc(var(--size)*1.64);position:relative;pointer-events:none}.jacket,.disc{position:absolute;left:0;top:0;width:var(--size);height:var(--size);box-shadow:0 2px 3px #0005,0 6px 12px -4px #0006}.jacket{overflow:hidden}.jacket canvas{width:100%;height:100%;position:absolute;inset:0}.disc{left:calc(var(--size)*.64);border-radius:50%;overflow:hidden;transform:scale(.955);background:radial-gradient(circle,transparent 67%,#151517 68%,#09090b 70%),repeating-radial-gradient(circle,#0000 0px,#0006 .65px,#ffffff0b 1px,#0000 1.5px),conic-gradient(from 20deg,#141416,#48484b 10%,#161617 16%,#0e0d10 34%,#39393e 43%,#131316 49%,#131316 58%,#434348 64%,#161617 72%,#0e0d10 86%,#414146 95%,#141416);box-shadow:inset 0 0 0 1px #64646970,0 2px 5px #0006}.disc i{position:absolute;width:35%;height:35%;left:32.5%;top:32.5%;border-radius:50%;box-shadow:0 0 0 1px #080809,0 0 0 2px #fff2;display:grid;place-items:center}.disc i:after{content:'';width:10%;height:10%;border-radius:50%;background:#101110;box-shadow:0 0 0 1px #0003}.disc i:before{position:absolute;content:'A';font:700 8px Studio;top:10%;left:42%}.layout1 .deck{margin-left:42px}.layout2 .deck{margin-right:15px}.meta{width:clamp(85px,34cqw,152px);display:flex;flex-direction:column;gap:4px;pointer-events:none}.meta b,.meta span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.meta b{font-size:14px;font-weight:670}.meta span{font-size:11px;opacity:.68}} #sampleRail{--size:96px;height:116px;display:grid;place-items:center;position:relative;background:#141414;color:#eee;overflow:hidden;cursor:grab;touch-action:none;border-radius:5px}
 #sampleRail .shelf,#sampleRail .deck{grid-area:1/1}
-#sampleRail .arrow{position:absolute;left:7px;top:50%;transform:translateY(-50%);color:white;width:26px;height:30px;background:#30312fe6;border-radius:5px;display:grid;place-items:center;padding:0}
-#sampleRail .arrow.next{left:auto;right:7px}
+#sampleRail .arrow{position:absolute;left:5px;top:5px;transform:none;color:white;width:22px;height:22px;background:#30312fe6;border-radius:5px;display:grid;place-items:center;padding:0}
+#sampleRail .arrow.next{left:auto;right:5px}#sampleRail .arrow{opacity:.64}#sampleRail .arrow:is(:hover,:focus-visible){opacity:1}
 #sampleRail .arrow svg{width:16px;height:16px}
 #stage aside :is(#moods,#swaps) button.motionTile{height:72px;display:grid;grid-template-rows:42px 16px;gap:2px;justify-items:center;align-content:center;align-items:center;color:var(--fg);background:color-mix(in srgb,var(--fg) 4%,var(--bg));padding:0;font-size:12px;line-height:16px}
 #stage aside :is(#moods,#swaps,#designs,#stockChoices) button.on{background:color-mix(in srgb,var(--fg) 9%,var(--bg));color:var(--fg);box-shadow:inset 0 0 0 1.5px currentColor}
@@ -387,7 +387,7 @@ html[data-theme=light] .motionTile canvas{filter:invert(1)}
 </div>
 <div class="optionColumn">
 <div id="pressPanel">
- <div class="labelHead"><strong>Record Label</strong><canvas width="112" height="112" id="proof" aria-label="Current record label"></canvas><span id="stockName"></span><div id="labelTools"><button hidden id="customStock">Custom</button><button id="chooseStock" title="Import a square record label · PNG, JPEG or WebP">Import</button></div></div>
+ <div class="labelHead"><strong>Record Label</strong><canvas width="112" height="112" id="proof" aria-label="Current record label"></canvas><span id="stockName"></span><div id="labelTools"><span id="labelColors"></span><button hidden id="customStock">Custom</button><button id="chooseStock" title="Import a square record label · PNG, JPEG or WebP">Import</button></div></div>
  <div id="stockChoices" role="group" aria-label="Label designs"></div>
 
  <input type="file" hidden id="stockFile" accept="image/png,image/jpeg,image/webp">
@@ -488,10 +488,43 @@ for(const name of labelPress.labels){
  tile.width=tile.height=100;b.append(tile,name);b.dataset.style=name;b.title=name+' · Record label';b.setAttribute('aria-label',name)
  b.onclick=()=>setDesign(name);$('stockChoices').append(b)
 }
+const inkButtons=['paper','dark','key'].map((property,i)=>{
+ const button=document.createElement('button')
+ button.title=['Label Paper','Label Ink','Label Accent'][i]
+ button.setAttribute('aria-label',button.title)
+ $('labelColors').append(button)
+ button.onclick=()=>{
+  const index=s.index,a=albums[index],e=labelPress.entry(a)
+  const ctx=document.createElement('canvas').getContext('2d')
+  ctx.fillStyle=e.colors[property]
+  const color=ctx.fillStyle,old={...e.colors}
+  function paint(colors){
+   Object.assign(e.colors,colors);e.tiles.clear()
+   if(index===s.index)sticker(index)
+  }
+  function change(c){
+   const result={[property]:c}
+   if(property==='key'){
+    const [r,g,b]=c.slice(1).match(/../g).map(k=>parseInt(k,16))
+    result.onKey=.213*r+.715*g+.072*b>142?'#181818':'#fff7ea'
+   }
+   return result
+  }
+  host.pick({anchor:button,label:button.title,color,preview(c){paint(change(c))},
+   commit(c){if(c.toLowerCase()===color.toLowerCase())return paint(old)
+    e.inks={...e.inks,...change(c)};paint(e.inks);labelPress.choose(a,e.style)},
+   cancel(){paint(old)}})
+ }
+ return button
+})
 function proof(){
  const a=albums[s.index],e=labelPress.entry(a),duration=Math.round(track.duration)
  copyLabel($('proof'),labelPress.paint(a,duration,null,960),true)
  $('stockName').textContent=e.style
+ inkButtons.forEach((b,i)=>{
+  b.style.backgroundColor=e.colors[['paper','dark','key'][i]]
+  b.disabled=!e.active||e.style==='Custom'
+ })
  for(const b of $('stockChoices').children){
   copyLabel(b.firstChild,labelPress.paint(a,duration,b.dataset.style,100))
   b.setAttribute('aria-pressed',b.dataset.style===e.style)

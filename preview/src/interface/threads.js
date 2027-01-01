@@ -1022,7 +1022,7 @@ export function albumPalette(state,cover){
  const custom=state.cover&&cover
  const key=JSON.stringify([state.artwork,state.name,state.artist,n,state.edition,state.albumCover,state.coverFrame,
   state.delivery?.profiles?.[state.albumCover]?.frame,state.delivery?.shared,s.fills,s.sleevePattern,s.design,
-  s.plateX,s.plateY,s.motifScale,s.showMotif,s.showType,s.signal,s.carSize,s.skyOffset,s.amount,s.depth,s.speed,s.response,state.cues?.findLast(q=>q.frame<=(state.coverFrame||0))?.values])
+  s.artPaper,s.artInk,s.artAccent,s.surfaceInk,s.surfaceAlpha,s.visInk,s.visPaper,s.visAccent,s.bloomPaper,s.petalInk,s.orbitInk,s.plateX,s.plateY,s.motifScale,s.showMotif,s.showType,s.signal,s.carSize,s.skyOffset,s.amount,s.depth,s.speed,s.response,state.cues?.findLast(q=>q.frame<=(state.coverFrame||0))?.values])
  if(projectBefore===state&&custom===coverBefore&&key===keyBefore)return
  const picture=proof?.(state)||custom
  let set=[]

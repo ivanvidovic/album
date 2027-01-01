@@ -35,8 +35,12 @@ export function print(i,side,s=defaultsFor(i),phase=0,title=names[i],artist=arti
 }
 let renderPattern
 export function installPattern(fn){renderPattern=fn}
-export function plate(g,i,s,phase,title,artist=artists[i],energy=0){
+export function editionPalette(i,s){
  const [paper,ink,accent]=s.design===17&&(s.palette??i)===28?['#09222a','#f1e7ce','#ff4f29']:colors(s.palette??i)
+ return [s.artPaper,s.artInk,s.artAccent].map((n,j)=>n>=0?'#'+n.toString(16).padStart(6,'0'):[paper,ink,accent][j])
+}
+export function plate(g,i,s,phase,title,artist=artists[i],energy=0){
+ const [paper,ink,accent]=editionPalette(i,s)
  const {sin,cos,PI}=Math,tau=2*PI,t=tau*phase*s.speed,wave=sin(t)*s.amount/100
  const disk=(x,y,r,c=ink)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,tau);g.fill()}
  const rect=(x,y,w,h,c=ink)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}

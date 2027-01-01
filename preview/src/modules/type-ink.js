@@ -1,7 +1,9 @@
 // Settings stay absent on legacy projects until an edit. Numeric style fields
 // can be linked across outputs by the existing per-property controls.
 export const inkDefaults={
- typeFill:-1,typeOpacity:100,keyInk:0xffedc7,keyWidth:0,keyAlpha:100,keySide:1,keyJoin:0,
+ visPaper:-1,visInk:-1,visAccent:-1,bloomPaper:-1,petalInk:-1,orbitInk:-1,
+ surfaceInk:-1,surfaceAlpha:25,artPaper:-1,artInk:-1,artAccent:-1,
+ knockInk:-1,knockPad:5,knockAlpha:100,typeFill:-1,typeOpacity:100,keyInk:0xffedc7,keyWidth:0,keyAlpha:100,keySide:1,keyJoin:0,
  highlightMode:-1,accentInk:0xffaf55,fillMethod:0,hitAmount:100,fitMode:0,fitWidth:90,
  fitPad:0,fitWrap:0,fitUniform:0,fitX:50,fitY:75,fitTarget:0,styleTitle:0,
  scrollEase:0,pressEase:0,stepEase:0,karaokeEase:0,holdEase:0,crawlEase:0,
@@ -92,20 +94,6 @@ export function paintGlyph(g,s,v,em,hit=null,custom=null){
    if(on&&amount<1)draw(body,alpha*(1-amount))
    draw(on?high:body,on?alpha*Math.min(1,amount):alpha);g.restore()
   }
- }else if(on&&mode===6){
-  // Punch the live word from an isolated solid strip. The artwork
-  // beneath it is never erased, even on a transparent output.
-  const r=Math.min(6,Math.max(2,Math.hypot(g.getTransform().a,g.getTransform().b)))
-  const w=v.width+2,h=em*1.28
-  const c=surface??=document.createElement('canvas')
-  if(c.width<w*r)c.width=Math.ceil(w*r)
-  if(c.height<h*r)c.height=Math.ceil(h*r)
-  const b=c.getContext('2d')
-  b.save();b.clearRect(0,0,c.width,c.height);b.scale(r,r);b.fillStyle=high;b.fillRect(0,0,w,h)
-  b.font=g.font;b.textAlign='center';b.textBaseline='alphabetic';b.globalCompositeOperation='destination-out'
-  b.fillText(text,w/2,em);b.restore()
-  g.save();g.globalAlpha*=Math.min(1,amount);g.drawImage(c,0,0,w*r,h*r,-w/2,-em,w,h);g.restore()
-  width=0
  }else draw(body,alpha)
  if(width)border(g,text,width,s.keySide??1,stroke,(s.keyAlpha??100)/100,s.keyJoin||0,em)
 }

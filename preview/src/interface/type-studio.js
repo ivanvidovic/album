@@ -1,4 +1,3 @@
-import {wordAt} from '../modules/reading.js'
 import {hex,setting} from '../modules/type-ink.js'
 import {drawType} from '../modules/letter-motion.js'
 import {decorate} from './motion-icons.js'
@@ -12,7 +11,7 @@ const groups={
  step:['stepRate','stepPower'],karaoke:['karaokeRate','hop','ball'],press:['pressRate','pressPower']
 }
 const tips={hold:'Hold the full line. Speed and Amount shape its crossfade.',scroll:'Move between lines on their vocal cues.',crawl:'Move along the line at a target speed in pixels per second.',step:'Bring each word in on its vocal cue.',karaoke:'Land on each word as it is sung.',press:'Print each word in time with the voice.'}
-export function buildType({get,edit,chain,addControls,hover}){
+export function buildType({get,edit,chain,addControls,hover,pick,openInk}){
  const host=$('type18'),detail=$('motionDetail'),tools=$('timing18'),updates=[]
  const title=(parent,text)=>make('h3',parent,text)
  const row=(parent,text)=>{
@@ -36,18 +35,20 @@ export function buildType({get,edit,chain,addControls,hover}){
   })
   return wrap
  }
- function swatch(parent,key,label,initial){
-  const r=row(parent,label),btn=make('button',r,'','inkColor'),picker=make('input',r)
-  picker.type='color';picker.id='ink-'+key;picker.setAttribute('aria-label',label)
-  btn.onclick=()=>picker.click()
-  picker.oninput=()=>edit(s=>s[key]=parseInt(picker.value.slice(1),16),true)
-  picker.onchange=()=>edit(s=>s[key]=parseInt(picker.value.slice(1),16))
-  if(key==='typeFill'){const auto=make('button',r,'Auto');auto.onclick=()=>edit(s=>s[key]=-1)}
+ function swatch(parent,key,label,initial,alpha){
+  const r=row(parent,label),btn=make('button',r,'','inkColor')
+  btn.id='ink-'+key;btn.setAttribute('aria-label',label)
+  const resolve=s=>setting(s,key)>=0?hex(setting(s,key)):key==='knockInk'?hex(setting(s,'accentInk')):s.letterColor||initial
+  btn.onclick=()=>openInk(btn,label,key,resolve(get().s),alpha)
+  if(['typeFill','knockInk'].includes(key)){
+   const auto=make('button',r,'Auto','auto20');auto.onclick=()=>edit(s=>s[key]=-1)
+   auto.title=key==='knockInk'?'Use Highlight Color':'Use Artwork Color'
+  }
   r.append(chain(key,label))
   updates.push(s=>{
-   const n=setting(s,key),c=n<0?initial:hex(n)
-   if(document.activeElement!==picker)picker.value=c
-   btn.textContent=n<0?'Inherited':c.toUpperCase()
+   const c=resolve(s)
+   btn.style.setProperty('--chip',c)
+   btn.textContent=setting(s,key)<0?'Inherited':c.toUpperCase()
   })
  }
  const dials=(parent,id,defs)=>{make('div',parent).id=id;addControls(id,defs)}
@@ -59,18 +60,11 @@ export function buildType({get,edit,chain,addControls,hover}){
  const fixed=$('fixedOptions');tools.append(fixed)
  const extra=make('div',tools,'','extras18')
  extra.append($('bloomPhrase'))
- const highlight=title(host,'Word Highlight')
- highlight.append(chain('highlightMode','Highlight'))
- options(host,'highlightMode','Highlight',['None','Color','Fill','Weight','Invert','Underline','Knockout','Registration','Letterpress'],true)
- const fills=options(host,'fillMethod','Fill',['Word','Sweep','Letter','Ink','Active'],true)
- fills.classList.add('fillSteps');fills.parentElement.className='fillOptions'
- fills.parentElement.insertBefore(document.createTextNode('Fill Behavior'),fills)
- swatch(host,'accentInk','Highlight','#ffaf55')
- dials(host,'highlightDials',[['hitAmount','Intensity',0,150,1,'%']])
- title(host,'Fill and Stroke')
- swatch(host,'typeFill','Fill','#fbf4da')
+ title(host,'Text Fill')
+ swatch(host,'typeFill','Fill Color','#fbf4da','typeOpacity')
  dials(host,'bodyDials',[['typeOpacity','Opacity',0,100,1,'%']])
- swatch(host,'keyInk','Stroke','#ffedc7')
+ title(host,'Stroke')
+ swatch(host,'keyInk','Stroke Color','#ffedc7','keyAlpha')
  dials(host,'outlineDials',[['keyWidth','Width',0,16,.25,' px'],['keyAlpha','Opacity',0,100,1,'%']])
  options(host,'keySide','Alignment',['Inside','Center','Outside'])
  options(host,'keyJoin','Corners',['Round','Bevel','Miter'])
@@ -83,9 +77,34 @@ export function buildType({get,edit,chain,addControls,hover}){
  dials(host,'fitDials',[['fitWidth','Max Width',10,100,1,'%'],['fitPad','Padding',0,160,1,' px'],['fitX','Center X',0,100,1,'%'],['fitY','Baseline Y',0,100,1,'%']])
  options(host,'fitWrap','Wrapping',['Single Line','Two Lines'])
  options(host,'fitUniform','Size Limit',['Per Line','Section'])
+ host.append($('letterFlow'))
+ const highlight=title(host,'Word Highlight')
+ highlight.append(chain('highlightMode','Highlight'))
+ options(host,'highlightMode','Highlight',['None','Color','Fill','Weight','Invert','Underline','Knockout','Registration','Letterpress'],true)
+ const fills=options(host,'fillMethod','Fill',['Word','Sweep','Letter','Ink','Active'],true)
+ fills.classList.add('fillSteps');fills.parentElement.className='fillOptions'
+ fills.parentElement.insertBefore(document.createTextNode('Fill Behavior'),fills)
+ swatch(host,'accentInk','Active Color','#ffaf55')
+ dials(host,'highlightDials',[['hitAmount','Intensity',0,150,1,'%']])
+ title(host,'Knockout')
+ const knockout=make('div',host)
+ swatch(knockout,'knockInk','Background','#ffaf55','knockAlpha')
+ dials(knockout,'knockDials',[['knockPad','Padding',0,32,.5,' px'],['knockAlpha','Opacity',0,100,1,'%']])
  title(host,'Word Emphasis')
  const wordBox=make('div',host,'','emWords'),style=make('div',host,'','emSet')
- const color=make('input',style);color.type='color';color.value='#ff9662';color.title='Word color'
+ const color=make('button',style,'','wordInk')
+ color.title='Word Color';color.setAttribute('aria-label',color.title)
+ function setColor(c){color.value=c;color.style.setProperty('--chip',c)}
+ setColor('#ff9662')
+ color.onclick=()=>{
+  if(!key)return
+  const start=color.value
+  const show=c=>{setColor(c);const b=wordBox.querySelector('[aria-pressed=true]');if(b)b.style.color=c}
+  pick({anchor:color,label:color.title,color:start,
+   preview:c=>{show(c);openInk.previewWord(key,c)},
+   commit:c=>{openInk.clear();show(c);if(c!==start)edit(s=>{s.emphasis={...s.emphasis,[key]:{...s.emphasis?.[key],scale:s.emphasis?.[key]?.scale??1,weight:s.emphasis?.[key]?.weight??0,color:c}}},false,true)},
+   cancel:()=>{openInk.clear();show(start);stamp='';words(get().s,get().l)}})
+ }
  const size=make('input',style);size.type='number';size.value=115;size.min=50;size.max=160;size.title='Word scale in percent'
  make('span',style,'%')
  const weight=make('select',style)
@@ -109,7 +128,7 @@ export function buildType({get,edit,chain,addControls,hover}){
   stamp=next;wordBox.replaceChildren()
   if(!l){wordBox.textContent='Select a timed line';key='';return}
   if(!key.startsWith(l.frame+'/')||+key.split('/')[1]>=l.text.trim().split(/\s+/).length)key=l.frame+'/0'
-  const picked=s.emphasis?.[key];color.value=picked?.color||'#ff9662';weight.value=picked?.weight||0;size.value=Math.round(100*(picked?.scale||1.15))
+  const picked=s.emphasis?.[key];setColor(picked?.color||'#ff9662');weight.value=picked?.weight||0;size.value=Math.round(100*(picked?.scale||1.15))
   l.text.trim().split(/\s+/).forEach((t,i)=>{
    const id=l.frame+'/'+i,b=make('button',wordBox,t)
    const o=s.emphasis?.[id]
@@ -118,7 +137,7 @@ export function buildType({get,edit,chain,addControls,hover}){
    b.onclick=()=>{
     key=id
     for(const el of wordBox.children)el.setAttribute('aria-pressed',String(el===b))
-    color.value=o?.color||'#ff9662';weight.value=o?.weight||0;size.value=Math.round(100*(o?.scale||1.15))
+    setColor(o?.color||'#ff9662');weight.value=o?.weight||0;size.value=Math.round(100*(o?.scale||1.15))
    }
   })
  }
@@ -151,29 +170,21 @@ export function buildType({get,edit,chain,addControls,hover}){
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   g.clearRect(0,0,w,h)
   const lines=state.lines.includes(l)?state.lines:[l]
-  const miniArc=arc?{x:w*.5,y:925,radius:760,clearance:14,floor:815,top:2}:null
-  function arcFocus(path,q,offset,row){
-   const {k,phase}=wordAt(row,t),at=i=>q.at[i]??q.at[k]??0
-   const ease=x=>x*x*(3-2*x)
-   const x=phase<.5?(at(k-1)+at(k))/2+(at(k)-at(k-1))*.5*ease(phase*2)
-    :at(k)+(at(k+1)-at(k))*.5*ease(phase*2-1)
-   // Keep short lines intact. On longer ones the camera travels only
-   // through the overflow, with room for descenders and the ball.
-   const em=Math.max(1,sz*q.scale),ball=mode==='karaoke'
-   const zoom=Math.min(5,h*(ball?.25:.325)/em,Math.max(h*.235/em,w*.9/Math.max(1,q.width)))
-   const travel=Math.max(0,(q.width-w*.88/zoom)*.5)
-   const focus=mode==='crawl'?0:offset+Math.min(travel,Math.max(-travel,x))
-   const [cx,cy,angle]=path.point(focus)
-   g.translate(w/2,h*(ball?.56:.465));g.scale(zoom,zoom);g.rotate(-angle);g.translate(-cx,-cy)
+  // One aperture for the entire phrase. Only the chosen effect moves.
+  const miniArc=arc?{x:w/2,y:1600,radius:1400,clearance:20,floor:1400,top:10}:null
+  if(arc){
+   cfg.fitMode=2;cfg.fitWidth=100;cfg.fitPad=0
+   cfg.size=Math.min(78,Math.max(48,sz))
+   cfg.fitWrap=0
   }
-  drawType(g,{...state,settings:cfg,artwork:null,edition:null,lines,arcFocus},t,w,h,!arc,l,miniArc)
+  drawType(g,{...state,settings:cfg,artwork:null,edition:null,lines,previewWidth:arc?w*.90:null},t,w,h,!arc,l,miniArc)
   shown=l;stage.dataset.line=l.text;stage.dataset.effect=mode
  }
- function stop(){cancelAnimationFrame(raf);raf=0;testing=null;play.classList.remove('playing')}
- function start(mode){
+ function stop(){cancelAnimationFrame(raf);raf=0;testing=null;play.classList.remove('playing');play.title='Play Current Lyric';play.setAttribute('aria-label',play.title)}
+ function start(mode,resume=0){
   stop();testing=mode;const l=get().l;if(!l)return
-  const begin=performance.now(),duration=Math.max(1,(l.end-l.frame)*1000/24)
-  play.classList.add('playing')
+  const duration=Math.max(1,(l.end-l.frame)*1000/24),begin=performance.now()-duration*resume
+  play.classList.add('playing');play.title='Pause Preview';play.setAttribute('aria-label',play.title)
   function run(now){
    if(!stage.clientWidth||get().l!==l){stop();paint();return}
    const u=Math.max(0,(now-begin)/duration)
@@ -182,7 +193,11 @@ export function buildType({get,edit,chain,addControls,hover}){
   }
   raf=requestAnimationFrame(run)
  }
- play.onclick=()=>{if(raf){stop();paint()}else start(get().s.lyricMotion)}
+ let paused=null
+ play.onclick=()=>{
+  if(raf){paused={l:shown,u:progress||0};stop();return}
+  const resume=paused?.l===get().l?paused.u:0;paused=null;start(get().s.lyricMotion,resume)
+ }
  const buttons=$('lyricMotion')
  decorate(buttons,3,start,()=>{stop();paint()})
  buttons.addEventListener('pointerleave',()=>{if(testing){stop();paint()}})
@@ -204,6 +219,7 @@ export function buildType({get,edit,chain,addControls,hover}){
   target.children[0].textContent=st.artwork==='night-bloom'?'Flower':special(st)?'Artwork':'Sun'
   target.parentElement.inert=s.fitMode!==3
   for(const el of $('fitDials').children)el.inert=el.dataset.key==='fitX'||el.dataset.key==='fitY'?s.fitMode!==4:!s.fitMode||s.fitMode===5
+  knockout.inert=s.highlightMode!==6
   fills.parentElement.inert=s.highlightMode!==2
   $('highlightDials').inert=![1,2,3,5,6,7,8].includes(s.highlightMode)
   $('ink-fitWrap').parentElement.inert=mode!=='hold'||s.place==='arc'&&(!special(st)||s.userArc)||!!s.fitUniform

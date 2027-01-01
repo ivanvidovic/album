@@ -1,3 +1,4 @@
+import {joinCues} from './continuity.js'
 import {planFlow} from './flow.js'
 import {wordStarts} from './lyrics.js';
 import {levelAt,clamp} from '../engine/scene.js';
@@ -25,14 +26,14 @@ export function readingCue(lines,f,window){
  const i=levelAt(lines,f),l=lines[i],next=lines[i+1];
  if(f<l.frame||window&&l.end<=window[0])return null;
  const tail=clamp(Math.round(8+l.text.trim().length*1.45)-(l.end-l.frame),3,14);
- return f<Math.min(next?.frame??Infinity,l.end+tail)?l:null
+ return f<Math.min(next?.frame??Infinity,l.end+(l.locked?0:tail))||joinCues(l,next,tail)?l:null
 }
 export function scrollPose(lines,f,travel,window,pacing=null){
  const l=pacing?pacing.line:readingCue(lines,f,window);
  if(!l)return null;
  const i=levelAt(lines,f),prev=lines[i-1],next=lines[i+1];
- const inSpan=prev&&l.frame-prev.end<=3?Math.min(9/travel,.31*(l.frame-prev.frame),.31*(l.end-l.frame)):0;
- const outSpan=next&&next.frame-l.end<=3?Math.min(9/travel,.31*(next.frame-l.frame),.31*(next.end-next.frame)):0;
+ const inSpan=prev&&joinCues(prev,l)?Math.min(9/travel,.31*(l.frame-prev.frame),.31*(l.end-l.frame)):0;
+ const outSpan=next&&joinCues(l,next)?Math.min(9/travel,.31*(next.frame-l.frame),.31*(next.end-next.frame)):0;
  // Adjacent lines exchange emphasis halfway between source frames.
  let shift=0;
  if(inSpan&&f+.5<l.frame+inSpan)shift=ease(.5+(f+.5-l.frame)/(2*inSpan))-1;
@@ -146,7 +147,8 @@ export function readingStrip(lines,gate,pace,gap,measure,window){
   const silence=previous?Math.max(0,row.start-previous.end):0;
   const room=Math.max(0,speed*duration-q.width);
   const spacing=gap*(.52+.48*clamp(room/Math.max(1,gap),0,1));
-  row.x=previous?previous.x+previous.q.trailing+q.leading+Math.max(spacing,speed*silence+Math.min(gate*.55,room*.65)):0;
+  const blank=Math.max(spacing,speed*silence+Math.min(gate*.55,room*.65))
+  row.x=previous?previous.x+previous.q.trailing+q.leading+(joinCues(previous.l,l)?Math.min(blank,gate*1.25):blank):0;
   const span=l.end-l.frame;
   for(let k=0;k<q.at.length;k++){
    const word=k+row.first,t0=l.frame+span*centers[word],t1=l.frame+span*(centers[word+1]??1);

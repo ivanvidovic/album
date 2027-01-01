@@ -16,10 +16,18 @@ const pigments=[
 ]
 const shapes=[[17,.23,.28,1],[10,.38,-.12,.89],[31,.12,.53,.99],[8,.51,-.44,1.04],[22,.16,.09,.96]]
 const cache=new Map()
-function petal(n,detail){
- const key=n+':'+detail
+export function bloomPalette(s){
+ if(!(s.bloomPaper>=0||s.petalInk>=0))return pigments
+ return pigments.map(([paper,dark,mid,light,rim,ember])=>{
+  const col=(n,k=1)=>'#'+[16,8,0].map(b=>Math.round(((n>>b)&255)*k).toString(16).padStart(2,'0')).join('')
+  if(s.petalInk>=0){dark=col(s.petalInk,.24);mid=col(s.petalInk,.6);light=col(s.petalInk)}
+  return [s.bloomPaper>=0?col(s.bloomPaper):paper,dark,mid,light,rim,ember]
+ })
+}
+function petal(n,detail,palette=pigments){
+ const key=n+':'+detail+':'+palette[n][3]
  if(cache.has(key))return cache.get(key)
- const [,dark,mid,light,rim]=pigments[n]
+ const [,dark,mid,light,rim]=palette[n]
  const twist=shapes[n][2]
  const w=detail,h=detail*2,c=canvas(w,h),g=c.getContext('2d')
  g.translate(w/2,h-3);g.scale(w/500,(h-6)/1000)
@@ -53,6 +61,7 @@ function petal(n,detail){
   g.globalAlpha=.26+.64*noise(i*23);g.fillStyle=i%5?rim:mid
   g.fillRect(x,y,1.8,2+noise(7*i)*6)
  }
+ if(cache.size>=36)cache.delete(cache.keys().next().value)
  cache.set(key,c)
  return c
 }
@@ -79,7 +88,7 @@ function spectrum(g,ink,amount,t,features,index,beat,gain){
  }
  g.stroke();g.restore()
 }
-function fan(g,n,layer,theta,scale,t,beat,depth,detail){
+function fan(g,n,layer,theta,scale,t,beat,depth,detail,petal){
  if(!scale)return
  const [count,bow,twist,radius]=shapes[n],img=petal(n,detail)
  const N=max(7,Math.round(count*(1-.18*layer))),tilt=.36*depth*sin(t+layer*.72)
@@ -112,9 +121,10 @@ function seedhead(g,size,t,light,ember,beat){
  circ(g,0,0,14,ember);star(g,0,0,11,light);g.restore()
 }
 function design(g,v,dim,settings,moment,features,index,beat,mini,action){
- const s={...bloomDefaults,...settings}
+ const s={...bloomDefaults,...settings},tones=bloomPalette(s)
+ const blade=(n,d)=>petal(n,d,tones)
  const {w,h}=dim
- const [,dark,mid,light,rim,ember]=pigments[v[0]],paper=pigments[v[3]][0]
+ const [,dark,mid,light,rim,ember]=tones[v[0]],paper=tones[v[3]][0]
  const depth=s.parallax/100
  const t=tau*moment
  const drift=action?sin(PI*action.u)*action.side:0
@@ -148,21 +158,21 @@ function design(g,v,dim,settings,moment,features,index,beat,mini,action){
  }
  const detail=mini?128:Math.hypot(g.getTransform().a,g.getTransform().b)>1.45?640:320
  g.translate(10*depth*sin(t),7*depth*sin(2*t))
- if(!action?.flowers&&s.spectrum)spectrum(g,pigments[v[4]][3],s.spectrum/100,t,features,index,beat,(s.gain??100)/100)
+ if(!action?.flowers&&s.spectrum)spectrum(g,s.orbitInk>=0?'#'+s.orbitInk.toString(16).padStart(6,'0'):pigments[v[4]][3],s.spectrum/100,t,features,index,beat,(s.gain??100)/100)
  if(!action?.stock){
-  const inks=pigments[v[0]]
+  const inks=tones[v[0]]
   if(action){
    if(action.side===-1||action.kind==='step')atmosphere(g,action,inks,false)
-   perform(g,[[v[0],t*s.turns,s.corolla/100,t],[v[1],-t*s.turns,s.calyx/100,t+.48],[v[2],t*s.turns+.23,s.calyx/100,t+.25]],action,petal,shapes,pigments,depth,beat,detail)
+   perform(g,[[v[0],t*s.turns,s.corolla/100,t],[v[1],-t*s.turns,s.calyx/100,t+.48],[v[2],t*s.turns+.23,s.calyx/100,t+.25]],action,blade,shapes,tones,depth,beat,detail)
   }else{
    g.globalCompositeOperation='screen'
-   fan(g,v[0],0,t*s.turns,s.corolla/100,t,beat,depth,detail)
-   fan(g,v[1],1,-t*s.turns,s.calyx/100,t+.48,beat,depth,detail)
-   fan(g,v[2],2,t*s.turns+.23,s.calyx/100,t+.25,beat,depth,detail)
+   fan(g,v[0],0,t*s.turns,s.corolla/100,t,beat,depth,detail,blade)
+   fan(g,v[1],1,-t*s.turns,s.calyx/100,t+.48,beat,depth,detail,blade)
+   fan(g,v[2],2,t*s.turns+.23,s.calyx/100,t+.25,beat,depth,detail,blade)
   }
   g.globalCompositeOperation='source-over'
   const opening=!action?1:action.kind==='step'?1+.27*sin(action.u*PI):clamp((action.side>0?action.u-.41:.59-action.u)*6,0,1)
-  if(opening)seedhead(g,s.pistil*opening/100,t,pigments[v[3]][4],pigments[v[3]][5],beat)
+  if(opening)seedhead(g,s.pistil*opening/100,t,tones[v[3]][4],tones[v[3]][5],beat)
   if(action&&action.side===1)atmosphere(g,action,inks,true)
  }
  g.restore()
@@ -176,7 +186,7 @@ function drawPrint(g,params){
  if(!from||mix>=1||kind==='cut')return draw(g,to)
  if(mix<=0)return draw(g,kind==='step'?to:from)
  if(kind==='step')return draw(g,to,gesture(q,mix,1))
- const inks=pigments[to[0]],surface={...dim,petals:shapes[to[0]][0]}
+ const inks=bloomPalette(s)[to[0]],surface={...dim,petals:shapes[to[0]][0]}
  if(kind==='pixel'){
   draw(g,from);printReveal(g,q,mix,surface,inks,ctx=>draw(ctx,to));return
  }
