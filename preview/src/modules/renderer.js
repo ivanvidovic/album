@@ -309,11 +309,14 @@ export function output(dest,scene,nativeTall,forceCPU=false){
     const span=tail.span
     bloomTo=poseAt([{frame:0,values:now.values},{...effect,values:head.values,placement:'start',frame:span,span}],span+phase-(duration-span),layout.order,3*span)
    }
+   // Stagger resolves the layer indices in poseAt without a mask. Keep
+   // the cue interval available for the corolla's independent movement.
+   const bloomFrom=closingNow?now.values:!provided&&idx>0&&effect.cut==='step'?state.cues[idx-1].values:now.before
    const period=loop&&!live?1:Math.max(1,Math.round(clock.frames/480))
    g.save();g.translate(dim.x,dim.y)
    drawBloom(g,{dim,s,layout:dim.layout,phase:loop&&!live?p:mod(live?physical:f,clock.frames)*period/clock.frames,
     features,index,beat:Math.min(1.5,beat*gain*1.65),title:state.name||'Night Bloom',artist:state.artist||'Soft Relay',
-    from:closingNow?now.values:now.before,to:bloomTo,mix:closingNow?tail.mix:now.progress,kind:effect.cut,transition:effect})
+    from:bloomFrom,to:bloomTo,mix:closingNow?tail.mix:now.progress,kind:effect.cut,transition:effect})
    g.restore()
   }else if(state.edition!=null&&!s.signal&&!state.cover){
    const scale=Math.min(board?.width??w,board?.height??h)/1000

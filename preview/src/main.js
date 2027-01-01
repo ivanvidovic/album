@@ -24,7 +24,7 @@ import {recovery} from './modules/recovery.js';
 import {shortcuts} from './interface/shortcuts.js';
 let keys;
 import {presets as transitionSpecs,titleOf,strength,tearMix,copyTuning} from './engine/techniques.js';
-import {followLoupe,paintLoupes} from './interface/loupe.js';
+import {followLoupe,paintLoupes,drawDetail} from './interface/loupe.js';
 import {paletteSubject,placePalette} from './interface/palette-placement.js';
 import {bindContextRange,adjusting} from './interface/context-range.js';
 import {trim,limits,installOutputRange} from './interface/output-range.js';
@@ -572,7 +572,7 @@ function durationRack(host,recipe=null){
  face.numbers=data;
  const swap=E('button','mini cutVariation');
  swap.type='button';icon(swap,'dice');label(swap,'New variation · Keep timing and material settings');
- head.append(data,swap);head.classList.add('cutHead');
+ host.append(data);head.append(swap);head.classList.add('cutHead');
  const glass=canvas(172,172);glass.className='transitionLoupe';
  label(glass,'Detail · Point at the artwork to magnify a region');
  const panel=E('div','materialControl');
@@ -609,9 +609,9 @@ function durationRack(host,recipe=null){
   const kind=same?rows[0]?.cut:'mixed',spec=transitionSpecs[kind];
   const turn=same&&isPaint(kind);
   dial.draw(turn?rows:[],locked);
-  head.classList.toggle('hasDirection',turn);data.hidden=!turn;data.inert=locked;
+  data.hidden=!turn;data.inert=locked;
   glass.hidden=turn;
-  swap.hidden=turn;swap.disabled=locked||!spec?.[2];
+  swap.hidden=false;swap.disabled=locked||!spec?.[2];
   if(kind!==current){
    current=kind;panel.replaceChildren();input=null;
    pattern=null;breakup.replaceChildren();breakup.hidden=kind!=='tear';
@@ -2309,7 +2309,7 @@ function syncBeta(){
  $('letterFlow').classList.toggle('fixed',!s.lyricMode);
  $('motionDetail').inert=!s.lyricMode;
  pressed($('normalizeLyrics'),s.normalizeLyrics!==false);$('normalizeLyrics').disabled=!s.lyricMode;
- $('normalizeLyrics').hidden=s.lyricMotion==='crawl';$('openFlow47').hidden=s.lyricMotion!=='crawl'||!s.lyricMode;
+ $('normalizeLyrics').hidden=false;$('openFlow47').hidden=!s.lyricMode;
  $('lyricMotion').value=s.lyricMotion;
  $('motionName').textContent=s.lyricMode?motion.find(m=>m[0]===s.lyricMotion)?.[1]||'':'Choose to use lyrics';
  $('resetWords').disabled=!Object.keys(inkDefaults).some(k=>/Rate$|Power$|Ease$/.test(k)&&s[k]!=null)&&['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'].every(k=>s[k]===album.settings[k]);
@@ -2458,7 +2458,7 @@ function bindType(){
  $('wordAlert').onclick=()=>{const i=state.lines.indexOf(lineAt(state,clock.frame));if(state.lines.length)editLyric(Math.max(0,i));const det=body.querySelector('.timing');if(det)det.open=true};
  $('openFlow47').onclick=()=>rackTab('lyrics','flow47')
  $('normalizeLyrics').onclick=()=>{
-  before();state.settings.normalizeLyrics=state.settings.normalizeLyrics===false;save();sync();
+  before();state.settings.normalizeLyrics=state.settings.normalizeLyrics===false;if(state.settings.normalizeLyrics)state.lyricFlow??={master:{id:"adaptive"}};save();sync();
   status(state.settings.normalizeLyrics?'Following vocal timing':'Vocal timing off')
  };
  $('resetWords').onclick=()=>{before();for(const k of Object.keys(inkDefaults))if(/Rate$|Power$|Ease$/.test(k))delete currentSettings()[k];for(const k of ['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'])state.settings[k]=album.settings[k];save();sync()};
@@ -2470,7 +2470,7 @@ function bindType(){
   }
   if(isBloom(state))s.bloomPhrasing=false;
   s.lyricMode=true;s.lyricMotion=e.target.value;s.caption=true;
-  if(s.lyricMotion==='crawl'){state.lyricFlow??={master:{id:'adaptive'}};s.normalizeLyrics=true}
+  if(s.normalizeLyrics!==false)state.lyricFlow??={master:{id:'adaptive'}}
   save();sync();mark();if(!$('type').hidden)outlineType()
  };
 
@@ -4472,10 +4472,42 @@ function setupMotionReview(){
   })
   signature=key;current=0;showing=null
  }
- function draw(v){g.drawImage(v,0,0,picture.width,picture.height)}
+ let detailOnly=false,detailKey=''
+ function draw(v){
+  if(!detailOnly)g.drawImage(v,0,0,picture.width,picture.height)
+  drawDetail(v)
+ }
+ function detail(){
+  const rows=strokeRows(),q=rows[0],kind=rows.every(r=>r.cut===q.cut)?q.cut:'mixed'
+  const glass=$('durationPanel').querySelector('.transitionLoupe')
+  if(!glass||isPaint(kind)||!stage.isConnected)return
+  const key=JSON.stringify([signature,kind,q,clock.frames])
+  if(key===detailKey&&glass.dataset.ready)return
+  detailKey=key
+  const split=kind==='mixed'||kind==='cut'||kind==='peel'
+  detailOnly=true
+  try{
+   if(bloomFrame){
+    const test=bloomFrame(split?'cut':kind)
+    if(split){
+     test.draw(0)
+     const a=canvas(172,172);a.getContext('2d').drawImage(glass,0,0)
+     test.draw(test.duration-1)
+     glass.getContext('2d').drawImage(a,0,0,86,172,0,0,86,172)
+    }else test.draw(Math.floor(test.duration*.48))
+   }else if(plates){
+    if(split||kind==='step')drawDetail(plates[0].v,plates[1].v)
+    else{
+     const render=sampleTransfer({art:{stock:scene.art?.stock||plates[0].v},plate:(_,n)=>plates[n?1:0]})
+     const v=render([0,0],[1,0],kind,48384,.49,1,null,null,previewHeading(q),false,strength(q),tearMix(q))?.[0]
+     drawDetail(v||plates[0].v)
+    }
+   }
+  }finally{detailOnly=false}
+ }
  function preview(kind){
   if(stage.hidden||$('motion').hidden||!state||!scene)return
-  capture();if(!plates&&!bloomFrame)return
+  capture();detailKey='';if(!plates&&!bloomFrame)return
   const id=++token;cancelAnimationFrame(request);stage.dataset.effect=kind
   if(bloomFrame){
    const test=bloomFrame(kind)
@@ -4538,9 +4570,10 @@ function setupMotionReview(){
   request=requestAnimationFrame(frame)
  }
  function refresh(){
-  if(stage.hidden||$('motion').hidden||!ready){if(owner!==scene){stop();g.clearRect(0,0,picture.width,picture.height);signature=null;plates=null}return}
+  if($('motion').hidden||!ready){if(owner!==scene){stop();g.clearRect(0,0,picture.width,picture.height);signature=null;plates=null}return}
   const old=signature;capture()
   if(old!==signature){stop();if(plates)draw(plates[0].v)}
+  detail()
  }
  decorate($('cutType'),2,preview)
  play.onclick=()=>{if(continuous)return stop();continuous=true;play.textContent='';icon(play,'pause');play.setAttribute('aria-label','Pause Scene');preview(strokeRows()[0].cut)}
@@ -4566,7 +4599,7 @@ function setupBeta(){
  lyricDemo=buildType({get(){
   const s={...state.settings,...profile(state,activeId()).own,...(artistPreview||{})}
   const l=inspectorLine()||(picked.track==='lines'?state.lines[picked.active]:null)||state.lines[0]
-  return {state,s,l,frame:clock.frame,playing:clock.playing}
+  s.board={...s.board,id:activeId()};return {state,s,l,frame:clock.frame,playing:clock.playing}
  },edit(fn,live=false,global=false){
   if(!inkDrag)before()
   inkDrag=live
@@ -4960,7 +4993,7 @@ function mapSong(){
  function outside(e){if(!sourceMenu.contains(e.target))sourceMenu.open=false}
  popup.addEventListener('click',outside)
 
- for(const [id,title] of [[masterId,'American Fable'],[homeId,'Rehearsal'],[bloomId,'Night Bloom · 0:40']]){
+ for(const [id,title] of [[masterId,'American Fable'],[bloomId,'Night Bloom']]){
   const localId=pages&&id===masterId?storage('pagesFable',masterId):id
   const pickFile=pages&&id===masterId&&!library.recent().some(x=>x.id===localId)
   const source=act(pickFile?title+'…':title,()=>{
@@ -4969,6 +5002,21 @@ function mapSong(){
   })
   if(pickFile)label(source,'Open American-Fable.avs from this device')
   source.setAttribute('aria-pressed',String(trackId===localId))
+  const time=E('small','mapTime')
+  source.classList.add('mapSource')
+  source.append(time)
+  const duration=seconds=>{
+   const n=Math.round(seconds)
+   time.textContent=n>0?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):'—'
+  }
+  const item=library.recent().find(x=>x.id===localId)
+  duration(trackId===localId?clock.duration:item?.frames/24||(!pickFile&&id===masterId?recordedFrames/24:0))
+  if(id===bloomId&&time.textContent==='—'){
+   const probe=new Audio()
+   probe.preload='metadata'
+   probe.onloadedmetadata=()=>duration(probe.duration)
+   probe.src=bloomURL
+  }
   sources.append(source)
  }
  function tool(glyph,tip,fn){

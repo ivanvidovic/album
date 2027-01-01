@@ -27,8 +27,8 @@ export function readingCue(lines,f,window){
  const tail=clamp(Math.round(8+l.text.trim().length*1.45)-(l.end-l.frame),3,14);
  return f<Math.min(next?.frame??Infinity,l.end+tail)?l:null
 }
-export function scrollPose(lines,f,travel,window){
- const l=readingCue(lines,f,window);
+export function scrollPose(lines,f,travel,window,pacing=null){
+ const l=pacing?pacing.line:readingCue(lines,f,window);
  if(!l)return null;
  const i=levelAt(lines,f),prev=lines[i-1],next=lines[i+1];
  const inSpan=prev&&l.frame-prev.end<=3?Math.min(9/travel,.31*(l.frame-prev.frame),.31*(l.end-l.frame)):0;

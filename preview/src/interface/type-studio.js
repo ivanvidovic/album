@@ -1,3 +1,4 @@
+import {wordAt} from '../modules/reading.js'
 import {hex,setting} from '../modules/type-ink.js'
 import {drawType} from '../modules/letter-motion.js'
 import {decorate} from './motion-icons.js'
@@ -140,7 +141,7 @@ export function buildType({get,edit,chain,addControls,hover}){
   if(!u&&u!==0)progress=null;else progress=u
   const mode=testing||(s.bloomPhrasing&&state.artwork==='night-bloom'&&state.sections?.some(p=>p.type==='Chorus'&&p.from<=l.frame&&l.frame<p.to)?'karaoke':s.lyricMotion)
   const arc=s.place==='arc'&&mode!=='scroll'&&(!special(state)||s.userArc)
-  const w=1050,h=arc?490:295,sz=Math.max(18,Math.min(114,s.size*1.28))
+  const w=1050,h=295,sz=Math.max(18,Math.min(114,s.size*1.28))
   const t=l.frame+(l.end-l.frame)*(progress??(frame>=l.frame&&frame<l.end?(frame-l.frame)/(l.end-l.frame):.55))
   const cfg={...s,caption:true,lyricMode:true,lyricMotion:mode,bloomPhrasing:false,size:sz,userArc:arc,place:arc?'arc':'flat',
    lift:arc?0:h*((mode==='scroll'||mode==='crawl')?-.27:mode==='hold'?-.4:-.37)+sz*.37,letterColor:'#fbf4da'}
@@ -150,8 +151,22 @@ export function buildType({get,edit,chain,addControls,hover}){
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   g.clearRect(0,0,w,h)
   const lines=state.lines.includes(l)?state.lines:[l]
-  const miniArc=arc?{x:w*.5,y:h*.95,radius:h*.61,clearance:14,floor:h*.83,top:2}:null
-  drawType(g,{...state,settings:cfg,artwork:null,edition:null,lines},t,w,h,!arc,l,miniArc)
+  const miniArc=arc?{x:w*.5,y:925,radius:760,clearance:14,floor:815,top:2}:null
+  function arcFocus(path,q,offset,row){
+   const {k,phase}=wordAt(row,t),at=i=>q.at[i]??q.at[k]??0
+   const ease=x=>x*x*(3-2*x)
+   const x=phase<.5?(at(k-1)+at(k))/2+(at(k)-at(k-1))*.5*ease(phase*2)
+    :at(k)+(at(k+1)-at(k))*.5*ease(phase*2-1)
+   // Keep short lines intact. On longer ones the camera travels only
+   // through the overflow, with room for descenders and the ball.
+   const em=Math.max(1,sz*q.scale),ball=mode==='karaoke'
+   const zoom=Math.min(5,h*(ball?.25:.325)/em,Math.max(h*.235/em,w*.9/Math.max(1,q.width)))
+   const travel=Math.max(0,(q.width-w*.88/zoom)*.5)
+   const focus=mode==='crawl'?0:offset+Math.min(travel,Math.max(-travel,x))
+   const [cx,cy,angle]=path.point(focus)
+   g.translate(w/2,h*(ball?.56:.465));g.scale(zoom,zoom);g.rotate(-angle);g.translate(-cx,-cy)
+  }
+  drawType(g,{...state,settings:cfg,artwork:null,edition:null,lines,arcFocus},t,w,h,!arc,l,miniArc)
   shown=l;stage.dataset.line=l.text;stage.dataset.effect=mode
  }
  function stop(){cancelAnimationFrame(raf);raf=0;testing=null;play.classList.remove('playing')}
