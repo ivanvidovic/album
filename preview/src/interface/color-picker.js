@@ -60,7 +60,7 @@ export function colorStudio(read,write){
   alpha.value=A;$('output').textContent=A+'%'
   $('[data-now]').style.background=col;$('[data-now]').style.opacity=A/100
   if(typing!==code)code.value=col
-  info.textContent='Recent Colors';code.removeAttribute('aria-invalid')
+  info.textContent=recent.childElementCount?'Recent Colors':'';code.removeAttribute('aria-invalid')
   $('.hex20').hidden=!!mode;$('.channels20').hidden=!mode
   modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(mode===i)))
   channels.forEach(({name,input},i)=>{
@@ -170,6 +170,6 @@ export function colorStudio(read,write){
    b.onclick=()=>{value=hsv(parseColor(col),value[0]);paint()}
    recent.append(b)
   }
-  paint(false);box.showModal();position()
+  recent.hidden=!recent.childElementCount;paint(false);box.showModal();position()
  }
 }

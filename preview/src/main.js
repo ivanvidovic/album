@@ -177,8 +177,8 @@ function inkGroup(name,after,defs){
   b.onclick=()=>openInk(b,title,key,b.dataset.hex,key==='surfaceInk'?'surfaceAlpha':null)
   row.append(b);return b
  })
- const reset=E('button','mini reset20')
- icon(reset,'reset');label(reset,'Restore Original Colors')
+ const reset=E('button','reset20')
+ icon(reset,'reset');label(reset,name==='surfaceColors'?'Reset Surface Tint':'Restore Original Colors')
  reset.onclick=()=>{
   before()
   for(const [key] of defs){
@@ -198,6 +198,7 @@ function inkGroup(name,after,defs){
 function updateInks(){
  if(!$('signalColors'))return
  const s=currentSettings(),v=plotPalette(s.lightInk,s)
+ $('materials').hidden=forBotanical(state)||!!s.signal||!!state.cover
  $('signalColors').update([v.stage,v.main,v.signal])
  $('surfaceColors').update([s.surfaceInk>=0?swatchHex(s.surfaceInk):'#b96f45'])
  const bloom=$('petalColors')
@@ -1046,8 +1047,9 @@ function display(now){
   if(probe481){probe481.render+=cost;probe481.frames++}
   shownElapsed=elapsedFrame;
   const target=live?.values||state.cues[levelAt(state.cues,f)].values;
-  for(const [i,pad] of presets.entries()){
-    const active=same(target,album.looks[i].values);
+  for(const pad of ($('pads').hidden?$('otherPads').children:presets)){
+    if(!pad.look28)continue
+    const active=same(target,pad.look28.values);
     if(active!==pad.classList.contains('active')){
       pad.classList.toggle('active',active);pad.setAttribute('aria-pressed',String(active));
     }
@@ -1292,7 +1294,7 @@ function paintMaterials(){
    d[j]=v;d[j+1]=v-(i===2?6:0);d[j+2]=v-(i===2?22:0);d[j+3]=255
   }
   ctx.putImageData(pixels,0,0)
-  button.replaceChildren(tile)
+  button.replaceChildren(tile,button.lastElementChild)
  })
  sampledScene=scene
 }
@@ -1349,8 +1351,8 @@ function panel(){
     patch.className='patch';patch.append(picture);
     bottom.className='bottom';
     const num=document.createElement('span');num.className='num';num.textContent=i+1;
-    const check=document.createElement('span');icon(check,'check');
-    bottom.append(num,document.createTextNode(p.name),check.firstElementChild);
+    
+    bottom.append(num,E('span','lookTitle',p.name));
     btn.append(patch,bottom);btn.look28=p;btn.onpointerdown=e=>ui.armPad(e,p);btn.onclick=()=>dispatch(p.values);btn.oncontextmenu=e=>{e.preventDefault();saveCustom(p.values)};
     label(btn,p.name+' · '+(i+1));btn.setAttribute('aria-pressed','false');
     $('pads').append(btn);presets.push(btn);
@@ -1363,9 +1365,10 @@ function panel(){
    save();sync();mark();guide36?.notify(s.bloomPhrasing?'motion':'fixed')}
   addControls('motionDials',[album.controls[0]]);for(const key of ['sky','road','car'])addControls(key+'Dials',driveRows[key]);
   addControls('wiggleDials',[['wiggle','Amplitude',0,100,1,'%'],['wiggleHz','Frequency',.1,24,.1,' Hz']]);
-  addControls('scaleDials',album.scales);
+  const treatments=album.controls.slice(-4).map(d=>d[1])
+  addControls('scaleDials',album.scales.map(([k,,...range],i)=>[k,treatments[i],...range]));
 
-  addControls('masterDial',[['texture','Master',0,150,1,'%']]);
+  addControls('masterDial',[['texture','Master Amount',0,150,1,'%']]);
   addControls('materialDials',album.controls.slice(-4));
   addControls('sizeDials',typeDials);
   choices($('cutType'),'Transitions',cuts,'tiles').onchange=e=>applyCut(e.target.value);
@@ -1389,17 +1392,24 @@ function panel(){
   new ResizeObserver(sampleText).observe($('specimen'))
   document.fonts.addEventListener('loadingdone',sampleText)
   $('looks').querySelector('.section').append($('saveLook'))
-  const treatments=['White Flecks','Ink Wear','Paper','Film Grain']
+  
   const chips=E('div','materialSamples')
   treatments.forEach((name,i)=>{
    const button=act('',()=>{
     const input=$('materialDials').querySelectorAll('input')[i]
     input.focus({preventScroll:true});input.scrollIntoView({block:'nearest'})
    })
-   label(button,name+' · Adjust amount')
+   button.append(E('span','',name))
+    label(button,name+' · Adjust Amount')
+    for(const id of ['materialDials','scaleDials']){
+     const input=$(id).querySelectorAll('input')[i]
+     input.setAttribute('aria-label',name+(id==='scaleDials'?' Scale':' Amount'))
+     input.addEventListener('focus',()=>{for(const b of chips.children)b.classList.toggle('focused',b===button)})
+     input.addEventListener('blur',()=>button.classList.remove('focused'))
+    }
    chips.append(button)
   })
-  $('surface').append(chips)
+  $('textures').append(chips)
 
   $('quickLyrics').onclick=()=>$('typeEye').click();
   $('typeEye').onclick=()=>{moveInk(!state.settings.caption);before();state.settings.caption=!state.settings.caption;if(!state.settings.caption)lettering?.clear();save();sync()};
@@ -1693,7 +1703,7 @@ function refreshChoices(){
 }
 function refreshPalette(){
  const on=state.settings.independent;
- pressed($('materials'),on);
+ pressed($('materials').firstElementChild,!on);pressed($('modeText'),on);
  if(selection==null)return;
  const part=isPiece(),sky=selection==='sky',text=selection==='type',key=String(selection);
  $('paletteScope').textContent=part?'Shared':titleFor(activeId());
@@ -1955,7 +1965,7 @@ function artwork(){
  $('pin36').onclick=()=>{setPin36(pinPosition?null:[box.offsetLeft,box.offsetTop]);locatePalette()}
  $('dismiss').onclick=()=>{setPin36(null);hidePalette()};$('independentLocal').onclick=modeSwitch;
  $('materials').onclick=e=>{
-  if(e.target.closest('span')&&state.settings.independent===!!e.target.closest('#modeText'))return
+  const b=e.target.closest('button');if(!b||!!state.settings.independent===(b.id==='modeText'))return
   modeSwitch()
  };
  $('undoSeed').onclick=()=>{if(selection==='sky'){before();currentSettings().skySeed=0;save();sync();return}if(!isPiece())return;before();delete material(selection).seed;save();sync()};
@@ -2582,7 +2592,8 @@ function paintBank(){
   let b=$('bank').children[index];
   if(!b){
    b=act('',()=>{before();state.settings.signal=i;state.cover=false;hidePalette();save();sync()});
-   b.dataset.signal=i;b.append(canvas(268,144),E('span','',name));$('bank').append(b)
+   const short={'Stereo Lissajous':'Lissajous','Vinyl grooves':'Vinyl','Dot waterfall':'Waterfall','Oscilloscope':'Scope'}
+   b.dataset.signal=i;label(b,name);b.append(canvas(268,144),E('span','',short[name]||name));$('bank').append(b)
   }
   pressed(b,state.settings.signal===i)
   const stamp=[artworkRevision,state.settings.gain,state.settings.lightInk,currentSettings().visInk,currentSettings().visAccent,currentSettings().visPaper,i?0:state.edition,i?0:previewValues().join()].join('/')
@@ -2739,7 +2750,7 @@ function saveCustom(values=previewValues(),entry=null){
 }
 function selectGroup(group){
  lookGroup=group;$('lookGroups').value=group;
- $('pads').hidden=group!=='original';$('otherPads').hidden=group==='original';renderBin()
+ $('pads').hidden=group!=='original';$('otherPads').hidden=group==='original';renderBin();mark()
 }
 function setupBin(){
  const groups=choices($('lookGroups'),'Look Library',[['original','Originals'],['custom','Custom'],['generated','Generated']],'inline');
@@ -3862,6 +3873,23 @@ function feedback(title){
 }
 function setupHelp36(){
  guide36=installShowMe({feedback,performancePanel,
+  locate({panel,anchor}){
+   if(!ready||exporting||take||window.recordsBridge)return
+   if(panel==='projects')return projects()
+   if(panel==='records')return $('recordsOpen').click()
+   if(panel==='map')return mapSong()
+   workspace(panel==='outputs')
+   if(panel!=='outputs')tab(panel,'top')
+   if(anchor==='pads')selectGroup('original')
+   if(anchor==='events'&&document.body.classList.contains('hideDeck'))$('deckToggle').click()
+   requestAnimationFrame(()=>{
+    const el=$(anchor)
+    if(!el?.getClientRects().length){status('This control depends on the current artwork or selection.');return}
+    const target=el.closest('.inkRow')||el
+    target.scrollIntoView({block:'nearest',inline:'nearest'})
+    target.animate([{outline:'2px solid var(--fg)',outlineOffset:'2px'},{outline:'2px solid transparent',outlineOffset:'2px'}],{duration:1800})
+   })
+  },
   practice:!!practice36,
   read:()=>storage('guide36',null),save:v=>put('guide36',v),
   state:()=>({

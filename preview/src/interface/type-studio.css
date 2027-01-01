@@ -56,3 +56,7 @@ main aside :is(.rack,#composeTools,#outputDock),#lyricList,#faces{overflow-ancho
 @media(prefers-reduced-motion:no-preference){
  #type #axisStage #specimen,#type #type18 .inkStrip,#sheetContent .toolRow,#outputDock .composeGroup{transition:opacity .18s ease-out,background-color .18s ease-out}
 }
+#type #letterFlow #sampleLine button{position:absolute;top:6px;right:6px;transform:none;background:#161719b8;color:white;display:grid;place-items:center;border-radius:50%;width:26px;min-width:26px;height:26px;padding:0;opacity:.88}
+#type #letterFlow #sampleLine button:is(:hover,:focus-visible){background:#161719f0;opacity:1}
+#type #letterFlow #sampleLine button:focus-visible{outline:1.5px solid white;outline-offset:1px}
+#type #sampleLine button:not(.playing)::after{transform:translateX(1px);height:11px}

@@ -1,3 +1,4 @@
+import {findRecipes,example} from './recipes.js'
 import {beside,moveBox,fitBox} from './float.js'
 import {icon,label} from './icons.js'
 
@@ -35,7 +36,7 @@ export function guidePlan(id,s){
  const exportStep=step('Review the queue','Open Export to check the file names, ranges and formats. Nothing renders until you confirm.','#exportOpen','exportOpen','outputs')
  const plans={
  quick:[pad,drop,art,
- step('Change the paper','Adjust Master Intensity. Watch the grain and ink on the petals.','#masterDial','stock','surface'),
+ step('Change the paper','Adjust Master Amount. Watch the grain and ink on the petals.','#masterDial','stock','surface'),
  step('Listen to the shape','Press Space to play, then choose a visualizer such as Contours.','#bank','signal','visualizers'),
  step('Return to the flower','Choose Night Bloom to bring back your arrangement.','#bank [data-signal="0"]','flower','visualizers'),
  step('Open Song Map','Open the map to inspect sections, lyrics and Looks side by side.','#mapSong','map','studio'),
@@ -92,11 +93,37 @@ export function installShowMe(api){
  function open(){
   if(!menu.hidden){hideMenu();return}
   if(id)close(true)
-  const input=make('input','');input.type='search';input.placeholder='Search guides…';input.setAttribute('aria-label','Search guides')
+  const input=make('input','');input.type='search';input.placeholder='Search guides or describe a look…';input.setAttribute('aria-label','Search guides')
   const list=make('section','guideList')
-  menu.replaceChildren(make('b','helpHeading','Show Me'),input,list)
+  const header=make('div','guideHeader')
+  header.append(make('b','helpHeading','Show Me'),button('Browse How-To Guides',null,()=>{
+   input.value='';list.replaceChildren();results('');list.scrollTop=0;input.focus()
+  }))
+  menu.replaceChildren(header,input,list)
+  function readGuide(r){
+   const back=button('‹  All Results',null,()=>{filter();input.focus()})
+   const card=make('article','recipe'),steps=make('ol','')
+   for(const text of r.steps)steps.append(make('li','',text))
+   const open=button('Open '+({projects:'Project Library',records:'Records',map:'Song Map'}[r.panel]||r.panel[0].toUpperCase()+r.panel.slice(1)),null,()=>{hideMenu();api.locate(r)})
+   open.className='locate'
+   card.append(back,make('small','category',r.section),make('h3','',r.title),steps,make('p','check',r.tip),open)
+   steps.insertAdjacentHTML('beforebegin',example(r))
+   const related=findRecipes(r.section).filter(x=>x!==r&&r.section===x.section).slice(0,2)
+   if(related.length)card.append(make('small','category','Related Guides'))
+   for(const other of related)card.append(button(other.title,null,()=>readGuide(other)))
+   list.replaceChildren(card);list.scrollTop=0;back.focus({preventScroll:true})
+  }
+  function results(q){
+   const matches=findRecipes(q)
+   if(!matches.length)return
+   list.append(make('small','category','How-To Guides'))
+   for(const r of matches){
+    const b=button(r.title,null,()=>readGuide(r));b.className='recipeHit'
+    b.append(make('small','',r.section));list.append(b)
+   }
+  }
   function filter(){
-   list.replaceChildren();const q=input.value.trim().toLowerCase()
+   list.replaceChildren();list.scrollTop=0;const q=input.value.trim().toLowerCase();if(q)results(q)
    const add=(title,glyph,fn,meta='')=>{
     const b=button(title,glyph,()=>{hideMenu();fn()})
     if(meta)b.append(make('small','',meta))
@@ -116,6 +143,7 @@ export function installShowMe(api){
    for(const name of ['Report a Bug','Request a Feature']){
     if(!q||name.toLowerCase().includes(q))add(name,name.includes('Bug')?'tour':'add',()=>api.feedback(name))
    }
+   if(!q)results(q)
    if(!list.childElementCount)list.append(make('p','','No matching guides'))
   }
   input.oninput=filter;input.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}
@@ -243,7 +271,7 @@ export function installShowMe(api){
   if(e.key==='Escape'&&(!menu.hidden||id)&&!window.recordsBridge&&!query('dialog[open]')&&!hold){
    e.preventDefault();e.stopImmediatePropagation();if(!menu.hidden)hideMenu();else close(true)
   }else if(!menu.hidden&&e.target.closest('#help36')&&e.key==='Enter'&&e.target.matches('input')){
-   e.preventDefault();e.stopImmediatePropagation();menu.querySelector('button')?.click()
+   e.preventDefault();e.stopImmediatePropagation();menu.querySelector('.guideList button')?.click()
   }
  },true)
  document.addEventListener('scroll',schedule,true)

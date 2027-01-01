@@ -30,7 +30,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
     </div>
     <div id="songMeta">
       <div class="identity"><b id="songTitle">Night Bloom</b><span id="projectTitle">Soft Relay</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
-      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.20</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
+      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.21</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
     </div>
   </div>
   <span hidden id="title"></span><span hidden id="artist"></span>
@@ -80,7 +80,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
       </div>
       <div id="artChoices"></div><details id="fillControls" hidden></details>
       <div id="seedLine" hidden></div><div class="localBank"><div id="localRows"></div>
-      <button id="independentLocal">Edit Independently</button></div>
+      <button id="independentLocal">Edit Per Piece</button></div>
     </section>
     <button id="escape" data-icon="collapse" title="Exit full screen · Esc"></button>
     <div id="busy" role="status">Loading artwork…</div>
@@ -130,9 +130,14 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
 <div id="skyDials"></div><div id="wiggleDials" hidden></div><div id="roadDials" hidden></div><div id="carDials" hidden></div></div>
 </section>
       <section id="surface" role="tabpanel" hidden>
-        <div class="section"><b>Surface</b><button id="materials" aria-label="Independent mountain textures" title="Switch between unified and independent mountain textures"><span>Unified</span><span id="modeText">Independent</span></button><button class="mini" id="resetSurface" data-icon="reset" title="Reset textures and print rate"></button></div>
+        <div class="section"><b>Surface</b><button class="mini" id="resetSurface" data-icon="reset" title="Reset textures and print rate"></button></div>
+        <div id="materials" role="group" aria-label="Texture Scope">
+          <button title="Use shared texture settings on the entire artwork">Whole Artwork</button>
+          <button id="modeText" title="Click a collage piece to adjust its texture separately">Per Piece</button>
+        </div>
         <div id="masterDial"></div>
         <hr>
+        <div id="textures"><b>Textures</b></div><hr>
         <div class="surfaceMatrix">
           <div id="materialDials"><b>Amount</b></div>
           <div id="scaleDials"><b>Scale</b></div>
