@@ -222,12 +222,16 @@ export function recordPress({owner,session,apply,read,write,sleeve}){
   if(a.example&&!a.image)a.image=a.proof(256)
   const source=a.example?a.image:active?(art?.cover||art?.sun||null):(a.image?.width?a.image:null)
   let e=cache.get(a)
+  // Inside one Records session the departing record keeps its actual
+  // label, including uploaded art. It can slide back in without repainting.
+  if(e?.visited&&!active){e.active=false;return e}
+  if(e?.visited&&active&&e.source===source&&e.title===title){e.active=true;return e}
   if(e&&e.source===source&&e.title===title&&(e.active===active||
     (a.example&&active&&!project.recordLabel&&!e.asset))){
-   e.active=active;return e
+   e.active=active;e.visited||=active;return e
   }
   const preset=heritage?'Heritage':labels[Array.from(title).reduce((x,c)=>31*x+c.codePointAt(0)>>>0,0)%labels.length]
-  e={source,active,title,artist:a.by,style:project?.recordLabel?.style||preset,
+  e={source,active,visited:active,title,artist:a.by,style:project?.recordLabel?.style||preset,
     inks:project?.recordLabel?.colors,colors:palette(heritage&&!art?.cover?art?.sun:source),art:heritage?art?.paper:null,
     custom:null,asset:project?.recordLabel?.asset,tiles:new Map()}
   Object.assign(e.colors,e.inks)

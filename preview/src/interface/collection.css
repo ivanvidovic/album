@@ -35,28 +35,28 @@
 #stage.gridView #browseStrip{display:none!important}
 #stage.gridView #browseStrip.departing{display:flex!important;position:absolute;bottom:var(--strip-end);pointer-events:none}
 #stage.gridView #crate.empty:after{content:'No records yet';position:absolute;color:var(--sub)}
-#stage #shelves.wall button canvas{
+#stage #shelves.wall button .sleeveFace{
  pointer-events:none;transform-origin:center;translate:0 0;scale:1;
  transform:perspective(1100px) rotateX(0deg) rotateY(0deg);
  transition:translate 520ms cubic-bezier(.2,.67,.17,1),scale 520ms cubic-bezier(.2,.67,.17,1),transform 520ms cubic-bezier(.2,.67,.17,1),box-shadow 520ms ease
 }
-#stage #shelves.wall button.raised canvas{
+#stage #shelves.wall button.raised .sleeveFace{
  translate:0 -12px;scale:1.05;
  transform:perspective(1100px) rotateX(var(--pitch,2deg)) rotateY(var(--yaw,0deg));
  box-shadow:0 4px 9px #0003,0 20px 30px -7px #0008;
  transition-duration:380ms;
  transition-timing-function:cubic-bezier(.17,.73,.22,1)
 }
-#stage #shelves.wall button.raised.following canvas{transition-duration:380ms,380ms,110ms,380ms}
-#stage #shelves.wall button.byKey canvas{filter:brightness(1.08)}
+#stage #shelves.wall button.raised.following .sleeveFace{transition-duration:380ms,380ms,110ms,380ms}
+#stage #shelves.wall button.byKey .sleeveFace{filter:brightness(1.08)}
 #stage #shelves.wall button.raised{z-index:4}
 #stage #shelves.wall button.lowering{z-index:3}
 #stage #shelves.arranging,#stage.riding #shelves{pointer-events:none}
 #stage #shelves.arranging{clip-path:none!important;overflow:visible;transform:translateY(var(--scrolled,0px))}
-#stage #shelves.arranging button canvas,#stage.riding #shelves button canvas{transition:none}
+#stage #shelves.arranging button .sleeveFace,#stage.riding #shelves button .sleeveFace{transition:none}
 #stage.riding #shelves button:before,#stage #shelves.arranging button:before{visibility:hidden}
-@media(prefers-reduced-motion:reduce){#stage #shelves.wall button canvas{transition:none!important}
- #stage #shelves.wall button[aria-pressed=true] canvas{filter:brightness(1.14)}}
+@media(prefers-reduced-motion:reduce){#stage #shelves.wall button .sleeveFace{transition:none!important}
+ #stage #shelves.wall button[aria-pressed=true] .sleeveFace{filter:brightness(1.14)}}
 #stage #shelves.measuring button{transform:none!important}
 
 /* Grid owns the artwork until the stack is formed. Keep the hidden table
@@ -152,3 +152,9 @@
 #stage aside #labelColors{display:flex;gap:5px}
 #stage aside #labelColors button{width:16px;height:16px;border-radius:50%;padding:0;border:1px solid #8887}
 #stage aside #labelColors button:hover{border-color:currentColor}
+
+#shelves .sleeveFace{display:block;position:relative;width:100%;height:100%;flex:none;pointer-events:none}
+
+#stage aside #labelColors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#stage aside #labelColors label{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:4px;min-width:0;font-size:12px}
+#stage aside #labelColors button{background:var(--chip);color:var(--contrast);width:100%;max-width:none;height:31px;font:12px DM,monospace;border-radius:5px;cursor:pointer}

@@ -29,7 +29,7 @@ export function colorStudio(read,write){
  box.id='colorStudio';box.setAttribute('aria-labelledby','swTitle')
  box.innerHTML=`<header><strong id="swTitle"></strong><button title="Cancel Color Change" aria-label="Cancel Color Change" data-cancel>×</button></header>
  <div class="field20" tabindex="0" aria-label="Saturation and brightness. Use arrow keys."><i></i></div>
- <div class="pick20"><button title="Sample Color" aria-label="Eyedropper" data-eye><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 7l4-4a2 2 0 013 3l-4 4m-6-6 9 9m-7-7L4 16l-1 5 5-1 9-9"/></svg></button><input type="range" aria-label="Hue" max="360" step=".1"><button title="Restore Original Color" data-was></button><i data-now></i></div>
+ <div class="pick20"><button title="Sample Color" aria-label="Eyedropper" data-eye><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 7l4-4a2 2 0 013 3l-4 4m-6-6 9 9m-7-7L4 16l-1 5 5-1 9-9"/></svg></button><input type="range" aria-label="Hue" max="360" step="1"><button title="Restore Original Color" data-was></button><i data-now></i></div>
  <label class="alpha20">Opacity<input type="range" max="100" aria-label="Opacity"><output></output></label>
  <nav><button>HEX</button><button>RGB</button><button>HSL</button></nav>
  <div class="hex20"><input aria-label="Hex Color" autocomplete="off" spellcheck="false"><button data-copy title="Copy Hex" aria-label="Copy Hex"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6"><rect x="7" y="6" width="10" height="12" rx="2"/><path d="M4 14H3V2h10v2"/></svg></button></div>
@@ -184,4 +184,22 @@ export function colorStudio(read,write){
   }
   recent.hidden=!recent.childElementCount;paint(false);box.showModal();position()
  }
+}
+
+// All inspector and label fields share the same color and contrast rules.
+export function colorField(b,color,caption){
+ let values=parseColor(color)
+ if(!values){
+  const ctx=document.createElement('canvas').getContext('2d')
+  ctx.fillStyle=color;ctx.fillRect(0,0,1,1)
+  values=Array.from(ctx.getImageData(0,0,1,1).data.slice(0,3))
+ }
+ const c=hex(values)
+ if(b.dataset.field===c&&b.textContent===(caption||c))return
+ const [r,g,v]=values.map(x=>x<=10?x/3294.6:((x/255+.055)/1.055)**2.4)
+ b.dataset.field=c
+ b.style.setProperty('--chip',c)
+ b.style.setProperty('--contrast',.2126*r+.7152*g+.0722*v>.179?'#101010':'#fff')
+ b.textContent=caption||c
+ b.setAttribute('aria-description',c)
 }

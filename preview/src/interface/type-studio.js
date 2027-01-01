@@ -1,3 +1,4 @@
+import {colorField} from './color-picker.js'
 import {hex,setting} from '../modules/type-ink.js'
 import {drawType} from '../modules/letter-motion.js'
 import {decorate} from './motion-icons.js'
@@ -47,8 +48,7 @@ export function buildType({get,edit,chain,addControls,hover,pick,openInk}){
   r.append(chain(key,label))
   updates.push(s=>{
    const c=resolve(s)
-   btn.style.setProperty('--chip',c)
-   btn.textContent=setting(s,key)<0?'Inherited':c.toUpperCase()
+   colorField(btn,c,setting(s,key)<0?'Inherited':null)
   })
  }
  const dials=(parent,id,defs)=>{make('div',parent).id=id;addControls(id,defs)}
@@ -90,11 +90,11 @@ export function buildType({get,edit,chain,addControls,hover,pick,openInk}){
  const knockout=make('div',host)
  swatch(knockout,'knockInk','Background','#ffaf55','knockAlpha')
  dials(knockout,'knockDials',[['knockPad','Padding',0,32,.5,' px'],['knockAlpha','Opacity',0,100,1,'%']])
- title(host,'Word Emphasis')
+ title(host,'Word Emphasis').id='emphasis23'
  const wordBox=make('div',host,'','emWords'),style=make('div',host,'','emSet')
  const color=make('button',style,'','wordInk')
  color.title='Word Color';color.setAttribute('aria-label',color.title)
- function setColor(c){color.value=c;color.style.setProperty('--chip',c)}
+ function setColor(c){color.value=c;colorField(color,c)}
  setColor('#ff9662')
  color.onclick=()=>{
   if(!key)return

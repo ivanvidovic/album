@@ -9,7 +9,12 @@
 .nowVinyl:after{background:#eee;top:7%;width:7%;height:17%;border-radius:1px}
 .nowVinyl[data-rest]{animation-play-state:paused}
 @keyframes vinylSpin{to{transform:rotate(360deg)}}
-#shelves button>.nowVinyl{position:absolute;z-index:3;bottom:4%;right:4%;--disc:clamp(18px,12%,30px);transition:translate .38s ease}
-#shelves button.raised>.nowVinyl{translate:0 -12px}
+#shelves .sleeveFace>.nowVinyl{position:absolute;z-index:3;bottom:4%;right:4%;--disc:clamp(18px,12%,30px)}
+
 .mapSourceMenu .nowVinyl,.openTile .nowVinyl{margin-inline-start:7px}
 @media(prefers-reduced-motion:reduce){.nowVinyl{animation:none}}
+/* Shared Studio and Records attention layer */
+i.attention23:not([hidden]){margin:0!important;max-width:none;max-height:none;display:block;box-sizing:border-box;position:fixed;z-index:100008;pointer-events:none;
+ border:1px solid color-mix(in srgb,var(--fg,#eee) 72%,transparent)!important;
+ background:color-mix(in srgb,var(--fg,#eee) 9%,transparent)!important;box-shadow:none!important}
+i.attention23[hidden]{display:none!important}

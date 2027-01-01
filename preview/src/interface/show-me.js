@@ -1,4 +1,5 @@
-import {findRecipes,example,controls,findControls} from './recipes.js'
+import {frameTarget} from './focus.js'
+import {findRecipes,example,controls,findControls,destinations} from './recipes.js'
 import {beside,moveBox,fitBox} from './float.js'
 import {icon,label} from './icons.js'
 
@@ -90,6 +91,7 @@ export function installShowMe(api){
   const r=help.getBoundingClientRect()
   moveBox(menu,fitBox(r.right-menu.offsetWidth,r.bottom+8,menu.offsetWidth,menu.offsetHeight))
  }
+ let resumeGuide
  function open(){
   if(!menu.hidden){hideMenu();return}
   if(id)close(true)
@@ -101,13 +103,38 @@ export function installShowMe(api){
   }))
   menu.replaceChildren(header,input,list)
   function readGuide(r){
-   const back=button('‹  All Results',null,()=>{filter();input.focus()})
+   const back=button('‹  All Results',null,()=>{resumeGuide=null;filter();input.focus()})
    const card=make('article','recipe'),steps=make('ol','')
-   for(const text of r.steps)steps.append(make('li','',text))
+   const path=destinations[r.title]?.split(' ')||[]
+   const destination=(i)=>{
+    const anchor=path[i]||r.anchor,el=$(anchor)
+    const panel=['openProject','showVersions','saveProject','importMedia','projectMenu','duplicateProject'].includes(anchor)?'projects':
+      anchor==='mapSong'?'map':r.panel==='records'&&anchor!=='typeEye'?'records':
+      el?.closest('#deck')?'timeline':el?.closest('[role=tabpanel]')?.id||(['outputDock','auditionOutput'].includes(anchor)?'outputs':el?'studio':r.panel)
+    return {anchor,panel}
+   }
+   r.steps.forEach((text,i)=>{
+    const row=make('li','')
+    const b=button(text,null,()=>{
+     resumeGuide={r,i}
+     const {anchor,panel}=destination(i)
+     steps.querySelectorAll('button').forEach(el=>el.removeAttribute('aria-current'))
+     b.setAttribute('aria-current','step')
+     api.locate({panel,anchor})
+     if(['records','projects','map'].includes(panel)||innerWidth<820)hideMenu()
+     else moveBox(menu,{left:12,top:Math.max(12,help.getBoundingClientRect().bottom+8)})
+    })
+    if(resumeGuide?.r===r&&resumeGuide.i===i)b.setAttribute('aria-current','step')
+    row.append(b);steps.append(row)
+   })
    const open=button('Open '+({projects:'Project Library',records:'Records',map:'Song Map'}[r.panel]||r.panel[0].toUpperCase()+r.panel.slice(1)),null,()=>{hideMenu();api.locate(r)})
    open.className='locate'
    card.append(back,make('small','category',r.section),make('h3','',r.title),steps,make('p','check',r.tip),open)
    steps.insertAdjacentHTML('beforebegin',example(r))
+   if(!['records','projects','map'].includes(r.panel)&&innerWidth>=820){
+    api.locate(r)
+    moveBox(menu,{left:12,top:Math.max(12,help.getBoundingClientRect().bottom+8)})
+   }
    const related=findRecipes(r.section).filter(x=>x!==r&&r.section===x.section).slice(0,2)
    if(related.length)card.append(make('small','category','Related Guides'))
    for(const other of related)card.append(button(other.title,null,()=>readGuide(other)))
@@ -130,10 +157,18 @@ export function installShowMe(api){
    const label=({outputDock:'Outputs',deck:'Timeline'})[section]||section[0].toUpperCase()+section.slice(1)
    for(const el of root.querySelectorAll('button,input,select')){
     if(el.closest('#lyricList,#events,#lineTrack,#parts,#moments,#pads,#otherPads,#faces'))continue
-    const text=(el.getAttribute('aria-label')||el.title||el.dataset.tip||'').trim()
+    let text=(el.getAttribute('aria-label')||el.title||el.dataset.tip||'').trim()
     if(!text||text.length>95||/^\d/.test(text))continue
+    const dial=el.closest('.dial'),key=dial?.dataset.key
+    const context=({keyAlpha:'Stroke',keyWidth:'Stroke',typeOpacity:'Text Fill',knockAlpha:'Knockout',knockPad:'Knockout',hitAmount:'Word Highlight'})[key]||
+     ({materialDials:'Amount',scaleDials:'Scale',carDials:'Car',skyDials:'Sky',roadDials:'Road',wiggleDials:'Mountains',signalColors:'Visualizer',printColors:'Artwork',petalColors:'Botanical'})[dial?.parentElement.id||el.closest('.colors20')?.id]
+    if(context&&!text.toLowerCase().includes(context.toLowerCase()))text=text.replace(/^(Reset |Unlink |Link )?(.*)$/,(m,p,n)=>(p||'')+context+' '+n)
     index.set(label+text,[label,text,el.id,el])
    }
+  }
+  for(const heading of document.querySelectorAll('#type18 h3')){
+   const name=heading.firstChild.textContent.trim()
+   index.set('Type'+name,['Type',name,heading.id,heading])
   }
   function references(q){
    const matches=findControls(q,[...index.values()])
@@ -141,7 +176,7 @@ export function installShowMe(api){
    list.append(make('small','category','Control Reference'))
    for(const [section,name,id,node] of matches){
     const b=button(name,null,()=>{hideMenu();api.locate({panel:section.toLowerCase(),anchor:id,node})})
-    b.append(make('small','',section));list.append(b)
+    b.className='controlHit';b.append(make('small','',section));list.append(b)
    }
   }
   function filter(){
@@ -151,6 +186,7 @@ export function installShowMe(api){
     if(meta)b.append(make('small','',meta))
     list.append(b)
    }
+   if(!q&&resumeGuide)add('Resume · '+resumeGuide.r.title,null,()=>{menu.hidden=false;help.setAttribute('aria-expanded','true');readGuide(resumeGuide.r)})
    const saved=api.read()
    if(!q&&saved&&catalog.some(c=>c[0]===saved.id))add('Resume · '+saved.title,'play',()=>start(saved.id,saved),'')
    let group=''
@@ -233,7 +269,7 @@ export function installShowMe(api){
    const left=Math.max(6,r.left),right=Math.min(innerWidth-6,r.right),top=Math.max(6,r.top),bottom=Math.min(innerHeight-6,r.bottom)
    ring.hidden=right<=left||bottom<=top
    if(ring.hidden)return null
-   Object.assign(ring.style,{left:left-3+'px',top:top-3+'px',width:right-left+6+'px',height:bottom-top+6+'px'})
+   frameTarget(ring,el)
    return {left,right,top,bottom}
   })
   const w=panel.offsetWidth,h=panel.offsetHeight

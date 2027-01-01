@@ -57,3 +57,20 @@ body.sampling20 *{cursor:crosshair!important}
 
 #type #restoreLyrics{width:100%;background:var(--well);margin-top:12px;height:30px;border-radius:5px}
 #type #restoreLyrics:hover{background:var(--hover)}
+
+/* Full Color · keep the label and hit target independent of color contrast. */
+#composeTools .colors20{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:5px}
+#composeTools .colors20 .field23{grid-column:1;display:flex;align-items:center;font-size:12px;font-weight:580;gap:5px}
+.field23 span{width:var(--rail-label,32%);flex:none}
+#composeTools .colors20 .reset20{grid-column:2;grid-row:1}
+#type .inkRow button.inkColor,#composeTools .colors20 .field23 button[data-ink-key],#type .emSet button.wordInk{
+ background:var(--chip);color:var(--contrast);height:31px;min-width:0;border-radius:5px;justify-content:center;
+ font:12px DM,monospace;cursor:pointer;border:none;transition:box-shadow .14s;padding:0 4px
+}
+#type .emSet button.wordInk{width:76px;flex:none}
+:is(.inkColor,.wordInk,[data-ink-key]):before{display:none!important}
+:is(.inkColor,.wordInk,[data-ink-key]):hover{box-shadow:inset 0 0 0 1px var(--contrast)}
+#help36 .guideList .controlHit{height:auto;min-height:33px;text-align:left;white-space:normal;line-height:1.3;padding-block:6px}
+#help36 .recipe li{margin:0 0 4px}
+#help36 .recipe li button{font:inherit;line-height:1.42;display:block;padding:6px 8px}
+#help36 .recipe li button[aria-current]{background:var(--hover);outline:1px solid var(--muted)}
