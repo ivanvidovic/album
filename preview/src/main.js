@@ -6,7 +6,7 @@ import {hex as swatchHex} from './modules/type-ink.js'
 import {bloomPalette} from '../albums/night-bloom/scene.js'
 import {plotPalette} from './modules/analysis.js'
 import {editionPalette} from './modules/editions.js'
-import {inkDefaults,setting} from './modules/type-ink.js'
+import {paintGlyph,inkDefaults,setting} from './modules/type-ink.js'
 import {buildType,settlePanels} from './interface/type-studio.js'
 import {contextSheet,pointBox} from './interface/float.js'
 import {makeFlow} from './interface/flow-panel.js'
@@ -41,8 +41,9 @@ import {renderSet} from './modules/batch.js';
 import {installViewport} from './interface/viewport.js';
 import {installWheel} from './interface/wheel.js';
 import {wiggleDial} from './interface/wiggle.js';
+import {retype} from './modules/retype.js'
 import {typeTarget} from './interface/type-target.js';
-let hovered=null,lettering,viewport,detail=false,detailTimer;
+let direct=null,hovered=null,lettering,viewport,detail=false,detailTimer;
 import {previewGlyph,choices,optionRow,cuts,motion,waves} from './interface/choices.js';
 import {emptyPick,exclusive,bounds,plan,copies,pulseGrid,reroll} from './modules/edit.js';
 import {openMenu,closeMenu,attachControls,installGuides} from './interface/tools.js';
@@ -54,7 +55,7 @@ import {analyze,visualChoices,plot,loadPrint} from './modules/analysis.js';
 import {lineAt,output,framing} from './modules/renderer.js';
 import {wordStarts,readSheet,parseSheet,settle,listen,linesFromWords} from './modules/lyrics.js';
 import {sequence,modes,baseline,behavior,chooseSection} from './modules/sequence.js';
-import {cases,axesAt} from '../assets/fonts/library.js';
+import {font as sampleFont,patterned as sampleCase,cases,axesAt} from '../assets/fonts/library.js';
 import {detect,presets as renderPresets,download} from './modules/export.js';
 import {zipSync,unzipSync,strToU8,strFromU8} from '../lib/zip.js';
 import {code} from './interface/timeline.js';
@@ -435,7 +436,7 @@ function sync(){
   for(const item of inputs)item.refresh();
   for(const el of all('[data-rate]'))pressed(el,+el.dataset.rate===state.settings.printFps);
   for(const el of all('[data-face]'))pressed(el,+el.dataset.face===state.settings.face);
-  lineField();if(!$('type').hidden)lyricDemo?.();
+  lineField();if(!$('type').hidden){sampleText();lyricDemo?.()}
   lyricButton();icon($('typeEye'),state.settings.caption?'eye':'blind');pressed($('typeEye'),state.settings.caption);
   syncCut();pressed($('loop'),clock.loop);pressed($('snap'),snap);
 }
@@ -1195,6 +1196,17 @@ function render(frame,values,s,elapsedFrame,liveTime){
  const previous=poses,nowType=performance.now()
  poses={};formatMoving=false
  function playback(cfg){
+  // Keep drafts local to connected artwork boards, outside saved and export state.
+  if(direct&&direct.owner===state&&!take&&!exporting){
+   const {index,field,patch}=direct
+   cfg={...cfg,settings:{...cfg.settings,...patch,lyricMotion:'hold',normalizeLyrics:false,fixedFade:false,bloomPhrasing:false},
+    directType:{index,text:field.value},flowInspect:null,lines:state.lines.slice()}
+   if(state.settings.lyricMotion==='scroll'){cfg.settings.place='flat';cfg.directType.scroll=true}
+   if(index>=0){
+    const draft=retype(state.lines[index],field.value||' ',state.settings.emphasis)
+    cfg.lines[index]=draft.line;cfg.settings.emphasis=draft.emphasis
+   }
+  }
   const b=cfg.settings.board
   if(isBloom(cfg)&&b&&!cfg.settings.signal&&!cfg.cover){
    const pane=b.id==='youtube'?'wide':'other'
@@ -1415,7 +1427,11 @@ function panel(){
   $('timingShortcut').onclick=()=>timingLink()
   $('line').addEventListener('input',sampleText)
   new ResizeObserver(sampleText).observe($('specimen'))
-  document.fonts.addEventListener('loadingdone',sampleText)
+  document.fonts.addEventListener('loadingdone',()=>{
+   const canvas=$('specimen').querySelector('canvas')
+   if(canvas)delete canvas.dataset.stamp
+   sampleText();mark()
+  })
   $('looks').querySelector('.section').append($('saveLook'))
   
   const chips=E('div','materialSamples')
@@ -1853,33 +1869,59 @@ function selectType(index,focus=false,visibleFrame=null,e=null){
  if(e&&!focus)openPalette('type',e);
  if(focus){$('line').focus({preventScroll:true});$('line').select()}
 }
-// Use the hit row, which can be the neighbouring line of a moving marquee.
-// The field lives in the UI and cannot appear in the exported artwork.
-function editOnStage(row,e,holder){
- const i=row.index,line=state.lines[i];
- if(!line)return selectType(i,true,row.frame);
- selectType(i,false,row.frame);
- const original=state,field=E('input','stageLyricEdit');
- field.type='text';field.value=line.text;field.autocomplete='off';
- field.setAttribute('aria-label','Edit lyric on artwork');
- const r=holder.getBoundingClientRect(),width=Math.min(innerWidth-24,Math.max(280,Math.min(620,r.width*.84)));
- Object.assign(field.style,{width:width+'px',left:clamp(r.left+(r.width-width)/2,12,innerWidth-width-12)+'px',top:clamp(e.clientY-20,10,innerHeight-52)+'px'});
- let cancel=false;
- field.onkeydown=event=>{
-  event.stopPropagation();
-  if(event.isComposing||!['Escape','Enter'].includes(event.key))return;
-  event.preventDefault();cancel=event.key==='Escape';field.blur()
- };
- field.onblur=()=>{
-  field.remove();const text=field.value.trim();
-  if(cancel||!text||state!==original||state.lines[i]!==line||text===line.text)return;
-  before();
-  if(text.split(/\s+/).length!==line.text.trim().split(/\s+/).length){delete line.starts;line.estimated=true}
-  Object.assign(line,{text,locked:true,review:false,sample:false});
-  state.lines=state.lines.slice();
-  save();ui.icons();refreshLyrics();sync();lineField();mark()
- };
- document.body.append(field);field.focus({preventScroll:true});field.select()
+// The native text control handles IME, clipboard, word navigation and undo.
+// Only the shared renderer and the SVG selection layer are visible.
+function openDirect(row,target){
+ const index=row.index,owner=state,original=index<0?state.settings.text:state.lines[index]?.text
+ if(original==null)return
+ const resume=clock.playing
+ pause();hidePalette();stopPreview(false)
+ choose(index<0?emptyPick('cues'):exclusive('lines',index))
+ if(!outputMode)rackTab('type','top',true)
+ lettering.select(index)
+ const field=E('input','directEntry')
+ field.value=original;field.autocomplete='off';field.spellcheck=false
+ field.setAttribute('aria-label','Edit lyric on artwork')
+ const session=direct={index,field,resume,owner,target,patch:{},original,finish}
+ function finish(cancel=false){
+  if(direct!==session)return
+  direct=null;target.edit(null);field.remove()
+  const text=field.value.trim()
+  if(state!==owner)return
+  const changed=text&&text!==original
+  if(!cancel&&(changed||Object.keys(session.patch).length)){
+   before()
+   if(changed&&index>=0){
+    const next=retype(state.lines[index],text,state.settings.emphasis)
+    state.lines=state.lines.slice();state.lines[index]=next.line;confirmReading(next.line)
+    if(next.emphasis)state.settings.emphasis=next.emphasis
+    refreshLyrics();ui.icons()
+   }else if(changed)state.settings.text=text
+   Object.assign(currentSettings(),session.patch);save();sync()
+  }
+  lineField();mark()
+  if(cancel&&session.patch.place)sync()
+  if(resume&&!take&&!exporting)start()
+ }
+ field.onkeydown=e=>{
+  e.stopPropagation()
+  if(e.isComposing)return
+  if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();finish(e.key==='Escape');return}
+  if(e.metaKey&&['ArrowRight','ArrowLeft'].includes(e.key)){
+   e.preventDefault()
+   const direction=e.key==='ArrowLeft'?'backward':'forward'
+   const pos=field.selectionDirection==='backward'?field.selectionStart:field.selectionEnd
+   const next=direction==='forward'?pos+(field.value.slice(pos).match(/^\s*\S+/u)?.[0].length||field.value.length-pos):field.value.slice(0,pos).replace(/\S+\s*$/u,'').length
+   const anchor=e.shiftKey?(field.selectionDirection==='backward'?field.selectionEnd:field.selectionStart):next
+   field.setSelectionRange(Math.min(anchor,next),Math.max(anchor,next),direction);target.paint()
+  }
+ }
+ field.onkeyup=e=>{e.stopPropagation();target.paint()}
+ field.onblur=()=>finish()
+ field.onselect=field.onselectionchange=()=>target.paint()
+ field.oninput=()=>{$('line').value=field.value;sampleText();mark()}
+ document.body.append(field);field.focus({preventScroll:true});target.edit(field);mark()
+ return session
 }
 function inspectArt(n,e){
  if(picked.track==='lines'&&(n!==-1||lettering.active()))choose(emptyPick('cues'));
@@ -1939,12 +1981,65 @@ function artwork(){
  }
  for(const holder of [view,secondary]){
   const right=holder===secondary,target=right?secondType:mainType,surface=()=>right?$('vertical'):$('art');
+  let gesture=null,swallow=false,lastPoint,clicks=0
+  holder.addEventListener('pointerdown',e=>{
+   swallow=false
+   if(e.button||!ready||take||exporting||holdSpace||stage.matches('.immersive,.panning,.lens')||e.target.closest('button,input'))return
+   const handle=target.active()?target.guide(e):null
+   const raw=handle?.row||hit(e,right)
+   if(!raw||typeof raw!=='object')return
+   const loc=handle||{...target.locate(e,raw),kind:'type'}
+   e.preventDefault();e.stopImmediatePropagation();swallow=true
+   if(direct&&(direct.target!==target||direct.index!==raw.index))direct.finish()
+   focusSide(right)
+   const session=direct||openDirect(raw,target)
+   if(!session)return
+   const field=session.field,key=raw.circle?'arcSpan':'flatSpan'
+   const pos=loc.pos,now=performance.now()
+   clicks=lastPoint&&now-lastPoint.time<500&&Math.hypot(e.clientX-lastPoint.x,e.clientY-lastPoint.y)<7?clicks%3+1:1
+   lastPoint={x:e.clientX,y:e.clientY,time:now}
+   const anchor=e.shiftKey?(field.selectionDirection==='backward'?field.selectionEnd:field.selectionStart):pos
+   gesture={...loc,anchor,ptr:e.pointerId,key,session,span:session.patch[key]??setting(currentSettings(),key),lift:session.patch.lift??currentSettings().lift}
+   holder.setPointerCapture(e.pointerId)
+   if(loc.kind!=='type')return
+   if(clicks===3)field.select()
+   else if(clicks===2){
+    const at=Math.min(pos,field.value.length-1)
+    const w=[...field.value.matchAll(/\S+/gu)].find(m=>m.index<=at&&at<=m.index+m[0].length)
+    if(w)field.setSelectionRange(w.index,w.index+w[0].length)
+    else field.setSelectionRange(pos,pos)
+   }else field.setSelectionRange(Math.min(pos,anchor),Math.max(pos,anchor),pos<anchor?'backward':'forward')
+   target.paint()
+  },true)
+  holder.addEventListener('pointermove',e=>{
+   const d=gesture
+   if(!d||d.ptr!==e.pointerId||direct!==d.session)return
+   const q=target.locate(e,d.row),field=direct.field
+   if(d.kind==='type'){
+    if(Math.hypot(q.x-d.x,q.y-d.y)<2)return
+    let pos=q.pos
+    const rows=target.rows().filter(r=>r.index===direct.index)
+    if(rows.length>1){
+     const closest=rows.sort((a,b)=>Math.abs(a.y-a.em*.4-q.y)-Math.abs(b.y-b.em*.4-q.y))[0]
+     pos=target.locate(e,closest).pos
+    }
+    field.setSelectionRange(Math.min(d.anchor,pos),Math.max(d.anchor,pos),pos<d.anchor?'backward':'forward');target.paint()
+   }else{
+    if(d.kind==='span'){
+     const sign=d.u>(d.row.center??(d.row.left+d.row.right)/2)?1:-1
+     direct.patch[d.key]=clamp(Math.round(d.span*(1+2*sign*(q.u-d.u)/Math.max(1,d.row.room||d.row.right-d.row.left))),10,100)
+    }else direct.patch.lift=clamp(Math.round(d.lift+q.y-d.y),-75,260)
+    mark()
+   }
+  },true)
+  holder.addEventListener('lostpointercapture',()=>{gesture=null})
+  for(const event of ['click','dblclick'])holder.addEventListener(event,e=>{if(swallow){e.preventDefault();e.stopImmediatePropagation()}},true)
   holder.onpointermove=e=>{
    if(!ready||e.buttons||e.pointerType==='touch'||stage.classList.contains('immersive'))return;
    const raw=hit(e,right),type=typeof raw==='object'?raw:null,n=type?-1:raw;
    hovered=raw===-1?null:{holder,raw,right};
    target.hover(clock.playing||take?null:(type?.index??null));
-   surface().style.cursor=type?'text':n!==-1?'pointer':'';
+   const handle=target.active()&&target.guide(e);surface().style.cursor=handle?(handle.kind==='span'?'ew-resize':'ns-resize'):type?'text':n!==-1?'pointer':'';
    if(!right&&n!==over){over=n;drawRim()}
   };
   holder.onpointerleave=()=>{hovered=null;target.hover(null);over=-1;drawRim();surface().style.cursor=''};
@@ -1998,7 +2093,7 @@ function artwork(){
    const item=hit(e,holder===secondary);
    if(typeof item==='object'){
     e.preventDefault();
-    return editOnStage(item,e,holder)
+    return selectType(item.index,false,item.frame)
    }
    if(item!==-1)return
   }
@@ -2462,6 +2557,32 @@ function sampleText(){
  const el=$('specimen'),value=$('line').value.trim()||titleHere()
  if(el.textContent!==value)el.textContent=value
  if(!el.clientWidth)return
+ const cfg=currentSettings(),w=el.clientWidth,h=el.clientHeight||48
+ const styled=cfg.typeGlow||cfg.keyWidth>0||cfg.highlightMode===2||cfg.highlightMode===4
+ let preview=el.querySelector('canvas')
+ if(styled){
+  const [family,weight,ratio]=sampleFont(cfg)
+  const text=sampleCase(value,cfg.pattern??1)
+  const stamp=[text,w,h,family,weight,cfg.size,cfg.spacing,cfg.keyWidth,cfg.keySide,cfg.keyJoin,cfg.typeGlow,cfg.keyAlpha,cfg.keyInk,cfg.highlightMode,cfg.accentInk,cfg.typeFill,cfg.typeOpacity,cfg.fillMethod,cfg.hitAmount].join('|')
+  if(preview?.dataset.stamp===stamp)return
+  if(!preview){preview=E('canvas');el.textContent='';preview.textContent=value;el.append(preview)}
+  preview.dataset.stamp=stamp;preview.width=w*2;preview.height=h*2
+  preview.style.cssText='display:block;width:100%;height:100%'
+  const g=preview.getContext('2d'),em=cfg.size
+  g.font=weight+' '+em+'px '+family+',serif';g.textAlign='center'
+  const chars=Array.from(text.normalize('NFC')),adv=chars.map(c=>Math.max(2,g.measureText(c).width*ratio+cfg.spacing))
+  const width=adv.reduce((a,b)=>a+b,0),k=Math.min((w-10)/(width+2*(cfg.keyWidth||0)),h*.72/em)
+  g.translate(w,h);g.scale(k*2,k*2);g.translate(-width/2,em*.33);g.fillStyle=getComputedStyle(el).color
+  let first=true
+  chars.forEach((c,i)=>{
+   if(/\s/u.test(c))first=false
+   else{g.save();g.translate(adv[i]/2,0);g.scale(ratio,1)
+    paintGlyph(g,cfg,{c,width:adv[i]},em,{mode:cfg.highlightMode,on:first,p:first?1:0,left:0,frac:1,phase:1});g.restore()}
+   g.translate(adv[i],0)
+  })
+  return
+ }
+ if(preview)el.textContent=value
  const max=el.clientWidth-6
  el.style.fontSize='24px'
  if(el.scrollWidth>max)el.style.fontSize=Math.max(13,Math.floor(24*max/el.scrollWidth))+'px'
@@ -2471,6 +2592,7 @@ function inspectorLine(){
  return lineAt(state,clock.frame)||(initialIdle?state.lines[0]:null)
 }
 function lineField(){
+ if(direct){$('line').value=direct.field.value;return}
  if(document.activeElement===$('line'))return;
  const l=inspectorLine();
  $('line').value=state.settings.lyricMode?(l?.text||(initialIdle?state.lines[0]?.text:'')||''):state.settings.text;
@@ -2484,7 +2606,10 @@ function editLineField(){
  if(s.lyricMode){
   let l=inspectorLine();
   if(!l){if(picked.track==='lines')picked=emptyPick('lines');l={frame:clock.frame,text:'',end:Math.min(clock.frames,clock.frame+72)};state.lines.push(l);state.lines.sort((a,b)=>a.frame-b.frame)}
-  if(l.text!==$('line').value){delete l.starts;l.estimated=true}l.text=$('line').value;l.locked=true;l.review=false;
+  if(l.text!==$('line').value){
+   const next=retype(l,$('line').value,s.emphasis)
+   Object.assign(l,next.line);confirmReading(l);if(next.emphasis)s.emphasis=next.emphasis
+  }
   state.lines=settle(state.lines,clock.frames);refreshLyrics();ui.overlays()
  }else s.text=$('line').value;
  s.caption=true;save();sync();outlineType()
@@ -2633,7 +2758,10 @@ function bindType(){
   }
   save();sync();lineField();lettering.clear();outlineType()
  };
- $('typePlace').onchange=e=>{before();state.settings.place=e.target.value;state.settings.userArc=true;save();sync()};
+ $('typePlace').addEventListener('pointerdown',e=>{if(direct)e.preventDefault()},true)
+ $('typePlace').onchange=e=>{
+  if(direct){direct.patch.place=e.target.value;direct.patch.userArc=true;mark();return}
+  before();state.settings.place=e.target.value;state.settings.userArc=true;save();sync()};
  $('line').onfocus=()=>{
   if(clock.playing)pause();
   if(state.settings.lyricMode&&initialIdle&&state.lines.length)seek(state.settings.lyricMotion==='crawl'?Math.floor((state.lines[0].frame+state.lines[0].end-1)/2):state.lines[0].frame);
@@ -4173,7 +4301,10 @@ function editLyric(index,adding=false){
    const invalid=times.findIndex((f,i)=>!Number.isFinite(f)||f<0||f>=end-start||(i>0&&f<=times[i-1]));
    if(invalid!==-1){timing.open=true;message.textContent='Keep each word after the last and inside this line.';anchorFields[invalid].focus();return}
    l.starts=times.map(f=>f/(end-start));l.estimated=false
-  }else if(input.value.trim()!==l.text.trim()){delete l.starts;l.estimated=true}
+  }else if(input.value.trim()!==l.text.trim()){
+   const next=retype(l,input.value.trim())
+   Object.assign(l,next.line)
+  }
   if(index&&lines[index-1].end>start)lines[index-1].end=start;
   Object.assign(l,{frame:start,end,text:input.value.trim(),sample:false});confirmReading(l);
   applyLines(lines);seek(start);closeSheet();guide36?.notify('review');

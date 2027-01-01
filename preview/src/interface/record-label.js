@@ -1,3 +1,4 @@
+import {artworkType} from '../modules/type-ink.js'
 
 import {brandLine} from '../modules/brand.js'
 // Design in 1,000-unit circles. Rasterize on selection only, never per playback frame.
@@ -93,7 +94,7 @@ function paper(c){
  }
  c.fillStyle=c.createPattern(stock,'repeat');c.fillRect(-500,-500,1000,1000)
 }
-export function renderLabel({style='Heritage',title,artist,duration,colors,art,custom},size=960){
+export function renderLabel({typeStyle,style='Heritage',title,artist,duration,colors,art,custom},size=960){
  const el=canvas(size),c=el.getContext('2d')
  c.scale(size/1000,size/1000);c.translate(500,500)
  const {key=gold,dark=ink,onKey=ink,paper:base=cream}=colors||{}
@@ -112,7 +113,7 @@ export function renderLabel({style='Heritage',title,artist,duration,colors,art,c
   const fontAt=n=>{c.font=font.replace('@',n);c.letterSpacing=spacing+'px'}
   const {px:n,rows}=fitLines(value,band,px,Math.min(px,floor),lines,(s,k)=>{fontAt(k);return c.measureText(s).width})
   fontAt(n)
-  rows.forEach((line,i)=>c.fillText(line,x,y+(i-(rows.length-1)/2)*n*1.04,band))
+  rows.forEach((line,i)=>artworkType(c,typeStyle,line,x,y+(i-(rows.length-1)/2)*n*1.04,band))
   c.restore()
  }
  function arc(value,r,px,color,font,tracking,bottom=false,span=2.35){
@@ -131,7 +132,7 @@ export function renderLabel({style='Heritage',title,artist,duration,colors,art,c
   }
   let pos=-measure()/2
   chars.forEach((ch,i)=>{
-   c.save();c.rotate((bottom?-1:1)*(pos+w[i]*.5)/r);c.fillText(ch,0,bottom?r:-r);c.restore();pos+=w[i]
+   c.save();c.rotate((bottom?-1:1)*(pos+w[i]*.5)/r);artworkType(c,typeStyle,ch,0,bottom?r:-r);c.restore();pos+=w[i]
   })
   c.restore()
  }
@@ -162,7 +163,7 @@ export function renderLabel({style='Heritage',title,artist,duration,colors,art,c
   }
   if(art&&/^american fable$/i.test(name)&&onKey!==cream){
    c.save();c.translate(-235,133);c.scale(1.76,1.76)
-   for(const line of art.fableTitle||[])brandLine(c,{...line,x:line.x-1599,y:line.y-947,ink:onKey})
+   for(const line of art.fableTitle||[])brandLine(c,{...line,x:line.x-1599,y:line.y-947,ink:onKey},typeStyle)
    c.restore()
   }
   else text(name,0,204,600,74,onKey,serif,0,2,30)
@@ -231,7 +232,7 @@ export function recordPress({owner,session,apply,read,write,sleeve}){
    e.active=active;e.visited||=active;return e
   }
   const preset=heritage?'Heritage':labels[Array.from(title).reduce((x,c)=>31*x+c.codePointAt(0)>>>0,0)%labels.length]
-  e={source,active,visited:active,title,artist:a.by,style:project?.recordLabel?.style||preset,
+  e={source,active,visited:active,typeStyle:project?.settings?.styleTitle?{...project.settings}:null,title,artist:a.by,style:project?.recordLabel?.style||preset,
     inks:project?.recordLabel?.colors,colors:palette(heritage&&!art?.cover?art?.sun:source),art:heritage?art?.paper:null,
     custom:null,asset:project?.recordLabel?.asset,tiles:new Map()}
   Object.assign(e.colors,e.inks)

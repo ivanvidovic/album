@@ -1,11 +1,12 @@
+import {border} from './silhouette.js'
 // Settings stay absent on legacy projects until an edit. Numeric style fields
 // can be linked across outputs by the existing per-property controls.
 export const inkDefaults={
  visPaper:-1,visInk:-1,visAccent:-1,bloomPaper:-1,petalInk:-1,orbitInk:-1,
  surfaceInk:-1,surfaceAlpha:25,artPaper:-1,artInk:-1,artAccent:-1,
- knockInk:-1,knockPad:5,knockAlpha:100,typeFill:-1,typeOpacity:100,keyInk:0xffedc7,keyWidth:0,keyAlpha:100,keySide:1,keyJoin:0,
+ knockInk:-1,knockPad:5,knockAlpha:100,typeFill:-1,typeOpacity:100,keyInk:0xffedc7,keyWidth:0,keyAlpha:100,typeGlow:0,keySide:1,keyJoin:0,
  highlightMode:-1,accentInk:0xffaf55,fillMethod:0,hitAmount:100,fitMode:0,fitWidth:90,
- fitPad:0,fitWrap:0,fitUniform:0,fitX:50,fitY:75,fitTarget:0,styleTitle:0,
+ typeAlign:1,arcSpan:100,flatSpan:100,fitPad:0,fitWrap:0,fitUniform:0,fitX:50,fitY:75,fitTarget:0,styleTitle:0,
  scrollEase:0,pressEase:0,stepEase:0,karaokeEase:0,holdEase:0,crawlEase:0,
  scrollPower:100,pressPower:100,stepPower:40,holdPower:100,
  holdRate:100,pressRate:100,stepRate:100,karaokeRate:100,scrollRate:100,
@@ -15,29 +16,6 @@ export function setting(s,key){
 }
 export const hex=n=>'#'+(n&0xffffff).toString(16).padStart(6,'0')
 export const curve=(n,x)=>n===1?x*x*(3-2*x):n===2?1-(1-x)**3:n===3?x*x*x:x
-// Isolate the outline before clipping so holes stay transparent even on an
-// opaque, fully composited background. Rasterise in device pixels.
-let surface
-function border(g,text,width,side,color,opacity,join,em){
- if(!opacity||!width)return
- g.save();g.lineJoin=['round','bevel','miter'][join]||'round';g.miterLimit=3
- g.strokeStyle=color;g.lineWidth=width*(side===1?1:2);g.globalAlpha*=opacity
- if(side===1){g.strokeText(text,0,0);g.restore();return}
- const m=g.getTransform(),r=Math.max(1,Math.hypot(m.a,m.b),Math.hypot(m.c,m.d))
- const b=g.measureText(text),pad=width*3+2
- const left=Math.ceil(((b.actualBoundingBoxLeft??em)+pad)*r),top=Math.ceil(((b.actualBoundingBoxAscent??em)+pad)*r)
- const w=Math.max(1,left+Math.ceil(((b.actualBoundingBoxRight??em)+pad)*r)),h=Math.max(1,top+Math.ceil(((b.actualBoundingBoxDescent??em)+pad)*r))
- const c=surface??=document.createElement('canvas')
- if(c.width<w)c.width=Math.ceil(w/128)*128
- if(c.height<h)c.height=Math.ceil(h/128)*128
- const ctx=c.getContext('2d')
- ctx.save();ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(r,0,0,r,left,top)
- ctx.font=g.font;ctx.textAlign=g.textAlign;ctx.textBaseline=g.textBaseline
- ctx.strokeStyle=color;ctx.lineJoin=g.lineJoin;ctx.lineWidth=g.lineWidth;ctx.miterLimit=3
- ctx.strokeText(text,0,0);ctx.globalCompositeOperation=side===0?'destination-in':'destination-out'
- ctx.fillStyle='#fff';ctx.fillText(text,0,0);ctx.restore()
- g.drawImage(c,0,0,w,h,-left/r,-top/r,w/r,h/r);g.restore()
-}
 export function artworkType(g,s,text,x,y,width){
  if(!s?.styleTitle){if(width==null)g.fillText(text,x,y);else g.fillText(text,x,y,width);return}
  g.save();g.translate(x,y)
@@ -59,13 +37,18 @@ export function paintGlyph(g,s,v,em,hit=null,custom=null){
   alpha*=Math.min(1,amount);body=high
  }
  if(on&&mode===4)[body,stroke]=[stroke,body]
+ if(s.typeGlow){
+  const m=g.getTransform()
+  g.shadowColor=width?stroke:body
+  g.shadowBlur=Math.max(1,s.typeGlow*em*.004*Math.hypot(m.c,m.d))
+ }
  if(on&&mode===3){
   const base=Number(g.font.match(/^(\d+) /)?.[1])||400
   const advance=g.measureText(text).width
   g.font=g.font.replace(/^\d+ /,Math.min(1000,base+Math.round(400*amount))+' ')
   const newWidth=g.measureText(text).width
   if(newWidth)g.scale(advance/newWidth,1)
-  if(Math.abs(newWidth-advance)<.01&&amount){g.lineWidth=em*.038*amount;g.strokeStyle=body;g.strokeText(text,0,0)}
+  if(Math.abs(newWidth-advance)<.01&&amount){border(g,text,em*.038*amount,1,body,1,0,em)}
  }
  if(on&&mode===7){
   const off=em*.09*amount*(1-hit.phase)

@@ -281,7 +281,9 @@ export function output(dest,scene,nativeTall,forceCPU=false){
     g.translate(left,top)
     const from=labels?.length;
     drawType(g,state,when,width,height,special,lineAt(state,when),arc,overrideText,labels,scene,range);
-    if(labels)for(let i=from;i<labels.length;i++){labels[i].left+=left;labels[i].right+=left;labels[i].y+=top}
+    if(labels)for(let i=from;i<labels.length;i++){const r=labels[i];r.y+=top
+     if(r.circle){r.circle.x+=left;r.circle.y+=top}
+     else{r.left+=left;r.right+=left;if(r.center!=null)r.center+=left;for(const stop of r.stops||[])stop.x+=left}}
     g.restore()
    }else drawType(g,state,when,w,h,special,lineAt(state,when),arc,overrideText,labels,scene,range)
   }

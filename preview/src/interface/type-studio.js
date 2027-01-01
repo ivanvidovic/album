@@ -65,11 +65,13 @@ export function buildType({get,edit,chain,addControls,hover,pick,openInk}){
  dials(host,'bodyDials',[['typeOpacity','Opacity',0,100,1,'%']])
  title(host,'Stroke')
  swatch(host,'keyInk','Stroke Color','#ffedc7','keyAlpha')
- dials(host,'outlineDials',[['keyWidth','Width',0,16,.25,' px'],['keyAlpha','Opacity',0,100,1,'%']])
+ dials(host,'outlineDials',[['keyWidth','Width',0,16,.25,' px'],['keyAlpha','Opacity',0,100,1,'%'],['typeGlow','Glow',0,100,1,'%']])
  options(host,'keySide','Alignment',['Inside','Center','Outside'])
  options(host,'keyJoin','Corners',['Round','Bevel','Miter'])
  options(host,'styleTitle','Apply To',['Lyrics','Lyrics + Titles'])
  const fit=title(host,'Fitting');fit.append(chain('fitMode','Fitting'))
+ options(host,'typeAlign','Alignment',['Left','Center','Right'])
+ dials(host,'pathLimits',[['arcSpan','Arc Length',10,100,1,'%'],['flatSpan','Line Width',10,100,1,'%']])
  const sizes=options(host,'fitMode','Fit',['Auto','Cover','Frame','Object','Custom','Manual'],true)
  sizes.children[0].title='Keep the original composition sizing'
  sizes.children[5].title='Use Size directly. Text can extend beyond the frame.'
