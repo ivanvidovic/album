@@ -1,3 +1,4 @@
+import {artworkType} from './type-ink.js'
 // A sleeve is drawn in 1000-unit stock coordinates. The plate, moving masks
 // and typography remain separate at every proof and output resolution.
 export const designs=['Original','Redband','Spawning Colors','Brown Trout','Prism','High Desert','Night Loom','Folded Paper','Pollen','Ridgeline','Transit','Sundial','Afterimage','Chamber','Chitin','Ossuary','Inscription','Undertow']
@@ -19,7 +20,7 @@ export function jacket(g,s,t,name,by,inks,energy=0){
  const block=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
  const type=(v,x,y,size,max,color=ink,align='left',family='bold @px Albert,Arial,sans-serif')=>{
   if(!s.showType)return
-  g.fillStyle=color;g.textAlign=align;g.font=family.replace('@',size);g.fillText(v,x,y,max)
+  g.fillStyle=color;g.textAlign=align;g.font=family.replace('@',size);artworkType(g,s,v,x,y,max)
  }
  const serif='italic @px Georgia,serif',mono='@px DM,monospace'
  const spaced=by.toUpperCase().split('').join(' ')

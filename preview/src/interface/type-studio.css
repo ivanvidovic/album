@@ -1,0 +1,58 @@
+/* Fixed tracks keep a pointer over its control during selection and edits. */
+main aside :is(.rack,#composeTools,#outputDock),#lyricList,#faces{overflow-anchor:none;scrollbar-gutter:stable}
+:is(main aside,#deck,.layer,#palette) output{font-variant-numeric:tabular-nums;white-space:nowrap}
+#type #letterFlow .toolRow{height:32px;flex-wrap:nowrap}
+#type #sampleLine{height:86px;display:flex;align-items:center;justify-content:center;padding:0 36px}
+#type #sampleLine canvas{width:100%;height:100%;object-fit:contain}
+#type #sampleLine button{font-size:12px}
+#type #lyricHint{height:34px;display:flex;align-items:center;font-size:11.5px;line-height:1.24;color:var(--muted)}
+#composeTools #type #motionDetail{display:flex;flex-direction:column;height:111px;gap:0;margin:0}
+#type #motionDetail:after{display:none}
+#type #motionDetail .dial[hidden],#type .inkRow[hidden],#type #fixedWords[hidden]{display:none!important}
+#type #timing18{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 4px}
+#type #timing18 .inkRow{grid-column:1/-1}
+#type #fixedOptions{grid-column:1;grid-row:2;padding:0;margin:0;border:0;height:32px}
+#fixedOptions b{display:none}
+#type #fixedOptions button,#type #bloomPhrase{height:26px;font-size:11px;margin:0;width:100%;padding:0 4px}
+#type .extras18{grid-area:2 / 2}
+#type #type18 h3{display:flex;align-items:center;justify-content:space-between;font-size:15px;line-height:24px;border-top:1px solid var(--rule);padding:10px 0 2px;margin:10px 0 5px}
+#type .inkRow{display:flex;align-items:center;gap:4px;min-height:35px;font-size:12px}
+#type .inkRow>span{flex:none;width:var(--rail-label);font-weight:580}
+#type .inkStrip,#type .inkGrid{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--shelf);padding:2px;border-radius:5px}
+#type .inkGrid{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:none;padding:0}
+#type .inkGrid.fillSteps{grid-template-columns:repeat(5,minmax(0,1fr))}
+#type .fillOptions{margin:10px 0 5px;font-size:12px;line-height:24px}
+#type :is(.inkStrip,.inkGrid,.emSet,.emWords,.inkRow) button{border:1px solid transparent;background:var(--shelf);border-radius:4px;min-width:0;line-height:1.2;padding:0 2px;height:27px;font-size:11px;color:var(--muted)}
+#type .inkGrid button{height:32px}
+#type :is(.inkStrip,.inkGrid,.emSet,.emWords,.inkRow) button:is(:hover,[aria-pressed=true]){color:var(--fg);background:color-mix(in srgb,var(--fg) 9%,var(--shelf))}
+#type :is(.inkStrip,.inkGrid,.emWords) button[aria-pressed=true]{border-color:var(--fg)}
+#type :is(.inkRow,h3) button.linkControl{width:var(--aux);padding:0;background:none;flex-shrink:0}
+#type :is(.inkRow,h3) button.linkControl svg{width:15px;height:15px}
+#type .inkRow input[type=color],#type .emSet input[type=color]{border:none;background:none;inline-size:36px;block-size:30px;padding:1px}
+#type .inkColor{flex:1;font-family:DM,monospace;font-variant-numeric:tabular-nums}
+#type :is(.idle18,[inert]){opacity:.42}
+#type .emWords{display:flex;align-content:flex-start;gap:3px;flex-wrap:wrap;height:62px;overflow:auto;scrollbar-width:thin}
+#type .emSet{display:flex;gap:4px;align-items:center;font-size:11px}
+#type .emSet>*{min-width:0}
+#type .emSet input[type=number]{width:50px;font-size:12px}
+#type .emSet select{flex:1;height:27px;font-size:11px}
+#type :is(.emWords,.emSet) button{padding-inline:6px}
+@media(prefers-reduced-motion:no-preference){
+ #type :is(.inkRow,.idle18,.dial,.fillOptions,button),.rack :is(button,output),#deck button{transition:background-color .17s,color .17s,opacity .17s,border-color .17s}
+}
+#type #sampleLine .inkVeil{position:absolute;inset:0;pointer-events:none;opacity:0;width:100%;padding:0 36px;box-sizing:border-box;background:#141414}
+#type #sampleLine button{z-index:1}
+#type #sampleLine button::after{content:'';display:block;width:10px;height:12px;background:currentColor;clip-path:polygon(6% 0,100% 50%,6% 100%)}
+#type #sampleLine .playing::after{clip-path:polygon(0 0,33% 0,33% 100%,66% 100%,66% 0,100% 0,100% 100%,0 100%)}
+#type #type18 .linkControl{box-sizing:border-box}
+#type #type18,#type #letterFlow{min-width:0;max-width:100%}
+#type .inkRow .inkStrip{overflow:hidden}
+#type #faceDock{margin-inline:0;padding-inline:0}
+#type #letterFlow .toolRow #normalizeLyrics,#type #letterFlow .toolRow #openFlow47{width:87px;justify-content:center}
+#type #wordAlert[hidden]{display:inline-flex!important;visibility:hidden;pointer-events:none}
+#type #fixedOptions button{min-height:26px}
+#type #letterFlow #resetWords{margin-left:auto}
+#type #type18 button:focus-visible{outline:1px solid var(--fg);outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ #type #axisStage #specimen,#type #type18 .inkStrip,#sheetContent .toolRow,#outputDock .composeGroup{transition:opacity .18s ease-out,background-color .18s ease-out}
+}

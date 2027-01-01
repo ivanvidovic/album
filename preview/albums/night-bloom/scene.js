@@ -78,7 +78,7 @@ function spectrum(g,ink,amount,t,features,index,beat,gain){
  }
  g.stroke();g.restore()
 }
-function fan(g,n,layer,theta,scale,t,beat,depth,detail){
+function fan(g,n,layer,theta,scale,t,beat,depth,detail,action){
  if(!scale)return
  const [count,bow,twist,radius]=shapes[n],img=petal(n,detail)
  const N=max(7,Math.round(count*(1-.18*layer))),tilt=.36*depth*sin(t+layer*.72)
@@ -90,7 +90,26 @@ function fan(g,n,layer,theta,scale,t,beat,depth,detail){
   const len=length*(.94+z+.08*cos(2*a-t))*(1+.04*beat)
   const width=len*bow*2.54*(1+.1*cos(b))
   g.save()
-  g.rotate(a);g.transform(1,0,pitch*.4+twist*.24,1,0,-14-layer*3)
+  if(action){
+   // Fold each blade about its own base, with time offsets round the stem.
+   const {kind,u,side}=action
+   const delay=(layer*.18+.28*noise(j+101*layer)+j/N*.32)
+   const wave=sin(PI*u),bend=wave*sin(tau*(u-delay)),pull=wave*(.55+.45*cos(3*a+u*tau))
+   if(kind==='step'){
+    const jump=Math.pow(Math.max(0,1-Math.abs(u-.13-delay*.9)*5),2)*wave
+    g.rotate(.38*jump);g.scale(1-.63*jump,1+.13*jump)
+   }
+   const [turn,lift,fold]=({
+    ink:[.22*bend,18*pull,.38*pull],spatter:[.11*bend,96*pull,.5*pull],
+    etch:[.08*sin(8*a+u*5)*wave,18*bend,.24*pull],tear:[.14*pull,34*pull,.3*pull],
+    brush:[.26*bend,48*pull,.48*pull],loaded:[.18*pull,65*bend,.24*pull],
+    roller:[.025*bend,10*pull,.13*pull],print:[.16*wave*(layer-1),22*pull,.16*pull],
+    burn:[.44*bend,76*pull,.63*pull]
+   })[kind]||[0,0,0]
+   g.rotate(side*turn);g.translate(side*lift*sin(a),-side*lift*cos(a));g.rotate(a)
+   g.scale(1-fold,1+.14*bend*side)
+  }else g.rotate(a)
+  g.transform(1,0,pitch*.4+twist*.24,1,0,-14-layer*3)
   g.globalAlpha=clamp(.86+z-.14*layer,.5,1)
   g.drawImage(img,-width/2,-len,width,len)
   g.restore()
@@ -109,12 +128,13 @@ function seedhead(g,size,t,light,ember,beat){
  }
  circ(g,0,0,14,ember);star(g,0,0,11,light);g.restore()
 }
-function design(g,v,dim,settings,moment,features,index,beat,mini){
+function design(g,v,dim,settings,moment,features,index,beat,mini,action){
  const s={...bloomDefaults,...settings}
  const {w,h}=dim
  const [,dark,mid,light,rim,ember]=pigments[v[0]],paper=pigments[v[3]][0]
  const depth=s.parallax/100
  const t=tau*moment
+ const drift=action?sin(PI*action.u)*action.side:0
  const unit=min(w,h)/1000
  g.save();g.scale(unit,unit)
  const W=w/unit,H=h/unit
@@ -124,7 +144,7 @@ function design(g,v,dim,settings,moment,features,index,beat,mini){
  g.fillStyle=glow;g.fillRect(-680,-680,1360,1360)
  const twinkle=s.pollen/100
  if(twinkle)for(let i=1;i<=(mini?80:390);i++){
-  const a=tau*noise(17*i+v[5]),r=Math.sqrt(noise(i*23)),x=cos(a)*r*W*.68,y=sin(a)*r*H*.68
+  const a=tau*noise(17*i+v[5]),r=Math.sqrt(noise(i*23)),x=cos(a+drift*.15)*r*W*.68,y=sin(a+drift*.15)*r*H*.68
   const d=sin(t+i)*twinkle,b=cos(t+i*2)*twinkle
   g.globalAlpha=clamp(.54+.34*d,0,1)
   if(i%13===0)star(g,x+14*d,y+9*b,(6+d*3)*twinkle,i%2?light:rim)
@@ -136,13 +156,18 @@ function design(g,v,dim,settings,moment,features,index,beat,mini){
  const scale=mini?1.15:.815+.167*spread+.296*upright
  g.save();g.translate(0,mini?0:-18+18*upright)
  g.scale(scale,scale)
+ if(drift){
+  if(action.kind==='roller')g.scale(1-.16*drift,1+.06*drift)
+  if(action.kind==='loaded'||action.kind==='brush')g.transform(1,0,-.15*drift,1,32*drift,0)
+  if(action.kind==='burn')g.scale(1+.22*drift,1+.22*drift)
+ }
  const detail=mini?128:Math.hypot(g.getTransform().a,g.getTransform().b)>1.45?640:320
  g.translate(10*depth*sin(t),7*depth*sin(2*t))
  if(s.spectrum)spectrum(g,pigments[v[4]][3],s.spectrum/100,t,features,index,beat,(s.gain??100)/100)
  g.globalCompositeOperation='screen'
- fan(g,v[0],0,t*s.turns,s.corolla/100,t,beat,depth,detail)
- fan(g,v[1],1,-t*s.turns,s.calyx/100,t+.48,beat,depth,detail)
- fan(g,v[2],2,t*s.turns+.23,s.calyx/100,t+.25,beat,depth,detail)
+ fan(g,v[0],0,t*s.turns,s.corolla/100,t,beat,depth,detail,action)
+ fan(g,v[1],1,-t*s.turns,s.calyx/100,t+.48,beat,depth,detail,action)
+ fan(g,v[2],2,t*s.turns+.23,s.calyx/100,t+.25,beat,depth,detail,action)
  g.globalCompositeOperation='source-over'
  seedhead(g,s.pistil/100,t,pigments[v[3]][4],pigments[v[3]][5],beat)
  g.restore()
@@ -151,9 +176,10 @@ function design(g,v,dim,settings,moment,features,index,beat,mini){
 import {printReveal} from '../../src/engine/print-reveal.js'
 function drawPrint(g,params){
  const {from,to,mix,kind,s,dim}=params
- const draw=(ctx,v)=>design(ctx,v,dim,s,params.phase,params.features,params.index,params.beat,false)
+ const moving=from&&mix>0&&mix<1&&kind!=='cut'&&kind!=='pixel'
+ const draw=(ctx,v,side=1)=>design(ctx,v,dim,s,params.phase,params.features,params.index,params.beat,false,moving?{kind,u:mix,side}:null)
  if(!from||mix>=1||kind==='cut'||kind==='step')return draw(g,to)
- draw(g,from)
+ draw(g,from,-1)
  if(mix<=0)return
  const inks=pigments[to[0]]
  printReveal(g,params.transition||{cut:kind},mix,{...dim,petals:shapes[to[0]][0]},inks,ctx=>draw(ctx,to))
@@ -166,7 +192,7 @@ export function drawBloom(g,params){
  if(!ink||s.brand===false)return
  const unit=min(w,h)/1000
  g.save();g.scale(unit,unit);g.globalAlpha*=ink/100
- letterpress(g,w/unit,h/unit,title,artist,layout??aspectPose(w/h),star)
+ letterpress(g,w/unit,h/unit,title,artist,layout??aspectPose(w/h),star,s)
  g.restore()
 }
 function separation(ink){

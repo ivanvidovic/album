@@ -1,3 +1,4 @@
+import {withTitleStyle} from './brand.js'
 import {beginLayer} from './layers.js'
 import {isBloom} from '../../albums/night-bloom/project.js'
 import {aspectPose} from '../../albums/night-bloom/lettering.js'
@@ -375,10 +376,12 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    if(s.brand??!tall){
     const brandPose=layer('brand',960,540)
     const area=board?{...board,x:board.x-ox,y:board.y-oy}:{x:0,y:0,width:w,height:h}
-    if(lens!=null&&W/H>=1.34){
-     const width=W/(px*z),height=H/(px*z)
-     imprintBrand(g,{x:960-width/2,y:540-height/2,width,height},art.paper.seal,lens,true)
-    }else if(lens==null)imprintBrand(g,area,art.paper.seal,board&&board.id!=='youtube'?(pose?1-pose.progress:1):0)
+    withTitleStyle(g,s,()=>{
+     if(lens!=null&&W/H>=1.34){
+      const width=W/(px*z),height=H/(px*z)
+      imprintBrand(g,{x:960-width/2,y:540-height/2,width,height},art.paper.seal,lens,true)
+     }else if(lens==null)imprintBrand(g,area,art.paper.seal,board&&board.id!=='youtube'?(pose?1-pose.progress:1):0)
+    })
     if(brandPose)g.restore()
    }
    if(g!==back){

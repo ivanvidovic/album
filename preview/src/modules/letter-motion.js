@@ -1,3 +1,4 @@
+import {paintGlyph,curve,hex,setting} from './type-ink.js'
 import {flowSpec} from './flow.js'
 import {colors as albumColors} from './editions.js'
 import {readingCue,scrollPose,balancedRuns,wordAt} from './reading.js';
@@ -41,13 +42,27 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
  const chorus=s.bloomPhrasing&&state.artwork==='night-bloom'&&state.sections?.some(p=>p.type==='Chorus'&&p.from<=f&&f<p.to)
  const style=overrideText!=null||!s.lyricMode?'hold':chorus?'karaoke':(s.lyricMotion||'hold');
  const fixed=style==='hold'&&s.lyricMode&&overrideText==null;
- const highlight=fixed&&s.fixedWords;
+ if(plain&&s.userArc&&s.place==='arc'){
+  const r=Math.min(w,h)*.32
+  guide={x:w/2,y:h*.54,radius:r,clearance:r*.1,floor:h*.54,top:4}
+ }
+ const effect=s.lyricMode&&s.highlightMode>=0?s.highlightMode:-1
+ const highlight=fixed&&s.fixedWords&&effect<0
+ const speed=setting(s,style+'Rate')/100||1,easing=s[style+'Ease']||0,power=(s[style+'Power']??100)/100
+ const fadeSpan=Math.min(12,Math.max(1,Math.round(4/speed)))
+ const area=s.fitMode||0,margin=s.fitPad||0
+ const custom=area===4,object=area===3,art=object&&!plain&&guide&&!s.fitTarget
+ const baseWidth=art?guide.radius*2:object?Math.min(w,h)*(s.fitTarget?.88:.62):area===1?Math.min(w,h):w
+ const limit=area===5?Infinity:Math.max(1,baseWidth*(s.fitWidth??90)/100-margin*2)
+ const styled=s.keyWidth||s.typeFill>=0||s.typeOpacity!=null||effect>0||s.emphasis
+ const inkRoom=(s.keyWidth||0)*(s.keySide===0?0:s.keySide===2?2:1)
+ const spring=x=>curve(easing,cap(x))
  const normalized=s.normalizeLyrics!==false&&s.lyricMode&&overrideText==null&&!fixed;
  // Only dissolve directly adjoining cues. Leave instrumental gaps empty.
- if(fixed&&s.fixedFade&&line&&f-line.frame<4){
+ if(fixed&&s.fixedFade&&line&&f-line.frame<fadeSpan){
   const previous=lines[lines.indexOf(line)-1];
   if(previous?.end===line.frame&&(!window||previous.end>window[0])){
-   const u=smooth(cap((f-line.frame+1)/Math.min(4,line.end-line.frame)));
+   const u=1-Math.min(1,power)*(1-curve(easing||1,cap((f-line.frame+1)/Math.min(fadeSpan,line.end-line.frame))));
    const copy={...state,settings:{...s,fixedFade:false}};
    if(u<1){
     g.save();g.globalAlpha*=1-u;
@@ -63,7 +78,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
  const hold=style==='hold',text=overrideText??(s.lyricMode?line?.text:s.text);
  if(!s.caption||(style==='scroll'||style==='crawl'?!lines?.length:!text?.trim()))return;
  const [family,weight,ratio]=font(s),ink=s.letterColor||(plain?'#fbf4da':hold?'#373439':'#302d2b');
- const [size,speed]=[s.size,s.lyricSpeed/100];
+ const size=s.size;
  g.save();g.font=weight+' '+size+'px '+family+',serif';g.textAlign='center';g.textBaseline='alphabetic';
  const prepared=state.liveLetters?textCache(g,s,ratio):null
  const glyphs=prepared?.glyphs||new Map();
@@ -78,20 +93,67 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    words[k]??={a:x};words[k].b=x+width;
    chars.push({c,x:x+width*.5,k,width,metrics});x+=width
   }
-  let scale=Math.min(1,max/Math.max(1,x));
+  let span=x
+  if(s.fitUniform&&Number.isFinite(max)&&s.lyricMode){
+   const section=state.sections?.find(p=>p.from<=f&&p.to>f)
+   for(const l of lines){
+    if(section&&(l.frame<section.from||l.frame>=section.to))continue
+    const str=patterned(l.text,s.pattern??1)
+    let width=0
+    for(const c of str){let m=glyphs.get(c);if(!m){m=g.measureText(c);glyphs.set(c,m)}width+=Math.max(2,m.width*ratio+s.spacing)}
+    span=Math.max(span,width)
+   }
+  }
+  let cut=-1,split=0,end=0
+  if(s.fitWrap&&hold&&!arc&&x>max&&words.length>1&&!s.fitUniform){
+   for(let j=1;j<words.length;j++){
+    if(!words[j]||!words[j-1])continue
+    const a=words[j-1].b,b=words[j].a
+    if(Math.max(a,x-b)<span){cut=j;span=Math.max(a,x-b);split=b;end=a}
+   }
+  }
+  if(s.emphasis&&line)for(const [key,o] of Object.entries(s.emphasis)){
+   if(key.startsWith(line.frame+'/')&&o.scale>1)span=Math.max(span,x+(o.scale-1)*size)
+  }
+  let scale=Math.min(1,max/Math.max(1,span+inkRoom));
   // Fit the lettering inside the top of the frame at extreme outward offsets.
   // The marker stays on the same radial normal as its word, even at the edge.
   const marker=ball?clamp(size*.189,6.5,17)*s.ball/100:0;
-  if(arc){
+  if(arc&&area!==5){
    const height=ball?Math.max(ascent,.69*size)+2.55*marker:ascent;
    // Keep the fixed gap and keyline in pixels even if the type fits smaller.
    scale=Math.min(scale,Math.max(1,arc.top-(ball?((guide.top??36)+11):2))/Math.max(1,height));
   }
-  for(const v of chars)v.x=(v.x-x*.5)*scale;
-  return {chars,scale,ascent:ascent*scale,marker:Math.min(arc?.top??Infinity,Math.max(Math.min(6,marker),marker*scale)),width:x*scale,at:words.map(o=>(o.a+o.b-x)*.5*scale)}
+  for(const v of chars){
+   const word=words[v.k]
+   v.left=(v.x-v.width*.5-word.a)/(word.b-word.a);v.frac=v.width/(word.b-word.a)
+   v.row=cut<0?0:v.k<cut?-1:0
+   v.x=(v.x-(cut<0?x:v.row?end:split+x)*.5)*scale
+  }
+  return {chars,scale,ascent:ascent*scale,marker:Math.min(arc?.top??Infinity,Math.max(Math.min(6,marker),marker*scale)),width:(cut<0?x:span)*scale,at:words.map(o=>(o.a+o.b-x)*.5*scale)}
  }
+ let context,hit
+ function follow(l){
+  context=l
+  hit=l&&effect>0?wordAt(l,f):null
+ }
+ follow(line)
  function letter(v,x,y,sc,angle=0){
-  g.save();g.translate(x,y);if(angle)g.rotate(angle);g.scale(sc*ratio,sc);g.fillText(v.c,0,0);g.restore()
+  if(!styled){g.save();g.translate(x,y);if(angle)g.rotate(angle);g.scale(sc*ratio,sc);g.fillText(v.c,0,0);g.restore();return}
+  const on=hit&&v.k===hit.k&&f>=hit.left&&f<context.end
+  const phase=on?curve(easing,cap(hit.phase*Math.max(1,speed*1.4))):0
+  const p=!hit||v.k>hit.k?0:v.k<hit.k||f>=context.end?1:on?Math.max(.001,phase):0
+  const custom=s.emphasis?.[context?.frame+'/'+v.k]
+  g.save();g.translate(x,y);if(angle)g.rotate(angle);g.scale(sc*ratio,sc)
+  if(on&&effect===5){
+   g.fillStyle=hex(s.accentInk??0xffaf55)
+   const u=cap((phase-v.left)/v.frac)
+   g.fillRect(-v.width/2/ratio-1,size*.13,(v.width/ratio+2)*u,Math.max(.8,size*.05*(s.hitAmount??100)/100))
+   g.fillStyle=ink
+  }
+  if(custom?.weight)g.font=g.font.replace(/^\d+ /,custom.weight+' ')
+  paintGlyph(g,s,v,size,{mode:effect,on,p,phase,left:v.left,frac:v.frac},custom)
+  g.restore()
  }
  // Capture the actual visible run, including the fit scale, clipping,
  // baseline and timing. Only the editor supplies a hit list.
@@ -101,8 +163,8 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
   if(right<=left)return;
   labels.push({index,left,right,y,em:size*q.scale,circle:arc?{x:guide.x,y:guide.y,r:arc.radius}:null})
  }
- const mid=w/2,baseline=(plain?.77*h:276)+s.lift;
- const band=plain?w*.87:975;
+ const half=Math.min(limit,w)/2,mid=custom?clamp(w*(s.fitX??50)/100,half,w-half):art?guide.x:w/2,baseline=(custom?h*(s.fitY??75)/100:plain?.77*h:276)+s.lift
+ const band=area&&area!==5?limit:plain?w*.87:975;
  if(style==='scroll'){
   // Keep the lyric at the center at its onset. Time spent between adjacent
   // rows follows their vocal spacing, independently of the playback clock.
@@ -119,27 +181,28 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    const amt=Math.abs(t),a=cap((amt-1+Math.min(1,.82/speed))/Math.min(1,.82/speed));
    offset=Math.sign(t)*(.25*amt+.75*smooth(a))
   }
+  if(easing)offset=Math.sign(offset)*spring(Math.abs(offset))
   const gap=size*s.lyricGap/100;
   for(let j=Math.max(0,i-2);j<Math.min(lines.length,i+4);j++){
    if(normalized&&window&&(lines[j].frame>=window[1]||lines[j].end<=window[0]))continue;
    const distance=j-i-offset,abs=Math.abs(distance);
    if(abs>=1.67||j>i&&lines[j].frame>next+24||j<i&&lines[j].end<l.frame-24)continue;
-   const text=lines[j].text,key=band+'|'+text
+   follow(lines[j]);const text=lines[j].text,key=[band,s.fitUniform,s.keyWidth,text].join('|')
    let q=prepared?.scroll.get(key)
-   if(!q){
-    q=layout(text,band*.93)
+   if(!q||s.fitUniform){
+    q=layout(text,area===5?Infinity:band*.93)
     if(prepared){
      if(prepared.scroll.size>=48)prepared.scroll.delete(prepared.scroll.keys().next().value)
      prepared.scroll.set(key,q)
     }
    }
-   g.globalAlpha=1-.72*smooth(cap(abs));if(abs>1)g.globalAlpha*=1-smooth(cap((abs-1)/.67));
+   g.globalAlpha=1-Math.min(.98,.72*power)*smooth(cap(abs));if(abs>1)g.globalAlpha*=1-smooth(cap((abs-1)/.67));
    g.fillStyle=ink;
    markRun(q,j,mid,baseline+distance*gap);
    for(const v of q.chars)letter(v,mid+v.x,baseline+distance*gap,q.scale)
   }
  }else if(style==='crawl'){
-  const arc=guide&&!plain&&s.place!=='flat'?arcPath(guide,s.lift):null;
+  const arc=guide&&(!plain||s.userArc)&&s.place!=='flat'?arcPath(guide,s.lift):null;
   // At the horizontal diameter the whole alphabet is behind the ridge.
   const horizon=arc?arc.radius*Math.PI/2:0;
   const stop=arc?horizon+arc.radius*Math.asin(Math.min(.93,90/arc.radius)):band/2;
@@ -182,6 +245,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
   g.fillStyle=ghost?(plain?'#302d2b':'#fff9e6'):ink
   if(ghost)g.globalAlpha*=inspect.opacity
   for(const {q,index,x:center} of runs){
+   follow(lines[index])
    for(const v of q.chars){
     const d=center+v.x;
     if(arc){
@@ -226,18 +290,19 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    else{if(inspect.opacity)pass(reference,true);pass(runs,false)}
   }else pass(runs,false)
  }else{
-  const arc=guide&&!plain&&s.place!=='flat'?arcPath(guide,s.lift):null;
+  const arc=guide&&(!plain||s.userArc)&&s.place!=='flat'?arcPath(guide,s.lift):null;
   const ball=style==='karaoke';
-  const q=layout(text,arc?.limit??(hold?w*.85:band),arc,ball),em=size*q.scale;
-  const straightY=h*(state.artwork==='night-bloom'?(.88+.065*clamp((w/h-1.15)/.45,0,1)-.085*clamp((h/w-1.12)/.36,0,1)):hold?(plain?.9:.22):(plain?.87:.24))+s.lift;
+  const room=arc?(area===5?Infinity:area?Math.max(1,arc.limit*(s.fitWidth??90)/100-2*margin):arc.limit):area?limit:hold?w*.85:band
+  const q=layout(text,room,arc,ball),em=size*q.scale;
+  const straightY=custom?clamp(h*(s.fitY??75)/100+s.lift,em*(s.fitWrap?2.2:1),h-.3*em):art?guide.y+s.lift:object?h*.5+s.lift:h*(state.artwork==='night-bloom'?(.88+.065*clamp((w/h-1.15)/.45,0,1)-.085*clamp((h/w-1.12)/.36,0,1)):hold?(plain?.9:.22):(plain?.87:.24))+s.lift;
   const edition=state.edition!=null&&!state.cover&&!s.signal
   const inks=edition?albumColors(s.palette??state.edition):null
   let typeInk=ink
-  if(edition){
+  if(edition&&!arc&&effect!==6){
    // Backing, glyphs and marker share the exact same normalized cue.
    const auto=!s.letterColor||s.letterColor==='#fbf4da'
    const width=hold?w*.896:Math.min(w*.946,q.width+em*1.23)
-   const x=(w-width)/2,y=straightY-em*1.08,height=em*1.54
+   const x=mid-width/2,y=straightY-em*(q.chars[0]?.row?2.22:1.08),height=em*(q.chars[0]?.row?2.68:1.54)
    const background=hold?(auto?'#151617':'#fbf4da'):auto?inks[0]:'#fbf4da'
    if(!hold&&auto)typeInk=inks[1]
    g.fillStyle=background
@@ -250,7 +315,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
   }
   const at=arc?arc.point:(x,d=0)=>[mid+x,straightY-d,0];
   const progress=hold?0:(f-line.frame)/(line.end-line.frame);
-  const beat=highlight||normalized&&!hold?wordAt(line,f):null;
+  const beat=highlight||effect>0||normalized&&!hold?wordAt(line,f):null;
   const starts=style==='step'||ball?wordStarts(line):[];
   let k=starts.length-1;while(k>=0&&progress<starts[k])k--;
   if(beat)k=beat.k;
@@ -264,7 +329,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    const tail=q.chars.findIndex(v=>v.k>k),length=(tail<0?total:tail)-n;
    const span=clamp(Math.floor((beat.right-beat.left)*.32/speed),1,6);
    const elapsed=Math.max(0,Math.floor(f-beat.left));
-   stamped=n+Math.ceil(length*cap((elapsed+1)/span));
+   stamped=n+Math.ceil(length*spring((elapsed+1)/span));
    batch=elapsed<span?Math.ceil(length/span):0
   }else if(style==='press'){
    const ticks=Math.max(1,Math.floor((line.end-line.frame)*.68/(speed*3)));
@@ -277,8 +342,9 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    if(style==='step'&&v.k>k||style==='press'&&i>=stamped)continue;
    last=v;const newInk=i>=stamped-batch;
    const a=newInk?hash(line.frame+11*i)/4294967296-.5:0;
-   const [x,y,angle]=at(v.x,newInk?em*.064*a:0);
-   const focus=(ball||highlight)&&v.k===k;
+   const pop=style==='step'&&k===v.k&&beat?(s.stepPower??(s.stepRate!=null?40:0))/100*(1-spring(beat.phase*speed*3)):0
+   const [x,y,angle]=at(v.x,-v.row*em*1.14+(newInk?em*.064*a*power:0)-pop*em*.4);
+   const focus=(ball&&effect<0||highlight)&&v.k===k;
    if(highlight&&focus){
     // Retain the baseline and glyph positions. Only the ink changes.
     const light=/^#(?:fbf4da|fff(?:fff)?|fff0cd)$/i.test(typeInk);
@@ -292,14 +358,16 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
     g.fillStyle='#2f251d';letter(v,x+offset*.8,y+offset,q.scale,angle)
    }
    g.fillStyle=inks?(newInk?inks[2]:typeInk):focus?'#fff0cd':newInk?'#873c24':ink;
-   letter(v,x,y,q.scale*(newInk?1.045:1),angle+(newInk?.084*a:0))
+   letter(v,x,y,q.scale*(newInk?1+.045*power:1),angle+(newInk?.084*a*power:0))
   }
+  if(labels&&q.chars[0]?.row)markRun(q,lines.indexOf(line),mid,straightY-em*1.14,null)
   if(labels)markRun(q,s.lyricMode?Math.max(0,lines.indexOf(line)):-1,arc?0:mid,straightY,arc,last);
   if(ball&&k>=0&&q.at.length){
    const from=q.at[k],to=q.at[k+1]??from;
    const enter=line.frame+starts[k]*(line.end-line.frame);
    const exit=line.frame+(starts[k+1]??1)*(line.end-line.frame);
-   const pose=markerPose(f,enter,exit,from,to,em,s.hop,!!beat);
+   const flight=curve(easing,cap((f-enter)/Math.max(1,exit-enter)))
+   const pose=markerPose(!easing&&speed===1?f:enter+(exit-enter)*Math.pow(flight,1/speed),enter,exit,from,to,em,s.hop,!!beat);
    // Use the cap height of this font. A bounce follows the same radial
    // normal as the letters, including after a baseline adjustment.
    const r=arc?q.marker:clamp(em*.189,6.5,17)*s.ball/100;

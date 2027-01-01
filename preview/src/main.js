@@ -1,3 +1,5 @@
+import {inkDefaults,setting} from './modules/type-ink.js'
+import {buildType,settlePanels} from './interface/type-studio.js'
 import {contextSheet,pointBox} from './interface/float.js'
 import {makeFlow} from './interface/flow-panel.js'
 import {boundary,maximumSpan,spanLimits} from './engine/boundary.js'
@@ -963,6 +965,7 @@ function display(now){
   // draw the most recent source position instead of replaying a backlog.
   const values=previewValues();
   render(frame,values,state.settings,elapsedFrame,liveTime);
+  if(!$('type').hidden)lyricDemo?.frame()
   const cost=performance.now()-t
   if(clock.playing&&!take)previewCost=.86*previewCost+.14*Math.min(cost,110)
   if(probe481){probe481.render+=cost;probe481.frames++}
@@ -1161,9 +1164,9 @@ function addControls(id,defs){
     const fineMotion=key==='wiggle'?wiggleDial(input,v,false):null;
     function refresh(){
       if(fineMotion){
-       fineMotion.show(currentSettings()[key])
-      }else{input.value=currentSettings()[key];v.textContent=input.value+suffix}
-      restore.disabled=Math.abs(currentSettings()[key]-(bloomDefaults[key]??album.settings[key]))<1e-6;
+       fineMotion.show(setting(currentSettings(),key))
+      }else{input.value=setting(currentSettings(),key);v.textContent=input.value+suffix}
+      restore.disabled=Math.abs(setting(currentSettings(),key)-(inkDefaults[key]??bloomDefaults[key]??album.settings[key]))<1e-6;
       if(key==='lift'){
        const s=state.settings;
        const curved=!isBloom(state)&&state.edition==null&&s.place==='arc'&&!s.signal&&!state.cover&&(!s.lyricMode||s.lyricMotion!=='scroll');
@@ -1179,12 +1182,12 @@ function addControls(id,defs){
     const update=x=>{
       if(!changing){before();changing=true}
       if(key==='wiggleHz'||key==='wiggle')delete state.settings.wiggleFps;
-      setDrive(currentSettings(),key,clamp(x,min,max),editTime());refresh();mark();
+      setDrive(currentSettings(),key,clamp(x,min,max),editTime());refresh();lyricDemo?.frame();mark();
     };
     const commit=()=>{if(changing){changing=false;save();sync()}};
-    bindContextRange(input,(bloomDefaults[key]??album.settings[key]),suffix);
+    bindContextRange(input,(inkDefaults[key]??bloomDefaults[key]??album.settings[key]),suffix);
     input.oninput=()=>update(fineMotion?fineMotion.read(+input.value):+input.value);input.onchange=commit;
-    input.ondblclick=()=>{update((bloomDefaults[key]??album.settings[key]));commit()};
+    input.ondblclick=()=>{update((inkDefaults[key]??bloomDefaults[key]??album.settings[key]));commit()};
     const restore=resetControl(input,name,()=>input.ondblclick());
     group.append(restore,v,input,chain(key,name));group.classList.add('chainDial');$(id).append(group);inputs.push({refresh});refresh();
   }
@@ -1286,7 +1289,7 @@ function panel(){
   addControls('motionDials',[album.controls[0]]);for(const key of ['sky','road','car'])addControls(key+'Dials',driveRows[key]);
   addControls('wiggleDials',[['wiggle','Amplitude',0,100,1,'%'],['wiggleHz','Frequency',.1,24,.1,' Hz']]);
   addControls('scaleDials',album.scales);
-  addControls('motionDetail',[['marqueeSpeed','Target Speed',10,420,1,' px/s'],['marqueeGap','Gap',.25,6,.05,' em'],['lyricGap','Leading',105,190,1,'%'],['lyricSpeed','Travel',60,175,1,'%'],['hop','Bounce',0,180,1,'%'],['ball','Ball Size',55,160,1,'%']]);
+
   addControls('masterDial',[['texture','Master',0,150,1,'%']]);
   addControls('materialDials',album.controls.slice(-4));
   addControls('sizeDials',typeDials);
@@ -2309,17 +2312,11 @@ function syncBeta(){
  $('normalizeLyrics').hidden=s.lyricMotion==='crawl';$('openFlow47').hidden=s.lyricMotion!=='crawl'||!s.lyricMode;
  $('lyricMotion').value=s.lyricMotion;
  $('motionName').textContent=s.lyricMode?motion.find(m=>m[0]===s.lyricMotion)?.[1]||'':'Choose to use lyrics';
- $('resetWords').disabled=['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'].every(k=>s[k]===album.settings[k]);
- for(const el of $('motionDetail').children){
-  const k=el.dataset.key;
-  el.hidden=!({scroll:['lyricGap','lyricSpeed'],crawl:['marqueeSpeed','marqueeGap'],karaoke:['hop','ball'],press:['lyricSpeed']}[s.lyricMotion]||[]).includes(k)
- }
- $('motionDetail').classList.toggle('single',s.lyricMotion==='press');
- $('motionDetail').dataset.note=({hold:'Holds each line until the next cue.',step:'Follows the timing of each word.'})[s.lyricMotion]||'';
+ $('resetWords').disabled=!Object.keys(inkDefaults).some(k=>/Rate$|Power$|Ease$/.test(k)&&s[k]!=null)&&['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'].every(k=>s[k]===album.settings[k]);
  wordNotice();
- const straight=isBloom(state)||state.edition!=null||!!s.signal||!!state.cover||(s.lyricMode&&s.lyricMotion==='scroll');
+ const straight=s.lyricMode&&s.lyricMotion==='scroll'||!s.userArc&&(isBloom(state)||state.edition!=null||!!s.signal||!!state.cover)
  $('typeSource').value=s.lyricMode&&!fixed?'sheet':'fixed';$('typePlace').value=straight?'flat':s.place;
- $('patterns').selectedIndex=s.pattern;$('typePlace').disabled=straight;
+ $('patterns').selectedIndex=s.pattern;$('typePlace').disabled=s.lyricMode&&s.lyricMotion==='scroll';
  pressed($('inkTheme'),s.lightInk);
  $('albumName').textContent=state.name||album.title;syncPin();syncPerformance();showAxes();
  for(const b of all('[data-signal]'))pressed(b,Number(b.dataset.signal)===s.signal);
@@ -2335,9 +2332,13 @@ function sampleText(){
  el.style.fontSize='24px'
  if(el.scrollWidth>max)el.style.fontSize=Math.max(13,Math.floor(24*max/el.scrollWidth))+'px'
 }
+function inspectorLine(){
+ if(hoverLyric>=0&&state.lines[hoverLyric])return state.lines[hoverLyric]
+ return lineAt(state,clock.frame)||(initialIdle?state.lines[0]:null)
+}
 function lineField(){
  if(document.activeElement===$('line'))return;
- const l=lineAt(state,clock.frame);
+ const l=inspectorLine();
  $('line').value=state.settings.lyricMode?(l?.text||(initialIdle?state.lines[0]?.text:'')||''):state.settings.text;
  if($('specimen').textContent!==($('line').value.trim()||titleHere()))sampleText()
  $('line').placeholder=state.settings.lyricMode?'Add a lyric here':'Type a line';
@@ -2347,7 +2348,7 @@ function editLineField(){
  if(state.settings.lyricMode&&!$('line').value.trim())return;
  const s=state.settings;if(!typingField){before();typingField=true}
  if(s.lyricMode){
-  let l=lineAt(state,clock.frame);
+  let l=inspectorLine();
   if(!l){if(picked.track==='lines')picked=emptyPick('lines');l={frame:clock.frame,text:'',end:Math.min(clock.frames,clock.frame+72)};state.lines.push(l);state.lines.sort((a,b)=>a.frame-b.frame)}
   if(l.text!==$('line').value){delete l.starts;l.estimated=true}l.text=$('line').value;l.locked=true;l.review=false;
   state.lines=settle(state.lines,clock.frames);refreshLyrics();ui.overlays()
@@ -2413,8 +2414,8 @@ function showFaces(){
    save();sync();mark()
   });b.dataset.face=i;faceStyle(name,i);
   b.append(name,desc);list.append(b);
-  b.onpointerenter=e=>{if(e.pointerType==='mouse'){if(i===lowdragIndex)ensureDisplayFace().then(mark);artistPreview={face:i,caption:true};mark()}};
-  b.onpointerleave=()=>{if(artistPreview?.face===i){artistPreview=null;mark()}}
+  b.onpointerenter=e=>{if(e.pointerType==='mouse'){if(i===lowdragIndex)ensureDisplayFace().then(mark);artistPreview={face:i,caption:true};lyricDemo?.frame();mark()}};
+  b.onpointerleave=()=>{if(artistPreview?.face===i){artistPreview=null;lyricDemo?.frame();mark()}}
  });
  list.onkeydown=e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||!['ArrowUp','ArrowDown'].includes(e.key))return;
@@ -2460,7 +2461,7 @@ function bindType(){
   before();state.settings.normalizeLyrics=state.settings.normalizeLyrics===false;save();sync();
   status(state.settings.normalizeLyrics?'Following vocal timing':'Vocal timing off')
  };
- $('resetWords').onclick=()=>{before();for(const k of ['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'])state.settings[k]=album.settings[k];save();sync()};
+ $('resetWords').onclick=()=>{before();for(const k of Object.keys(inkDefaults))if(/Rate$|Power$|Ease$/.test(k))delete currentSettings()[k];for(const k of ['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'])state.settings[k]=album.settings[k];save();sync()};
  $('lyricMotion').onchange=e=>{
   before();const s=state.settings;
   if(e.target.value==='hold'){
@@ -2470,11 +2471,6 @@ function bindType(){
   if(isBloom(state))s.bloomPhrasing=false;
   s.lyricMode=true;s.lyricMotion=e.target.value;s.caption=true;
   if(s.lyricMotion==='crawl'){state.lyricFlow??={master:{id:'adaptive'}};s.normalizeLyrics=true}
-  if(!clock.playing&&state.lines.length&&!lineAt(state,clock.frame))seek((state.lines.find(l=>l.frame>=clock.frame)||state.lines[0]).frame,true);
-  if(!clock.playing&&s.lyricMotion==='crawl'){
-   const l=lineAt(state,clock.frame);
-   if(l&&(clock.frame<=l.frame+1||clock.frame>=l.end-2))seek(Math.floor((l.frame+l.end)/2),true)
-  }
   save();sync();mark();if(!$('type').hidden)outlineType()
  };
 
@@ -2492,7 +2488,7 @@ function bindType(){
   }
   save();sync();lineField();lettering.clear();outlineType()
  };
- $('typePlace').onchange=e=>{before();state.settings.place=e.target.value;save();sync()};
+ $('typePlace').onchange=e=>{before();state.settings.place=e.target.value;state.settings.userArc=true;save();sync()};
  $('line').onfocus=()=>{
   if(clock.playing)pause();
   if(state.settings.lyricMode&&initialIdle&&state.lines.length)seek(state.settings.lyricMotion==='crawl'?Math.floor((state.lines[0].frame+state.lines[0].end-1)/2):state.lines[0].frame);
@@ -3888,7 +3884,7 @@ function tickLyrics(){
   $('lyricList').querySelector('[data-cue="'+k+'"]')?.classList.toggle('current',k===i);
   $('lineTrack').children[k]?.classList.toggle('active',k===i);
  }
- lastActive=i;lineField();wordNotice();
+ lastActive=i;lineField();lyricDemo?.frame();wordNotice();
  if(i>=0&&!$('type').hidden&&picked.track==='lines'&&picked.active===i)outlineType()
 }
 function applyLines(lines,raw,replace=false){
@@ -4412,9 +4408,9 @@ function passage47(i,rate=1){
  $('previewExit').textContent='Passage  ×';$('previewExit').hidden=false
  $('deck').classList.add('previewing');pressed($('loop'),true);ui.overlays();start()
 }
-import {elements,inlineLyrics,decorate} from './interface/motion-icons.js'
+import {elements,decorate} from './interface/motion-icons.js'
 import {transfer as sampleTransfer} from './engine/transfer.js'
-let motionDemo,lyricDemo
+let motionDemo,lyricDemo,hoverLyric=-1,inkDrag=false
 function setupMotionReview(){
  const stage=$('miniScene'),picture=$('sceneImage'),g=picture.getContext('2d',{willReadFrequently:true}),play=$('scenePlayer')
  const buttons=[...$('inspectOpen').children]
@@ -4562,14 +4558,23 @@ function setupMotionReview(){
 }
 
 function setupBeta(){
+ settlePanels()
  flowPanel=makeFlow({activate,state:()=>state,clock,activeId,slider,before,save,mark,sync,seek,loop:passage47,finish:stopPreview,reviewing:()=>audition?.kind==='flow',status,outputs})
 
  $('cutAlignment').prepend(placementBar())
  bindType();motionDemo=setupMotionReview()
- lyricDemo=inlineLyrics($('sampleLine'),()=>{
-  const at=picked.track==='lines'&&picked.active>=0?picked.active:Math.max(0,state.lines.indexOf(lineAt(state,clock.frame)))
-  return {mode:state.settings.lyricMotion,face:currentSettings().face,line:k=>state.lines[at+k]?.text}
- })
+ lyricDemo=buildType({get(){
+  const s={...state.settings,...profile(state,activeId()).own,...(artistPreview||{})}
+  const l=inspectorLine()||(picked.track==='lines'?state.lines[picked.active]:null)||state.lines[0]
+  return {state,s,l,frame:clock.frame,playing:clock.playing}
+ },edit(fn,live=false,global=false){
+  if(!inkDrag)before()
+  inkDrag=live
+  const s=global?state.settings:currentSettings()
+  fn(s);state.settings.caption=true
+  if(!live){save();sync()}else lyricDemo?.frame()
+  mark()
+ },chain,addControls,hover(i){hoverLyric=i;lineField()}})
  setView(storage('view','both'));bindOutputs();
  for(const b of all('button[data-view]'))b.onclick=()=>{setView(b.dataset.view);if(outputMode)viewport?.preview();if(ready){save();sync();if(outputMode)outputPanel()}};
  $('collect').onclick=async()=>{

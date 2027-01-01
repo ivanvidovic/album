@@ -1,3 +1,4 @@
+import {artworkType} from './type-ink.js'
 import {jacket,direction,designs} from './prints.js'
 const names=['Phase Studies','Still Water','Relay','Soft Static','After Hours','Mirage','Fold','Vesper','Pollen','Northline','Transit','Ochre','Tides','Parallax','Chroma','Carrier','Eclipse','Solstice','Signal','Helix','Low Light','Westward','Halftone','Between','Contour','Gather','Evening','In Transit','Undertow','Fieldwork']
 const inks=['f45223 191a19 fdeabd','b2ccce 13375e e5512c','dedaca 181c1c 20539f','e99eba 51203c f6eed6','252426 eee6ca e55632','f3ce62 24261b b74223','c43f24 fbe9bf 222222','43345b edb29e fa6239','d2dc82 223922 ff7442','173998 f6efce 79bebc','1c6758 f1da98 f0472b','ba892e 291e23 f3d399']
@@ -44,7 +45,7 @@ export function plate(g,i,s,phase,title,artist=artists[i],energy=0){
  const path=(x,y)=>{g.beginPath();g.moveTo(x,y)}
  const polygon=(c,...points)=>{path(...points[0]);for(const p of points.slice(1))g.lineTo(...p);g.closePath();g.fillStyle=c;g.fill()}
  const text=(word,x,y,font,width,c=ink,align='left')=>{
-  g.fillStyle=c;g.font=font;g.textAlign=align;g.fillText(word,x,y,width)
+  g.fillStyle=c;g.font=font;g.textAlign=align;artworkType(g,s,word,x,y,width)
  }
  rect(-6000,-6000,13000,13000,paper)
  if(s.design&&designs[s.design]&&!s.sleevePattern){

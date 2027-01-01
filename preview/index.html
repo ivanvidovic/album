@@ -18,7 +18,7 @@
 body.bloom #inspectOpen,body.bloom #motionDials [data-key="sky"],body.bloom #wiggleDials,body.bloom #heldMotion,body.bloom #movement,body.bloom #motionDials,body.bloom #motionDials~hr,body.bloom #inspectOpen~.section,body.bloom #materials,body.bloom #typePlace{display:none!important}
 body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .pad .patch canvas{height:100%;object-fit:cover}
 #bloomPanel{margin-top:14px} #bloomPhrase{width:100%;margin:8px 0}
-</style><link rel="stylesheet" href="./src/interface/layout.css"><link rel="stylesheet" href="./src/interface/motion-review.css"></head>
+</style><link rel="stylesheet" href="./src/interface/layout.css"><link rel="stylesheet" href="./src/interface/motion-review.css"><link rel="stylesheet" href="./src/interface/type-studio.css"></head>
 <body>
 <div id="tour" hidden></div>
 <header class="bar">
@@ -30,7 +30,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
     </div>
     <div id="songMeta">
       <div class="identity"><b id="songTitle">Night Bloom</b><span id="projectTitle">Soft Relay</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
-      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.17</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
+      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.18</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
     </div>
   </div>
   <span hidden id="title"></span><span hidden id="artist"></span>
@@ -152,7 +152,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
         <div id="letterFlow">
          <div class="toolRow"><b>Lyric Motion</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
          <div id="sampleLine"></div><div id="lyricMotion"></div>
-         <div id="motionDetail"></div></div>
+         <div id="lyricHint"></div><div id="motionDetail"></div><div id="timing18"></div></div><div id="type18"></div>
         <div id="fontShelf">
           <div id="faceDock">
             <div class="section"><b>Typefaces</b><span id="activeFace"></span><button id="importFont" data-icon="add" class="mini" title="Load a local font"></button></div>
