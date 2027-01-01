@@ -1981,7 +1981,7 @@ function artwork(){
  }
  for(const holder of [view,secondary]){
   const right=holder===secondary,target=right?secondType:mainType,surface=()=>right?$('vertical'):$('art');
-  let gesture=null,swallow=false,lastPoint,clicks=0
+  let gesture=null,swallow=false,press=null
   holder.addEventListener('pointerdown',e=>{
    swallow=false
    if(e.button||!ready||take||exporting||holdSpace||stage.matches('.immersive,.panning,.lens')||e.target.closest('button,input'))return
@@ -1995,20 +1995,13 @@ function artwork(){
    const session=direct||openDirect(raw,target)
    if(!session)return
    const field=session.field,key=raw.circle?'arcSpan':'flatSpan'
-   const pos=loc.pos,now=performance.now()
-   clicks=lastPoint&&now-lastPoint.time<500&&Math.hypot(e.clientX-lastPoint.x,e.clientY-lastPoint.y)<7?clicks%3+1:1
-   lastPoint={x:e.clientX,y:e.clientY,time:now}
+   const pos=loc.pos
+   press={pos,session,kind:loc.kind}
    const anchor=e.shiftKey?(field.selectionDirection==='backward'?field.selectionEnd:field.selectionStart):pos
    gesture={...loc,anchor,ptr:e.pointerId,key,session,span:session.patch[key]??setting(currentSettings(),key),lift:session.patch.lift??currentSettings().lift}
    holder.setPointerCapture(e.pointerId)
    if(loc.kind!=='type')return
-   if(clicks===3)field.select()
-   else if(clicks===2){
-    const at=Math.min(pos,field.value.length-1)
-    const w=[...field.value.matchAll(/\S+/gu)].find(m=>m.index<=at&&at<=m.index+m[0].length)
-    if(w)field.setSelectionRange(w.index,w.index+w[0].length)
-    else field.setSelectionRange(pos,pos)
-   }else field.setSelectionRange(Math.min(pos,anchor),Math.max(pos,anchor),pos<anchor?'backward':'forward')
+   field.setSelectionRange(Math.min(pos,anchor),Math.max(pos,anchor),pos<anchor?'backward':'forward')
    target.paint()
   },true)
   holder.addEventListener('pointermove',e=>{
@@ -2017,6 +2010,7 @@ function artwork(){
    const q=target.locate(e,d.row),field=direct.field
    if(d.kind==='type'){
     if(Math.hypot(q.x-d.x,q.y-d.y)<2)return
+    press=null
     let pos=q.pos
     const rows=target.rows().filter(r=>r.index===direct.index)
     if(rows.length>1){
@@ -2033,7 +2027,21 @@ function artwork(){
    }
   },true)
   holder.addEventListener('lostpointercapture',()=>{gesture=null})
-  for(const event of ['click','dblclick'])holder.addEventListener(event,e=>{if(swallow){e.preventDefault();e.stopImmediatePropagation()}},true)
+  // Native click counts respect accessibility preferences and remain valid
+  // even when a costly first repaint delays delivery of the second event.
+  for(const event of ['click','dblclick'])holder.addEventListener(event,e=>{
+   if(!swallow)return
+   e.preventDefault();e.stopImmediatePropagation()
+   if(!direct||press?.session!==direct||press.kind!=='type'||e.detail<2)return
+   const {field}=direct
+   if(e.detail>=3)field.select()
+   else{
+    const at=Math.min(press.pos,field.value.length-1)
+    const word=[...field.value.matchAll(/\S+/gu)].find(m=>m.index<=at&&at<=m.index+m[0].length)
+    if(word)field.setSelectionRange(word.index,word.index+word[0].length)
+   }
+   target.paint()
+  },true)
   holder.onpointermove=e=>{
    if(!ready||e.buttons||e.pointerType==='touch'||stage.classList.contains('immersive'))return;
    const raw=hit(e,right),type=typeof raw==='object'?raw:null,n=type?-1:raw;
