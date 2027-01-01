@@ -19,6 +19,11 @@ nav button.on{background:var(--bg);box-shadow:0 1px 4px #0002;border-radius:6px}
 #number,time,small,output,#selection{font:12px DM,Consolas,monospace;color:var(--sub)}
 #table{flex:1;position:relative;min-height:0;--size:min(85cqh,55cqw);container-type:size;z-index:1;touch-action:none}
 #disc,#jacket{position:absolute;top:50%;left:50%;width:var(--size);height:var(--size);border-radius:0;will-change:transform;transition:transform .64s cubic-bezier(.22,.8,.23,1),opacity .38s;min-width:0}
+/* WebKit rounds percentage transform origins on fractional canvas boxes.
+   Give the print, the live crop and the disc one shared pixel grid. */
+@supports (width:round(nearest,2.1px,1px)){
+ #disc,#jacket{width:round(nearest,var(--size),1px);height:round(nearest,var(--size),1px)}
+}
 #disc{border-radius:50%;background:#151518;transform:translate(-18%,-50%) scale(.955);box-shadow:0 2px 2px #0008,0 16px 22px -13px #0009;overflow:hidden;cursor:grab}
 #disc:active{cursor:grabbing}
 #rotor,#wax,#shine,#art,#jacket:after{width:100%;height:100%;position:absolute;inset:0}
@@ -646,8 +651,7 @@ function covers(){
  if(a.id===host.id()&&host.surface){
   c.width=c.height=n
   if(host.cpu&&!host.hasLyrics){
-   const live=host.surface,d=Math.min(live.width,live.height)/1.012
-   c.getContext('2d').drawImage(live,(live.width-d)/2,(live.height-d)/2,d,d,0,0,n,n)
+   host.copySleeve(c.getContext('2d'),host.surface,n)
   }else draw(c,k,0,n,n,true)
  }else draw(c,k,0,n,n,true)
  pool[k]=c;if(a.id!==host.id())a.image=c
@@ -1855,12 +1859,11 @@ function clearFold(){
 function releaseLive(){
  if(!host.surface)return
  // Only record-to-record effects require a separate 2D working texture.
- const edge=Math.max(1,Math.round(artwork.clientWidth*(devicePixelRatio||1)))
+ const edge=Math.max(1,Math.round($('jacket').getBoundingClientRect().width*(devicePixelRatio||1)))
  artwork.width=artwork.height=edge
  const c=artwork.getContext('2d'),live=host.surface
  if(host.cpu&&live.width&&live.height){
-  const d=Math.min(live.width,live.height)/1.012
-  c.drawImage(live,(live.width-d)/2,(live.height-d)/2,d,d,0,0,edge,edge)
+  host.copySleeve(c,live,edge)
  }else host.draw(c,edge,edge,true)
  host.release()
 }
@@ -1891,7 +1894,7 @@ function prepareCover(a){
 }
 function printIncoming(canvas,k){
  const image=originals.get(albums[k])
- if(image)canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+ if(image)host.copySleeve(canvas.getContext('2d'),image,canvas.width,canvas.height)
  else draw(canvas,k,0,canvas.width,canvas.height,true)
 }
 function flip(index,run,swipe=0){
@@ -2020,7 +2023,7 @@ function swapRecord(index,kind,rig,variant,direction){
   mask.style.cssText='width:200%;will-change:transform'
   const ctx=mask.getContext('2d')
   ctx.drawImage(artwork,dir>0?0:n,0,n,n)
-  ctx.drawImage(originals.get(albums[wrap(index)]),dir>0?n:0,0,n,n)
+  ctx.save();ctx.translate(dir>0?n:0,0);host.copySleeve(ctx,originals.get(albums[wrap(index)]),n);ctx.restore()
   $('jacket').append(mask)
   return u=>{
    if(u>=1){mask.remove();return}

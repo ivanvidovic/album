@@ -169,7 +169,12 @@ export function buildType({get,edit,chain,addControls,hover,pick,openInk}){
   if(cfg.fitMode===4){cfg.fitY=58;cfg.lift=0}
   if(cfg.fitMode===1||cfg.fitMode===3){cfg.fitMode=2}
   if(arc)cfg.lift=0
-  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  // Keep the composition in design units, with at least three backing
+  // samples per displayed pixel. Object-fit:contain limits both axes.
+  const scale=Math.min(c.clientWidth/w,c.clientHeight/h)||.25
+  const density=Math.min(2,Math.max(1,Math.ceil(scale*3*(devicePixelRatio||1))))
+  if(c.width!==w*density||c.height!==h*density){c.width=w*density;c.height=h*density}
+  g.setTransform(density,0,0,density,0,0)
   g.clearRect(0,0,w,h)
   const lines=state.lines.includes(l)?state.lines:[l]
   // One aperture for the entire phrase. Only the chosen effect moves.
@@ -179,9 +184,11 @@ export function buildType({get,edit,chain,addControls,hover,pick,openInk}){
    cfg.size=Math.min(78,Math.max(48,sz))
    cfg.fitWrap=0
   }
-  drawType(g,{...state,settings:cfg,artwork:null,edition:null,lines,previewWidth:arc?w*.90:null},t,w,h,!arc,l,miniArc)
+  drawType(g,{...state,settings:cfg,artwork:null,edition:null,lines,previewWidth:arc?w*.90:null},t,w,h,!arc,l,miniArc,null,null,null,null,scale/density)
   shown=l;stage.dataset.line=l.text;stage.dataset.effect=mode
  }
+ const sizeWatch=new ResizeObserver(()=>{if(!raf&&stage.clientWidth)paint(progress)})
+ sizeWatch.observe(stage)
  function stop(){cancelAnimationFrame(raf);raf=0;testing=null;play.classList.remove('playing');play.title='Play Current Lyric';play.setAttribute('aria-label',play.title)}
  function start(mode,resume=0){
   stop();testing=mode;const l=get().l;if(!l)return

@@ -42,7 +42,7 @@ export function arcPath(guide,offset){
 }
 
 // All lettering, including font previews and inline edits, shares this layout.
-export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels=null,scene=null,window=null){
+export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels=null,scene=null,window=null,miniature=0){
  const s=state.settings,lines=state.lines,editing=state.directType
  if(editing){line=lines[editing.index];overrideText=editing.text||'​'}
  const chorus=s.bloomPhrasing&&state.artwork==='night-bloom'&&state.sections?.some(p=>p.type==='Chorus'&&p.from<=f&&f<p.to)
@@ -61,7 +61,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
  const inspect=editing?null:state.flowInspect
  if(useFlow&&inspect?.compare&&!inspect.peek&&inspect.reference&&inspect.opacity){
   g.save();g.globalAlpha*=inspect.opacity
-  drawType(g,{...state,flowInspect:{...inspect,peek:true}},f,w,h,plain,line,guide,null,null,scene,window)
+  drawType(g,{...state,flowInspect:{...inspect,peek:true}},f,w,h,plain,line,guide,null,null,scene,window,miniature)
   g.restore()
  }
  const spec=useFlow&&(inspect?.peek&&inspect.reference||flowSpec(state,s.board?.id||'youtube'))
@@ -73,7 +73,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
   const carry=handoff(state,f,style,window,tail)
   if(carry&&style!=='scroll'){
    // Hold the final fully rendered frame including the last impression.
-   return drawType(g,{...state,heldFrame:true},carry.end-1,w,h,plain,carry,guide,null,labels,scene,window)
+   return drawType(g,{...state,heldFrame:true},carry.end-1,w,h,plain,carry,guide,null,labels,scene,window,miniature)
   }
   if(carry&&pacing)pacing.line=carry
  }
@@ -83,7 +83,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
  const custom=area===4,object=area===3,art=object&&!plain&&guide&&!s.fitTarget
  const baseWidth=art?guide.radius*2:object?Math.min(w,h)*(s.fitTarget?.88:.62):area===1?Math.min(w,h):w
  const limit=area===5?Infinity:Math.max(1,baseWidth*(s.fitWidth??90)/100-margin*2)
- const styled=s.typeGlow||s.keyWidth||s.typeFill>=0||s.typeOpacity!=null||effect>0||s.emphasis
+ const styled=miniature||s.typeGlow||s.keyWidth||s.typeFill>=0||s.typeOpacity!=null||effect>0||s.emphasis
  const inkRoom=(effect===6?2*(s.knockPad??5):0)+(s.keyWidth||0)*(s.keySide===0?0:s.keySide===2?2:1)
  const spring=x=>curve(easing,cap(x))
  const normalized=s.normalizeLyrics!==false&&s.lyricMode&&overrideText==null&&!fixed;
@@ -95,11 +95,11 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    const copy={...state,flowInspect:inspect?{...inspect,compare:false}:null,settings:{...s,fixedFade:false}};
    if(u<1){
     g.save();g.globalAlpha*=1-u;
-    drawType(g,copy,previous.end-1,w,h,plain,previous,guide,null,null,scene,window);
+    drawType(g,copy,previous.end-1,w,h,plain,previous,guide,null,null,scene,window,miniature);
     g.restore()
    }
    g.save();g.globalAlpha*=u;
-   drawType(g,copy,f,w,h,plain,line,guide,null,labels,scene,window);
+   drawType(g,copy,f,w,h,plain,line,guide,null,labels,scene,window,miniature);
    g.restore();return
   }
  }
@@ -204,7 +204,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    g.fillStyle=ink
   }
   if(custom?.weight)g.font=g.font.replace(/^\d+ /,custom.weight+' ')
-  paintGlyph(g,s,v,size,{mode:effect,on,p,phase,left:v.left,frac:v.frac},custom)
+  paintGlyph(g,s,v,size,{mode:effect,on,p,phase,left:v.left,frac:v.frac},custom,miniature)
   g.restore()
  }
  // Capture the actual visible run, including the fit scale, clipping,

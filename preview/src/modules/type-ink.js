@@ -23,7 +23,17 @@ export function artworkType(g,s,text,x,y,width){
  paintGlyph(g,s,{c:text},parseFloat(g.font.match(/[\d.]+px/)?.[0])||60)
  g.restore()
 }
-export function paintGlyph(g,s,v,em,hit=null,custom=null){
+// Only miniature lyric samples opt in. Work in CSS pixels *after* layout,
+// including the fitted size, per-word scale and the face's width ratio.
+export function previewStroke(width,em,screenScale,side){
+ if(!(screenScale>0)||!width)return width
+ const px=em*screenScale
+ // Thin stems and narrow counters need less ink than large display lettering.
+ const floor=Math.min(1.18,Math.max(.84,px*.061))
+ const limit=em*(side===0?.061:.091)
+ return Math.max(width,Math.min(limit,floor/screenScale))
+}
+export function paintGlyph(g,s,v,em,hit=null,custom=null,miniature=0){
  const mode=hit?.mode||0,on=hit?.on,amount=(s.hitAmount??100)/100
  let body=custom?.color||(s.typeFill>=0?hex(s.typeFill):g.fillStyle),stroke=hex(s.keyInk??0xffedc7)
  const high=hex(s.accentInk??0xffaf55)
@@ -32,6 +42,22 @@ export function paintGlyph(g,s,v,em,hit=null,custom=null){
  const draw=(ink,opacity=1)=>{g.save();g.fillStyle=ink;g.globalAlpha*=opacity;g.fillText(text,0,0);g.restore()}
  if(custom?.scale)g.scale(custom.scale,custom.scale)
  if(mode===2||mode===4)width=width||Math.max(.8,em*.024)
+ if(miniature){
+  const m=g.getTransform()
+  const screen=miniature*Math.min(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d))
+  width=previewStroke(width,em,screen,s.keySide??1)
+  // A slightly heavier optical weight keeps fine unoutlined faces readable.
+  // Do not introduce a contrasting edge on solid letters.
+  if(!width&&screen>0&&em*screen<26&&mode!==6){
+   const weight=Number(g.font.match(/^(\d+) /)?.[1])||400
+   if(weight<500){
+    const advance=g.measureText(text).width
+    g.font=g.font.replace(/^(?:\d+ |normal )?(?=[\d.]+px)/,'500 ')
+    const next=g.measureText(text).width
+    if(next)g.scale(advance/next,1)
+   }
+  }
+ }
  if(on&&mode===1){
   if(amount<1)draw(body,alpha*(1-amount))
   alpha*=Math.min(1,amount);body=high

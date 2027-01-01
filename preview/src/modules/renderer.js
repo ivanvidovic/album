@@ -183,8 +183,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   if(lens!=null){
    // A square expands from exactly the jacket crop, including its binding.
    // Keep a uniform world scale and extend the paper beyond the print edges.
-   const factor=(1.012-.012*lens)
-   let scale=factor
+   let scale=1
    if(state.cover||s.signal)scale*=1+lens*(Math.max(W/board.width,H/board.height)/Math.min(W/board.width,H/board.height)-1)
    px*=scale;left=W/2+(left-W/2)*scale;top=H/2+(top-H/2)*scale
   }

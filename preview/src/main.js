@@ -2574,18 +2574,18 @@ function sampleText(){
   const stamp=[text,w,h,family,weight,cfg.size,cfg.spacing,cfg.keyWidth,cfg.keySide,cfg.keyJoin,cfg.typeGlow,cfg.keyAlpha,cfg.keyInk,cfg.highlightMode,cfg.accentInk,cfg.typeFill,cfg.typeOpacity,cfg.fillMethod,cfg.hitAmount].join('|')
   if(preview?.dataset.stamp===stamp)return
   if(!preview){preview=E('canvas');el.textContent='';preview.textContent=value;el.append(preview)}
-  preview.dataset.stamp=stamp;preview.width=w*2;preview.height=h*2
+  preview.dataset.stamp=stamp;preview.width=w*3;preview.height=h*3
   preview.style.cssText='display:block;width:100%;height:100%'
   const g=preview.getContext('2d'),em=cfg.size
   g.font=weight+' '+em+'px '+family+',serif';g.textAlign='center'
   const chars=Array.from(text.normalize('NFC')),adv=chars.map(c=>Math.max(2,g.measureText(c).width*ratio+cfg.spacing))
   const width=adv.reduce((a,b)=>a+b,0),k=Math.min((w-10)/(width+2*(cfg.keyWidth||0)),h*.72/em)
-  g.translate(w,h);g.scale(k*2,k*2);g.translate(-width/2,em*.33);g.fillStyle=getComputedStyle(el).color
+  g.translate(w*1.5,h*1.5);g.scale(k*3,k*3);g.translate(-width/2,em*.33);g.fillStyle=getComputedStyle(el).color
   let first=true
   chars.forEach((c,i)=>{
    if(/\s/u.test(c))first=false
    else{g.save();g.translate(adv[i]/2,0);g.scale(ratio,1)
-    paintGlyph(g,cfg,{c,width:adv[i]},em,{mode:cfg.highlightMode,on:first,p:first?1:0,left:0,frac:1,phase:1});g.restore()}
+    paintGlyph(g,cfg,{c,width:adv[i]},em,{mode:cfg.highlightMode,on:first,p:first?1:0,left:0,frac:1,phase:1},null,1/3);g.restore()}
    g.translate(adv[i],0)
   })
   return
@@ -5590,7 +5590,7 @@ function packageBar(parent){
  }
 }
 document.body.classList.toggle('outline26',storage('outline',false));$('mapSong').onclick=mapSong
-import {passage,travelCurve,travelDuration,gridDuration,playerTracks} from './interface/passage.js'
+import {mountSleeve,copySleeve,passage,travelCurve,travelDuration,gridDuration,playerTracks} from './interface/passage.js'
 import {wax} from './interface/vinyl.js'
 // The overlay never participates in stage sizing or the shared sleeve transform.
 const playerBar=document.querySelector('body>.bar'),grip=E('button')
@@ -5794,7 +5794,7 @@ $('recordsOpen').onclick=async()=>{
  const needsReframe=()=>isBloom(state)||sourceId()!==coverId(state)
  const progress=()=>journey?.active?travelCurve(journey.progress,.045,.81):1
  let painted=-1
- window.recordsBridge={colorField,installWheel,playbackBadge,previewGlyph,recordPreferences,recordPointer,portalBusy(on){
+ window.recordsBridge={copySleeve,colorField,installWheel,playbackBadge,previewGlyph,recordPreferences,recordPointer,portalBusy(on){
   document.body.classList.toggle('portalTravel',on)
   if(!on)waitingForMove=true
  },showBar,pointBox,createTide,band:createBand(),appearance:()=>stylings.sync(),timelineState:()=>state,needle:playhead(),gallery:b=>stylings.gallery(b),bindLooks:b=>stylings.bind(b),closeLooks:()=>stylings.close(),glidePose,travel,mode36,turnGlyph,bindContextRange,press,pick,wax,listed,include,prepareEdition,examples,travelCurve,travelDuration,gridDuration,playerTracks,
@@ -5842,8 +5842,7 @@ $('recordsOpen').onclick=async()=>{
    // Travel never downsamples the departing preview. Downsize only at rest.
    if(!turn&&!journey?.active&&engine.canvas.width<dims[0]){
     if(engine.resize(...dims)&&engine.canvas===journey?.surface){
-     const a=engine.canvas.width/engine.canvas.height
-     engine.canvas.style.transform='scale('+1.012*Math.max(1,a)+','+1.012*Math.max(1,1/a)+')'
+     mountSleeve(engine.canvas)
     }
    }
   }
@@ -5859,6 +5858,7 @@ $('recordsOpen').onclick=async()=>{
     cfg.sleevePose={from,progress:painted}
    }
    
+   if(square&&painted===1&&!cfg.sleevePose)cfg.sleevePose={from:cfg.settings,progress:1}
    if(!square){
     cfg.immersion=frame.contentWindow.cameraPosition??1
     cfg.sleevePose={from:cfg.settings,progress:1}
@@ -5908,7 +5908,8 @@ $('recordsOpen').onclick=async()=>{
   if(cfg.settings.board.tall)cfg.soloCanvas=true
   engine.draw(position.frame,cfg,clock,live&&live.base===levelAt(state.cues,position.frame)?live.values:null,cfg.settings.board.loop?position.elapsedFrame-cfg.settings.board.start:null)
   if(!c)return
-  const scale=1.012*Math.max(w/src.width,h/src.height)
+  if(square)return copySleeve(c,src,w,h)
+  const scale=Math.max(w/src.width,h/src.height)
   c.fillStyle='#111';c.fillRect(0,0,w,h)
   c.drawImage(src,(w-src.width*scale)/2,(h-src.height*scale)/2,src.width*scale,src.height*scale)
  },

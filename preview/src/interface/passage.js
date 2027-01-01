@@ -30,6 +30,19 @@ const cx=r=>r.left+r.width/2,cy=r=>r.top+r.height/2
 const px=n=>n+'px'
 const shift=(x,y)=>px(x)+' '+px(y)
 const rect=node=>node.getBoundingClientRect()
+// Both the first print and live renderer expose exactly the centered square.
+// Extra backing pixels increase sampling density only, never the camera zoom.
+export function sleeveTransform(aspect){
+ return 'scale('+Math.max(1,aspect)+','+Math.max(1,1/aspect)+')'
+}
+export function mountSleeve(source){
+ source.style.transformOrigin='50% 50%'
+ source.style.transform=sleeveTransform(source.width/source.height)
+}
+export function copySleeve(ctx,src,w,h=w){
+ const edge=Math.min(src.width,src.height)
+ ctx.drawImage(src,(src.width-edge)/2,(src.height-edge)/2,edge,edge,0,0,w,h)
+}
 export function passage(frame,origin,finish,station,prepare){
  const doc=frame.contentDocument,el=id=>doc.getElementById(id),get=id=>document.getElementById(id)
  const jacket=el('jacket'),disc=el('disc'),editor=get('stage'),stage=el('stage')
@@ -44,8 +57,7 @@ export function passage(frame,origin,finish,station,prepare){
   slot.setAttribute('aria-hidden','true')
   source.replaceWith(slot);source.id='live37';source.removeAttribute('style')
   jacket.prepend(source);jacket.classList.add('live37')
-  const ratio=source.width/source.height
-  source.style.transform='scale('+1.012*Math.max(1,ratio)+','+1.012*Math.max(1,1/ratio)+')'
+  mountSleeve(source)
  }
  function release(){
   if(!slot)return
@@ -83,7 +95,7 @@ export function passage(frame,origin,finish,station,prepare){
   const end=css(jacket).transform
   const project=(x,y)=>shift(x*cos+y*sin,y*cos-x*sin)
   const ratio=source.width/source.height
-  source.style.transform='scale('+1.012*Math.max(1,ratio)+','+1.012*Math.max(1,1/ratio)+')'
+  mountSleeve(source)
   // Original Sleeve path. Keep the artwork uniformly scaled under its crop.
   function box(t){
    const r=ease(t,0,.87),bend=Math.sin(Math.PI*r),growth=1+.012*bend
@@ -104,8 +116,8 @@ export function passage(frame,origin,finish,station,prepare){
   },60)
   sample(source,t=>{
    const {r,width,height}=box(t)
-   const a=mix(w/h,ratio,r),zoom=1+.012*ease(t,.1,.87)
-   return {transform:'scale('+zoom*Math.max(1,a*height/width)+','+zoom*Math.max(1,width/(height*a))+')'}
+   const a=mix(w/h,ratio,r)
+   return {transform:sleeveTransform(a*height/width)}
   },60)
   sample(jacket,t=>({'--binding':String(ease(t,.32,.88))}))
   // Scale after the disc's native translation so its center stays registered.
