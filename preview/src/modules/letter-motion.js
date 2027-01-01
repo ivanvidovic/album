@@ -1,3 +1,4 @@
+import {lyricBoundary,maskWords} from './lyric-style.js'
 import {handoff} from './continuity.js'
 import {wordMask} from './word-mask.js'
 import {paintGlyph,curve,hex,setting} from './type-ink.js'
@@ -48,6 +49,9 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
   const r=Math.min(w,h)*.32
   guide={x:w/2,y:h*.54,radius:r,clearance:r*.1,floor:h*.54,top:4}
  }
+ const reveal=cap(state.lyricReveal??1)
+ const boundary=lyricBoundary(s,guide,!plain&&overrideText==null)
+ if(reveal===0||boundary==='cut'&&reveal<.5)return
  const effect=s.lyricMode&&s.highlightMode>=0?s.highlightMode:-1
  const highlight=fixed&&s.fixedWords&&effect<0
  const useFlow=style!=='crawl'&&s.lyricMode&&overrideText==null&&s.normalizeLyrics!==false&&state.lyricFlow&&lines?.length
@@ -196,6 +200,8 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
  const half=Math.min(limit,w)/2,mid=custom?clamp(w*(s.fitX??50)/100,half,w-half):art?guide.x:w/2,baseline=(custom?h*(s.fitY??75)/100:plain?.77*h:276)+s.lift
  const band=area&&area!==5?limit:plain?w*.87:975;
  if(style==='scroll'){
+  // Rolling rows cross the disc at rest. A cut keeps their baseline and
+  // interline spacing intact even when the group is wider than the sun.
   // Keep the lyric at the center at its onset. Time spent between adjacent
   // rows follows their vocal spacing, independently of the playback clock.
   const i=levelAt(lines,f),l=lines[i],after=lines[i+1],before=f<l.frame;
@@ -265,11 +271,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
   const read=(spec,report)=>balancedRuns(lines,f,gate,pace,gap,measure,window,stamp,spec,report)
   const runs=normalized?read(plan,inspect?.report)
    :marqueeRuns(lines,f,gate,pace,gap,measure,!!arc,window);
-  if(arc&&state.lyricReveal<1){
-   g.beginPath();g.rect(-4096,-4096,8192,8192)
-   g.moveTo(guide.x+guide.radius,guide.y)
-   g.arc(guide.x,guide.y,guide.radius,0,Math.PI*2);g.clip('evenodd')
-  }
+  if(arc&&boundary==='radial'&&reveal<1)maskWords(g,guide)
   if(!arc){g.beginPath();g.rect(mid-stop,0,2*stop,h);g.clip()}
   function pass(runs,ghost){
   g.save()
@@ -282,7 +284,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
     if(arc){
      if(d-v.enter>=horizon||d+v.leave<=-horizon)continue;
      // Keep distance on the scrolling path. Only the radial offset moves.
-     const u=state.lyricReveal??1
+     const u=boundary==='radial'?reveal:1
      const rise=u===1?1:smooth(cap((u-.12*cap(.5+d/(2*horizon)))/.88))
      const [x,y,angle]=arc.point(d,(rise-1)*(Math.max(0,arc.radius-guide.radius)+size*q.scale+4))
      letter(v,x,y,q.scale,angle)
@@ -345,7 +347,10 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
     if(style==='press'){g.fillStyle=inks[2];g.fillRect(x,y,em*.12,height)}
    }
   }
-  const at=arc?arc.point:(x,d=0)=>[mid+x,straightY-d,0];
+  const retreat=arc&&boundary==='radial'&&(reveal<1)
+  if(retreat)maskWords(g,guide)
+  const depth=retreat?(1-smooth(reveal))*(Math.max(0,arc.radius-guide.radius)+em*(ball?3:2.1)+inkRoom+8):0
+  const at=arc?(x,d=0)=>arc.point(x,d-depth):(x,d=0)=>[mid+x,straightY-d,0];
   const progress=hold?0:(f-line.frame)/(line.end-line.frame);
   const beat=highlight||effect>0||normalized&&!hold?wordAt(line,f):null;
   const starts=style==='step'||ball?wordStarts(line):[];

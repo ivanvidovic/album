@@ -1,3 +1,4 @@
+import {initialLyrics} from './modules/lyric-style.js'
 import {colorStudio} from './interface/color-picker.js'
 import {hex as swatchHex} from './modules/type-ink.js'
 import {bloomPalette} from '../albums/night-bloom/scene.js'
@@ -925,7 +926,24 @@ function updateDetail(){
   if(want!==detail){detail=want;displayPixels()}
  },90)
 }
+function playbackBadge(target,previous){
+ const active=clock.playing,paused=!active&&clock.frame>0&&clock.frame<clock.frames-1
+ if(!target||!active&&!paused){previous?.remove();return null}
+ const badge=previous||target.ownerDocument.createElement('span')
+ if(!previous){
+  badge.className='nowVinyl'
+  badge.setAttribute('role','img')
+ }
+ if(badge.parentNode!==target)target.append(badge)
+ if(badge.hasAttribute('data-rest')!==paused||!previous){
+  badge.toggleAttribute('data-rest',paused)
+  badge.setAttribute('aria-label',paused?'Paused':'Playing')
+ }
+ return badge
+}
 function buttonStatus(){
+ for(const target of document.querySelectorAll('.mapSourceMenu summary,.isCurrent .openTile b'))
+  playbackBadge(target,target.querySelector('.nowVinyl'))
  // Auto adjusts background work, never the size of a running canvas.
  if(!clock.playing)previewCost=0
  updateDetail();
@@ -1485,14 +1503,17 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
     restoringDesk=true;clearTimeout(deskTimer);
     cancelScan();sourceFile=file||null;
     thumbnailStamp.clear();cardImages.clear();viewport?.clear();pause();clock.load(result);phaseOffset=0;wideOutput?.endTravel();tallOutput?.endTravel();
-    initialIdle=false; // Opening a project is a parked frame.
+    lyricTravel=null;initialIdle=false; // Opening a project is a parked frame.
     clearLane();hidePalette();trackId=id;library.begin(id);
     state=pack?.state||record.state;
     const changedScene=chooseScene(nextScene)
     const fresh=!state;
     if(!fresh&&upgradeFactoryMap&&clock.frames===recordedFrames){upgradeFactoryMap(state);correctFactoryLine(state)}
     if(state?.edition!=null&&(!Number.isInteger(state.edition)||!stock[state.edition]))delete state.edition
-    if(!state)state=freshSong(trackId);
+    if(!state){
+     state=freshSong(trackId)
+     if(trackId!==bloomId&&!isEdition(trackId))Object.assign(state.settings,initialLyrics)
+    }
     else removeDemoTheme(state,trackId)
     if(isEdition(trackId)){
      if(fresh)seedEdition(state,stock.find(a=>a.id===trackId))
@@ -2397,7 +2418,7 @@ function syncBeta(){
  $('normalizeLyrics').hidden=false;$('openFlow47').hidden=!s.lyricMode;
  $('lyricMotion').value=s.lyricMotion;
  $('motionName').textContent=s.lyricMode?motion.find(m=>m[0]===s.lyricMotion)?.[1]||'':'Choose to use lyrics';
- $('resetWords').disabled=!Object.keys(inkDefaults).some(k=>/Rate$|Power$|Ease$/.test(k)&&s[k]!=null)&&['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'].every(k=>s[k]===album.settings[k]);
+ $('resetWords').disabled=!Object.keys(inkDefaults).some(k=>/Rate$|Power$|Ease$/.test(k)&&s[k]!=null)&&['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'].every(k=>s[k]===(k==='lyricMotion'?initialLyrics.lyricMotion:album.settings[k]));
  wordNotice();
  const straight=s.lyricMode&&s.lyricMotion==='scroll'||!s.userArc&&(isBloom(state)||state.edition!=null||!!s.signal||!!state.cover)
  $('typeSource').value=s.lyricMode&&!fixed?'sheet':'fixed';$('typePlace').value=straight?'flat':s.place;
@@ -2546,7 +2567,18 @@ function bindType(){
   before();state.settings.normalizeLyrics=state.settings.normalizeLyrics===false;if(state.settings.normalizeLyrics)state.lyricFlow??={master:{id:"adaptive"}};save();sync();
   status(state.settings.normalizeLyrics?'Following vocal timing':'Vocal timing off')
  };
- $('resetWords').onclick=()=>{before();for(const k of Object.keys(inkDefaults))if(/Rate$|Power$|Ease$/.test(k))delete currentSettings()[k];for(const k of ['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'])state.settings[k]=album.settings[k];save();sync()};
+ const restoreLyrics=act('Reset Lyric Style',()=>{
+  before()
+  for(const [k,v] of Object.entries(initialLyrics)){
+   if(k in inkDefaults)currentSettings()[k]=v
+   else state.settings[k]=v
+  }
+  state.settings.bloomPhrasing=false
+  save();sync();lineField();mark()
+ })
+ restoreLyrics.id='restoreLyrics'
+ $('type18').append(restoreLyrics)
+ $('resetWords').onclick=()=>{before();for(const k of Object.keys(inkDefaults))if(/Rate$|Power$|Ease$/.test(k))delete currentSettings()[k];for(const k of ['normalizeLyrics','lyricMotion','marqueeSpeed','marqueeGap','lyricSpeed','lyricGap','hop','ball'])state.settings[k]=k==='lyricMotion'?initialLyrics.lyricMotion:album.settings[k];save();sync()};
  $('lyricMotion').onchange=e=>{
   before();const s=state.settings;
   if(e.target.value==='hold'){
@@ -3873,17 +3905,20 @@ function feedback(title){
 }
 function setupHelp36(){
  guide36=installShowMe({feedback,performancePanel,
-  locate({panel,anchor}){
+  locate({panel,anchor,node}){
    if(!ready||exporting||take||window.recordsBridge)return
    if(panel==='projects')return projects()
    if(panel==='records')return $('recordsOpen').click()
    if(panel==='map')return mapSong()
-   workspace(panel==='outputs')
-   if(panel!=='outputs')tab(panel,'top')
+   if(!['timeline','studio'].includes(panel)){
+    if(document.body.classList.contains('hideSide'))$('sideToggle').click()
+    workspace(panel==='outputs')
+    if(panel!=='outputs')tab(panel,'top')
+   }
    if(anchor==='pads')selectGroup('original')
-   if(anchor==='events'&&document.body.classList.contains('hideDeck'))$('deckToggle').click()
+   if((panel==='timeline'||anchor==='events')&&document.body.classList.contains('hideDeck'))$('deckToggle').click()
    requestAnimationFrame(()=>{
-    const el=$(anchor)
+    const el=(anchor&&$(anchor))||node
     if(!el?.getClientRects().length){status('This control depends on the current artwork or selection.');return}
     const target=el.closest('.inkRow')||el
     target.scrollIntoView({block:'nearest',inline:'nearest'})
@@ -4485,7 +4520,7 @@ async function projects(mode){
  if(!ready||exporting||take)return;
  saveDesk(true);noteHere();sheet('Project Library');
  projectPanel({
-  body,button:act,id:trackId,name:titleHere(),library,warn,hasArt:!!artFile,cover:!!state.cover,
+  playbackBadge,body,button:act,id:trackId,name:titleHere(),library,warn,hasArt:!!artFile,cover:!!state.cover,
   bloomId,examples:editionCatalog(),isEdition,openEdition,read:storage,write:put,
   batch:batchProjects,saved:()=>stylings.saved(),
   bundledTests:[homeId],
@@ -5092,6 +5127,7 @@ function mapSong(){
  quick.append(strip)
  const sourceMenu=E('details','mapSourceMenu'),summary=E('summary')
  summary.append(E('span','',titleHere()))
+ playbackBadge(summary)
  summary.title='Switch project'
  sourceMenu.append(summary,sources)
  $('sheetTitle').append(sourceMenu,now)
@@ -5555,7 +5591,7 @@ $('recordsOpen').onclick=async()=>{
  const needsReframe=()=>isBloom(state)||sourceId()!==coverId(state)
  const progress=()=>journey?.active?travelCurve(journey.progress,.045,.81):1
  let painted=-1
- window.recordsBridge={previewGlyph,recordPreferences,recordPointer,portalBusy(on){
+ window.recordsBridge={playbackBadge,previewGlyph,recordPreferences,recordPointer,portalBusy(on){
   document.body.classList.toggle('portalTravel',on)
   if(!on)waitingForMove=true
  },showBar,pointBox,createTide,band:createBand(),appearance:()=>stylings.sync(),timelineState:()=>state,needle:playhead(),gallery:b=>stylings.gallery(b),bindLooks:b=>stylings.bind(b),closeLooks:()=>stylings.close(),glidePose,travel,mode36,turnGlyph,bindContextRange,press,pick,wax,listed,include,prepareEdition,examples,travelCurve,travelDuration,gridDuration,playerTracks,
@@ -5585,7 +5621,7 @@ $('recordsOpen').onclick=async()=>{
   const engine=journey.surface===tallOutput.canvas?tallOutput:wideOutput
   return engine.updateType(Math.min(clock.frames-1,t*24))
  },
- draw(c,w,h,square,print,subframes=true){
+ draw(c,w,h,square,print,subframes=true,clean=false){
   const right=origin33()===$('vertical')
   const engine=right?tallOutput:wideOutput
   // The jacket and full screen borrow one renderer. Reuse its buffers until
@@ -5635,6 +5671,10 @@ $('recordsOpen').onclick=async()=>{
   }
   const position=clock.position()
   liveView(cfg,position.elapsedFrame)
+  if(clean){
+   cfg.lyricReveal=0
+   cfg.settings={...cfg.settings,caption:false}
+  }
   cfg.listening=true
   if(isBloom(cfg)){
    cfg.bloomOpen=1-painted

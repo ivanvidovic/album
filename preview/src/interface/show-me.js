@@ -1,4 +1,4 @@
-import {findRecipes,example} from './recipes.js'
+import {findRecipes,example,controls,findControls} from './recipes.js'
 import {beside,moveBox,fitBox} from './float.js'
 import {icon,label} from './icons.js'
 
@@ -122,6 +122,28 @@ export function installShowMe(api){
     b.append(make('small','',r.section));list.append(b)
    }
   }
+  // Only inspect accessible labels, never user text, lyric lines or file values.
+  // Refresh on every opening so scope-specific controls match the current work.
+  const index=new Map(controls.map(c=>[c[0]+c[1],c]))
+  for(const section of ['looks','motion','surface','type','lyrics','outputDock','deck']){
+   const root=$(section)
+   const label=({outputDock:'Outputs',deck:'Timeline'})[section]||section[0].toUpperCase()+section.slice(1)
+   for(const el of root.querySelectorAll('button,input,select')){
+    if(el.closest('#lyricList,#events,#lineTrack,#parts,#moments,#pads,#otherPads,#faces'))continue
+    const text=(el.getAttribute('aria-label')||el.title||el.dataset.tip||'').trim()
+    if(!text||text.length>95||/^\d/.test(text))continue
+    index.set(label+text,[label,text,el.id,el])
+   }
+  }
+  function references(q){
+   const matches=findControls(q,[...index.values()])
+   if(!matches.length)return
+   list.append(make('small','category','Control Reference'))
+   for(const [section,name,id,node] of matches){
+    const b=button(name,null,()=>{hideMenu();api.locate({panel:section.toLowerCase(),anchor:id,node})})
+    b.append(make('small','',section));list.append(b)
+   }
+  }
   function filter(){
    list.replaceChildren();list.scrollTop=0;const q=input.value.trim().toLowerCase();if(q)results(q)
    const add=(title,glyph,fn,meta='')=>{
@@ -143,7 +165,7 @@ export function installShowMe(api){
    for(const name of ['Report a Bug','Request a Feature']){
     if(!q||name.toLowerCase().includes(q))add(name,name.includes('Bug')?'tour':'add',()=>api.feedback(name))
    }
-   if(!q)results(q)
+   if(!q)results(q);else references(q)
    if(!list.childElementCount)list.append(make('p','','No matching guides'))
   }
   input.oninput=filter;input.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}

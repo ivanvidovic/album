@@ -279,11 +279,6 @@ export function output(dest,scene,nativeTall,forceCPU=false){
     const width=bloomBox?.w??(inset?Math.min(board.width,board.height):board.width),height=bloomBox?.h??(inset?width:board.height)
     const left=bloomBox?bloomBox.x-width/2:inset?ox+960-width/2:board.x,top=bloomBox?bloomBox.y-height/2:inset?oy+540-height/2:board.y
     g.translate(left,top)
-    if(state.lyricReveal<1){
-     const v=state.lyricReveal
-     g.beginPath();g.rect(width*.5*(1-v),0,width*v,height);g.clip()
-     g.translate(0,(1-v)*s.size*.48)
-    }
     const from=labels?.length;
     drawType(g,state,when,width,height,special,lineAt(state,when),arc,overrideText,labels,scene,range);
     if(labels)for(let i=from;i<labels.length;i++){labels[i].left+=left;labels[i].right+=left;labels[i].y+=top}

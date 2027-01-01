@@ -252,6 +252,7 @@ export function projectPanel(api,initial=''){
    const img=thumbnail(item)
    const meta=[item.by||item.artist,active?'Current':item.template?'Template':item.id===api.home?'Default':'',lengthOf(item.frames||960)].filter(Boolean)
    btn.append(img,el('b','',item.name),el('small','',meta.join(' · ')),el('small','listDetail',[item.at?time(item.at):'',item.hasAudio===false?'Awaiting Audio':'',item.hasLyrics||item.lines?.length?'Lyrics':'',!locked&&!item.example&&api.listed(item.id)?'In Records':''].filter(Boolean).join(' · ')))
+   if(active)api.playbackBadge(btn.querySelector("b"))
    tile.append(btn)
    if(!page){
     if(!locked){

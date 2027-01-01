@@ -27,14 +27,14 @@ export function fromHsl([h,s,l]){
 export function colorStudio(read,write){
  const box=document.createElement('dialog')
  box.id='colorStudio';box.setAttribute('aria-labelledby','swTitle')
- box.innerHTML=`<header><strong id="swTitle"></strong><button aria-label="Cancel" data-cancel>×</button></header>
+ box.innerHTML=`<header><strong id="swTitle"></strong><button title="Cancel Color Change" aria-label="Cancel Color Change" data-cancel>×</button></header>
  <div class="field20" tabindex="0" aria-label="Saturation and brightness. Use arrow keys."><i></i></div>
  <div class="pick20"><button title="Sample Color" aria-label="Eyedropper" data-eye><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 7l4-4a2 2 0 013 3l-4 4m-6-6 9 9m-7-7L4 16l-1 5 5-1 9-9"/></svg></button><input type="range" aria-label="Hue" max="360" step=".1"><button title="Restore Original Color" data-was></button><i data-now></i></div>
  <label class="alpha20">Opacity<input type="range" max="100" aria-label="Opacity"><output></output></label>
  <nav><button>HEX</button><button>RGB</button><button>HSL</button></nav>
  <div class="hex20"><input aria-label="Hex Color" autocomplete="off" spellcheck="false"><button data-copy title="Copy Hex" aria-label="Copy Hex"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6"><rect x="7" y="6" width="10" height="12" rx="2"/><path d="M4 14H3V2h10v2"/></svg></button></div>
  <div class="channels20"></div>
- <footer><small aria-live="polite"></small><button data-done>Done</button></footer><div class="recent20"></div>`
+ <footer><small aria-live="polite"></small></footer><div class="recent20"></div>`
  document.body.append(box)
  const $=s=>box.querySelector(s),pad=$('.field20'),cursor=$('i'),hue=$('.pick20 input'),code=$('.hex20 input'),alpha=$('.alpha20 input'),info=$('small'),recent=$('.recent20')
  let mode=cap(+read('colorMode',0)||0,2),session,value,A,active=false
@@ -112,12 +112,24 @@ export function colorStudio(read,write){
   }else done.cancel()
  }
  box.oncancel=e=>{e.preventDefault();finish(false)}
- box.onpointerdown=e=>{if(e.target===box){const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)finish(true)}}
- $('[data-done]').onclick=()=>finish(true)
+ // Keep the modal backdrop in place through pointerup. A drag that
+ // starts in the field is never interpreted as an outside click.
+ let leaving=false
+ function outside(e){
+  if(e.target!==box)return false
+  const r=box.getBoundingClientRect()
+  return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom
+ }
+ box.addEventListener('pointerdown',e=>{leaving=outside(e)},true)
+ box.onpointercancel=()=>{leaving=false}
+ box.addEventListener('click',e=>{
+  if(!leaving||!outside(e))return
+  leaving=false;e.stopImmediatePropagation();e.preventDefault();finish(true)
+ },true)
  $('[data-cancel]').onclick=()=>finish(false)
  window.addEventListener('keydown',e=>{
   if(!session)return
-  if(e.key==='Escape'||e.key==='Enter'&&e.target.tagName==='INPUT'){
+  if(e.key==='Escape'||e.key==='Enter'&&!e.target.closest('button')){
    e.stopImmediatePropagation();e.preventDefault();finish(e.key==='Enter')
   }else if(!['Tab','Shift'].includes(e.key))e.stopImmediatePropagation()
  },true)
@@ -159,7 +171,7 @@ export function colorStudio(read,write){
  listen(window)
  return config=>{
   if(session)finish(false)
-  session=config;listen(config.anchor.ownerDocument.defaultView)
+  leaving=false;session=config;listen(config.anchor.ownerDocument.defaultView)
   value=hsv(parseColor(config.color));A=config.alpha??100
   $('#swTitle').textContent=config.label
   $('.alpha20').hidden=config.alpha==null

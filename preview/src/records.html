@@ -279,6 +279,7 @@ header{visibility:hidden!important;pointer-events:none}
 </style>
 <link rel="stylesheet" href="src/interface/commands.css">
 <link rel="stylesheet" href="src/interface/collection.css">
+<link rel="stylesheet" href="src/interface/vinyl.css">
 <style>
 /* Compact, Player Study 05. Keep the same nodes for the shared passage tracks.
    The 20px lift is inside the footer bounds so it clears the screen on exit. */
@@ -560,10 +561,12 @@ $('disc').oncontextmenu=e=>{
 }
 function pressPrefs(){press('prefs',true)}
 function draw(canvas,i,f,w,h,square=false){
- if(canvas===artwork&&host.surface&&square&&albums[i].id===host.id())return host.draw(null,0,0,true)
+ // Shared shelf rasters and incoming sleeves must never retain timed lettering.
+ const clean=canvas!==artwork||busy||switching||preRoll||!!handFold||!!shuttle||s.mode==='browse' 
+ if(canvas===artwork&&host.surface&&square&&albums[i].id===host.id())return host.draw(null,0,0,true,undefined,true,clean)
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h
  const c=canvas.getContext('2d'),a=albums[i]
- if(a.id===host.id())return host.draw(c,w,h,square)
+ if(a.id===host.id())return host.draw(c,w,h,square,undefined,true,clean)
  if(a.example&&(!a.image||a.image.width<w))a.image=a.proof(w)
  const im=pool[i]!==canvas&&pool[i]?.width>=Math.max(w,a.image?.width||0)?pool[i]:a.image;if(!im?.width)return
  const z=Math.max(w/im.width,h/im.height);c.drawImage(im,(w-im.width*z)/2,(h-im.height*z)/2,im.width*z,im.height*z)
@@ -632,7 +635,7 @@ function covers(){
  // No second scene evaluation or GL readback during Player to Browse.
  if(a.id===host.id()&&host.surface){
   c.width=c.height=n
-  if(host.cpu){
+  if(host.cpu&&!host.hasLyrics){
    const live=host.surface,d=Math.min(live.width,live.height)/1.012
    c.getContext('2d').drawImage(live,(live.width-d)/2,(live.height-d)/2,d,d,0,0,n,n)
   }else draw(c,k,0,n,n,true)
@@ -1507,7 +1510,7 @@ function wall(root,L,C,follow){
   if(b.dataset.slot!==String(i))b.dataset.slot=i
   if(b.tabIndex!==(at?0:-1))b.tabIndex=at?0:-1
   if(b.getAttribute('aria-pressed')!==String(at))b.setAttribute('aria-pressed',at)
-  b.classList.toggle('playing',i===s.index&&!track.paused)
+
   const top=inset+Math.floor(i/cols)*step
   const key=[size,x,cols,step,inset].join('/')
   if(b.dataset.grid!==key){
@@ -1516,8 +1519,21 @@ function wall(root,L,C,follow){
    b.firstChild.style.transform=''
   }
  }
+ showPlaying()
 }
-$('shelves').addEventListener('scroll',()=>{
+let vinyl
+function showPlaying(){
+ let target=null,best=Infinity
+ if(s.mode==='browse'){
+  for(const card of $('shelves').children){
+   if(card.hidden||+card.dataset.index!==s.index)continue
+   const distance=Math.abs(+card.dataset.slot-(selection-offset))
+   if(distance<best){best=distance;target=card}
+  }
+ }
+ vinyl=host.playbackBadge(target,vinyl)
+}
+$('shelves').addEventListener('scroll' ,()=>{
  if(styleB!==7||shuttle||formation||s.mode!=='browse')return
  const y=shelf.scrollTop
  if(raised&&!raised.classList.contains('byKey')&&Math.abs(y-gridLast)>.75)lower()
@@ -1588,6 +1604,7 @@ function arrange(follow=false){
   const k=+card.dataset.index
   if(card.firstChild.width!==pool[k]?.width&&pool[k])syncMirrors(k)
  }
+ showPlaying()
  shelfCredits(idx)
 }
 function launch(){
@@ -1656,7 +1673,7 @@ function choose(n){if(s.count<2||shuttle)return;finishFormation();
   item?.focus({preventScroll:true});raise(item,true);return
  }
  resetWheel();settle((settling&&!free?aim:Math.round(offset))-n,vel)}
-let shuttle=null,started=false,pendingStation=null;
+let shuttle=null,started=false,pendingStation=null,playOnArrival=false;
 function rectLocal(el){
  const r=el.getBoundingClientRect(),[x,y]=pos({clientX:r.left+r.width/2,clientY:r.top+r.height/2},stage);
  return [x*stage.clientWidth,y*stage.clientHeight,s.angle%2?r.height:r.width]
@@ -1769,7 +1786,9 @@ function trip(toPlayer){
  }
  active();s.mode=final?'play':'browse';host.mode36(s.mode);dirty=true;if(!final)prepareShelf();stage.dataset.mode=s.mode;tabs();
  $('table').inert=document.querySelector('footer').inert=!final;
- if(card)card.style.visibility='';stage.classList.remove('riding');group.forEach(a=>a.cancel());shuttle=null;refreshNav();save();if(!final){placeCollection();arrange(!seen);if(held&&card&&!reduced.matches){
+ if(card)card.style.visibility='';stage.classList.remove('riding');group.forEach(a=>a.cancel());shuttle=null;refreshNav()
+ if(playOnArrival){playOnArrival=false;if(final)start()}
+ showPlaying();wake();save();if(queued)drain();if(!final){placeCollection();arrange(!seen);if(held&&card&&!reduced.matches){
   card.firstChild.animate([{transform:easeLift(held,1),translate:'0 '+held.y+'px',scale:held.z},{transform:'none',translate:'0 0',scale:1}],{duration:360,easing:'ease-out'})
  }}
  if(pendingStation){const next=pendingStation;pendingStation=null;mode(next)}}
@@ -1832,7 +1851,13 @@ function releaseLive(){
 }
 function flip(index,run,swipe=0){
  if(!pool.length&&!albums[wrap(index)]?.example&&!albums[wrap(index)]?.image&&!handFold){
-  ensureCovers().then(()=>{if(!host.moving&&pool.length&&s.mode==='play')flip(index,run,swipe)})
+  busy=true
+  ensureCovers().then(()=>{
+   busy=false
+   if(queued)return drain()
+   if(!host.moving&&pool.length&&s.mode==='play')flip(index,resumeAfter,swipe)
+   else {destination=null;preRoll=false;dirty=true;wake()}
+  })
   return
  }
  if(busy){queued=[index,run,swipe];return}
@@ -1877,8 +1902,9 @@ function flip(index,run,swipe=0){
  else retract(insertion);
  if(elapsed>=Math.max(finish,open+travel+waiting)&&!loading){
  preRoll=false;dirty=true;busy=false;
- if(pendingStation){const dest=pendingStation;pendingStation=null;queued=null;mode(dest);return}
- if(queued){let k=queued;queued=null;change(...k)}return
+ if(!queued&&resumeAfter&&track.paused&&s.index===wrap(index))start()
+ if(pendingStation){const dest=pendingStation;pendingStation=null;queued=null;destination=null;mode(dest);return}
+ drain();return
  }
  requestAnimationFrame(frame)
  }
@@ -2038,7 +2064,7 @@ async function mode(m){
  const ride=s.count&&started&&ready&&!reduced.matches&&was!==m&&(was==='browse'||m==='browse')&&was!=='immerse'&&m!=='immerse';
  started=true;
  hide();active();cancelAnimationFrame(anim);settling=free=false;vel=0;
- if(was==='browse'&&m==='immerse'){await commit(wrap(Math.round(selection-offset)),!track.paused);mode('play');if(shuttle)pendingStation='immerse';else mode('immerse');return}
+ if(was==='browse'&&m==='immerse'){await commit(wrap(Math.round(selection-offset)),!track.paused,0,true);mode('play');if(shuttle)pendingStation='immerse';else mode('immerse');return}
  if((was==='immerse'||portalRunning)&&m==='browse'){pendingStation='browse';mode('play');return}
  if(m==='browse'){travelTime=portalTarget=0;portalRunning=false;$('cinema').hidden=true}
  else if(m==='immerse'||was==='immerse')portal(m==='immerse');else if(!portalRunning)$('cinema').hidden=true;
@@ -2050,6 +2076,7 @@ async function mode(m){
  if(visible&&ready&&s.index<s.count&&!host.surface){const n=sleeveEdge();draw(visible.firstChild,s.index,Math.min(host.clock.frames-1,Math.floor(track.currentTime*24)),n,n,true)}
  }
  if(ride){cancelAnimationFrame(rebound);retract(0);trip(m==='play')}
+ else if(playOnArrival&&m==='play'){playOnArrival=false;start()}
  dirty=true;save()
 }
 on('browse',async()=>{
@@ -2059,13 +2086,16 @@ on('browse',async()=>{
  if(shuttle)return mode(shuttle.destination?'browse':'play')
  if(s.mode==='browse'){
   const idx=wrap(Math.round(selection-offset))
-  if(s.count&&idx!==s.index)await commit(idx,!track.paused)
+  if(s.count&&idx!==s.index)await commit(idx,!track.paused,0,true)
  }
  mode(s.mode==='browse'?'play':'browse')
 });
 on('immerse',()=>{mode('immerse');if(track.paused)start()});
 on('cinema',()=>mode('play'));
-on('left',()=>choose(-1));on('right',()=>choose(1));on('load',async()=>{if(switching||shuttle||host.moving||!s.count||s.mode!=='browse')return;const idx=wrap(selection-Math.round(offset));if(idx!==s.index)await commit(idx,true);else if(track.paused)start();mode('play')});
+on('left',()=>choose(-1));on('right',()=>choose(1));on('load',async()=>{if(switching||shuttle||host.moving||!s.count||s.mode!=='browse')return;const idx=wrap(selection-Math.round(offset));if(idx!==s.index)await commit(idx,true,0,true);else if(track.paused){
+ if(!reduced.matches&&earlyVoice()&&track.currentTime===0)playOnArrival=true
+ else start()
+}mode('play')});
 new ResizeObserver(()=>{
  if(formation&&shelf.clientWidth===formation.width&&shelf.clientHeight===formation.height)return
  finishFormation();arrange(true);dirty=true
@@ -2087,13 +2117,28 @@ function details(){
 function change(index,run=coast?.run??!track.paused,swipe=0){
  if(!s.count)return
  if(portalRunning){pendingTrack=[index,run];return}
- if(drag||switching||busy)return
+ if(drag)return
+ if(switching||busy){queued=[index,run,swipe];return}
  brake();
- if(shuttle){preRoll=false;return}if(s.mode==='play'&&!reduced.matches&&wrap(index)!==s.index)return flip(index,run,swipe);preRoll=false;retract(0);
+ if(shuttle){queued=[index,run,swipe];return}
+ destination=index;resumeAfter=run
+ if(s.mode==='play'&&!reduced.matches&&wrap(index)!==s.index)return flip(index,run,swipe);preRoll=false;retract(0);
  commit(index,run)
 }
-let switching=false
-async function commit(index,run,swipe=0){
+let switching=false,destination=null,resumeAfter=false
+function skipBy(step){
+ const target=(queued?.[0]??destination??pendingTrack?.[0]??s.index)+step
+ change(target,queued?.[1]??(destination!=null?resumeAfter:coast?.run??!track.paused))
+}
+function drain(){
+ destination=null
+ if(queued){const args=queued;queued=null;change(...args)}
+}
+function earlyVoice(){
+ const cue=host.timelineState().lines?.[0]
+ return host.lyrics&&cue&&cue.frame<=24
+}
+async function commit(index,run,swipe=0,boarding=false){
  if(switching||!s.count)return
  switching=true;const k=wrap(index),old=s.index
  const previous=k!==old?holdTide():null
@@ -2110,28 +2155,35 @@ async function commit(index,run,swipe=0){
    if(next.example&&!next.image)next.image=next.proof(sleeveEdge())
   }
   if(k!==old||track.currentTime>=track.duration)track.currentTime=0
-  configure();if(run)start();else track.pause()
+  configure()
+  // Delay frame-zero vocals until the sleeve lands. Instrumental lead-ins
+  // can play during travel without skipping the first sung word.
+  playOnArrival=!!(boarding&&run&&!reduced.matches&&earlyVoice())
+  if((busy?resumeAfter:run)&&!queued&&!playOnArrival&&!(busy&&earlyVoice()))start()
+  else track.pause()
  }finally{
   switching=false
+  dirty=true
   if(s.index!==old)beginTide(previous,swipe)
   details()
   if(s.mode==='play'&&!shuttle&&(s.index!==old||sweep<1)){
    trackType(true,index-old,525);if(!tide.active)animateBars(true,1050)
   }
   save()
+  if(!busy)drain()
  }
 }
 function start(){stopSample();track.play().catch(e=>{if(e.name!=='AbortError')mode('play')})}
-function play(){if(drag?.k==='wave'){drag.run=!drag.run;return}if(coast){let r=coast.run;brake();if(!r)start();return}if(track.paused)start();else track.pause()}
+function play(){if(playOnArrival){playOnArrival=false;return}if(busy||switching){resumeAfter=!resumeAfter;if(queued)queued[1]=resumeAfter;if(!resumeAfter)track.pause();return}if(drag?.k==='wave'){drag.run=!drag.run;return}if(coast){let r=coast.run;brake();if(!r)start();return}if(track.paused)start();else track.pause()}
 window.playing40=()=>track.onplay()
 window.recordQuality=()=>s.quality
-track.onplay=()=>{if(styleB===7&&s.mode==='browse')arrange();if(document.hidden)watchEnd();wake();ico('play','pause');$('play').title='Pause (Space)'};
-track.onpause=()=>{if(styleB===7&&s.mode==='browse')arrange();wake();ico('play');$('play').title='Play (Space)';save()};
+track.onplay=()=>{showPlaying();if(document.hidden)watchEnd();wake();ico('play','pause');$('play').title='Pause (Space)'};
+track.onpause=()=>{showPlaying();wake();ico('play');$('play').title='Play (Space)';save()};
 track.onended=()=>{
  if(!s.repeat&&s.index===s.count-1){track.onpause();dirty=true;wake();return}
  change(s.index+1,true)
 };
-on('play',play);on('prev',()=>change(s.index-1));on('next',()=>change(s.index+1));
+on('play',play);on('prev',()=>skipBy(-1));on('next',()=>skipBy(1));
 on('mute',()=>{
  if(!s.level){s.level=s.lastAudible||1;track.muted=false}
  else track.muted=!track.muted

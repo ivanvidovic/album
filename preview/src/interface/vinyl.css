@@ -1,0 +1,15 @@
+.nowVinyl{
+ position:relative;display:inline-grid;place-items:center;width:var(--disc,18px);aspect-ratio:1;border-radius:50%;
+ background:repeating-radial-gradient(#161618 0 2px,#484744 2.5px 3px);
+ box-shadow:0 1px 4px #0008,0 0 0 1px #fff3;
+ animation:vinylSpin 3s linear infinite;pointer-events:none;flex:none;vertical-align:middle
+}
+.nowVinyl:before,.nowVinyl:after{content:"";position:absolute}
+.nowVinyl:before{inset:31%;background:radial-gradient(#171719 0 1px,#f5e8c3 1.3px);border-radius:50%}
+.nowVinyl:after{background:#eee;top:7%;width:7%;height:17%;border-radius:1px}
+.nowVinyl[data-rest]{animation-play-state:paused}
+@keyframes vinylSpin{to{transform:rotate(360deg)}}
+#shelves button>.nowVinyl{position:absolute;z-index:3;bottom:4%;right:4%;--disc:clamp(18px,12%,30px);transition:translate .38s ease}
+#shelves button.raised>.nowVinyl{translate:0 -12px}
+.mapSourceMenu .nowVinyl,.openTile .nowVinyl{margin-inline-start:7px}
+@media(prefers-reduced-motion:reduce){.nowVinyl{animation:none}}

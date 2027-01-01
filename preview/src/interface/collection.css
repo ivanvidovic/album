@@ -31,7 +31,6 @@
 #stage #shelves.wall{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;overflow-anchor:none}
 #stage #shelves.wall:after{content:'';display:block;height:var(--extent);width:1px}
 #stage #shelves.wall button{will-change:auto;box-shadow:none;touch-action:pan-y}
-#stage #shelves.wall button.playing:before{content:'';position:absolute;z-index:1;bottom:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--key);box-shadow:0 0 0 2px #151515a8;pointer-events:none}
 #stage.gridView[data-mode] #crate{inset:0!important;padding:0!important}
 #stage.gridView #browseStrip{display:none!important}
 #stage.gridView #browseStrip.departing{display:flex!important;position:absolute;bottom:var(--strip-end);pointer-events:none}
@@ -49,8 +48,6 @@
  transition-timing-function:cubic-bezier(.17,.73,.22,1)
 }
 #stage #shelves.wall button.raised.following canvas{transition-duration:380ms,380ms,110ms,380ms}
-#stage #shelves.wall button.playing:before{transition:translate .52s ease}
-#stage #shelves.wall button.playing.raised:before{translate:0 -12px;transition-duration:.38s}
 #stage #shelves.wall button.byKey canvas{filter:brightness(1.08)}
 #stage #shelves.wall button.raised{z-index:4}
 #stage #shelves.wall button.lowering{z-index:3}
