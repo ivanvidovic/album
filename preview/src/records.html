@@ -439,7 +439,7 @@ function rebuild(){
  clearTimeout(rebuild.retry)
  const focus=albums[wrap(Math.round(selection-offset))]
  cancelAnimationFrame(anim);settling=free=false;vel=0;offset=0
- ++revision;lastPlan='';plan=[];collection=null;pool.length=0;$('shelves').replaceChildren()
+ parkPrint();++revision;lastPlan='';plan=[];collection=null;pool.length=0;$('shelves').replaceChildren()
  catalog(albums[s.index]);selection=Math.max(0,albums.slice(0,s.count).indexOf(focus))
  save();details();configure()
  if(s.count)ensureCovers();else arrange()
@@ -464,7 +464,10 @@ function ensureCovers(){
   for(let i=0;i<s.count;i++){
    const k=wrap(s.index+(i%2?1:-1)*Math.ceil(i/2)),a=albums[k]
    if(token!==revision||!window.frameElement||parent.recordsBridge!==host)return
-   if(a.id===host.id())continue
+   if(a.id===host.id()){
+    if(!a.image)a.image=await a.proof(Math.min(960,edge))
+    continue
+   }
    const n=touchShelf&&styleB===7?tileEdge(edge):i<=4||!a.example?edge:styleB===7?Math.min(base,Math.ceil(290*(devicePixelRatio||1))):base
    if(!a.image||a.image.width<n)a.image=await a.proof(n)
    if(performance.now()-stamp>(touchShelf?4:7)){await nextPaint();stamp=performance.now()}
@@ -584,8 +587,9 @@ window.revealControl=id=>{
 }
 function pressPrefs(){press('prefs',true)}
 function draw(canvas,i,f,w,h,square=false){
- // Shared shelf rasters and incoming sleeves must never retain timed lettering.
- const clean=canvas!==artwork||busy||switching||preRoll||!!handFold||!!shuttle||s.mode==='browse' 
+ // Only offline prints and record changes suppress timed lettering.
+ const live=i===s.index&&(canvas===artwork||canvas===pool[i])
+ const clean=!live||busy||switching||preRoll||!!handFold
  if(canvas===artwork&&host.surface&&square&&albums[i].id===host.id())return host.draw(null,0,0,true,undefined,true,clean)
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h
  const c=canvas.getContext('2d'),a=albums[i]
@@ -594,7 +598,41 @@ function draw(canvas,i,f,w,h,square=false){
  const im=pool[i]!==canvas&&pool[i]?.width>=Math.max(w,a.image?.width||0)?pool[i]:a.image;if(!im?.width)return
  const z=Math.max(w/im.width,h/im.height);c.drawImage(im,(w-im.width*z)/2,(h-im.height*z)/2,im.width*z,im.height*z)
 }
-const pool=[];
+const pool=[]
+// A single timeline evaluation supplies both sides of every handoff.
+// The clean proof stays separate so parking a record never strands a lyric.
+let parked=null
+function parkPrint(){
+ if(!parked)return
+ const {canvas,image,index}=parked;parked=null
+ if(pool[index]!==canvas)return
+ canvas.width=canvas.height=image.width
+ canvas.getContext('2d').drawImage(image,0,0)
+ syncMirrors(index)
+}
+function publishSleeve(render=false){
+ const i=s.index,tile=pool[i]
+ if(!tile||albums[i]?.id!==host.id()||switching||busy||preRoll||handFold)return
+ if(parked?.canvas!==tile){
+  parkPrint()
+  const image=document.createElement('canvas')
+  image.width=image.height=tile.width
+  image.getContext('2d').drawImage(tile,0,0)
+  parked={image,canvas:tile,index:i}
+ }
+ const n=styleB===7&&gridStep?Math.min(sleeveEdge(),Math.max(384,Math.ceil(gridStep/1.09*Math.min(2,devicePixelRatio||1)*1.25))):sleeveEdge()
+ if(tile.width!==n)tile.width=tile.height=n
+ const ctx=tile.getContext('2d')
+ if(render)host.draw(ctx,n,n,true)
+ else{
+  const source=host.surface||artwork
+  if(!source?.width)return
+  host.copySleeve(ctx,source,n)
+ }
+ if(styleB===7)gridLight.refresh(i)
+ else syncMirrors(i)
+}
+
 function sleeveEdge(){
  const root=$('shelves'),w=root.clientWidth||stage.clientWidth,h=root.clientHeight||stage.clientHeight
  return Math.min(3072,Math.ceil(Math.max(artwork.clientWidth,Math.min(.91*h,w<h ? .72*w : .49*w))*(devicePixelRatio||1)))
@@ -658,12 +696,9 @@ function covers(){
  const k=wrap(i),a=albums[k],b=document.createElement('button');
  if(!pool[k]){
  const c=document.createElement('canvas'),n=a.id===host.id()?sleeveEdge():a.image?.width||sleeveEdge();
- // No second scene evaluation or GL readback during Player to Browse.
- if(a.id===host.id()&&host.surface){
+ if(a.id===host.id()&&a.image?.width){
   c.width=c.height=n
-  if(host.cpu&&!host.hasLyrics){
-   host.copySleeve(c.getContext('2d'),host.surface,n)
-  }else draw(c,k,0,n,n,true)
+  host.copySleeve(c.getContext('2d'),a.image,n)
  }else draw(c,k,0,n,n,true)
  pool[k]=c;if(a.id!==host.id())a.image=c
  }
@@ -763,7 +798,7 @@ window.sweepPosition=p=>{
   const layer=stage.querySelector(':scope > .crossing')
   if(layer)layer.style.opacity=host.travelCurve(p,.91,1)
   const mark=$('jacket').querySelector(':scope > .nowVinyl')
-  if(mark)mark.style.opacity=host.travelCurve(p,.51,.89)
+  if(mark){mark.style.transformOrigin='center';mark.style.transform='scale('+host.travelCurve(p,.6,.95)+')'}
  }
  settleTide()
  if(!host.appearance().styled||reduced.matches){sweepTo(1);return}
@@ -1403,7 +1438,8 @@ function vinyl(s,dt=.016){
  let normal=dx*(U[1]*V[2]-U[2]*V[1])+dy*(U[2]*V[0]-U[0]*V[2])+dz*(U[0]*V[1]-U[1]*V[0])
  let elev=Math.max(0,c.altitude*.01),gap=elev*w/u,den=Math.max(.05,normal-gap)
  let strength=state.Shadows&&!original?c.recordShadow*.01:0
- let cast=strength*(1-Math.exp(-Math.max(0,lux)*1.8))*Math.max(0,c.density*.01)
+ // With no key or sky there is no projected spot under the indicator.
+ let cast=lux>0?strength*(-Math.expm1(-lux*1.8))*Math.max(0,c.density*.01):0
  let blur=.012+elev*Math.abs(c.aperture*c.soft)*.0001/den+.035*elev
  let rr=(.04*u/w).toFixed(4)
  const shadeVars='--near:'+Math.min(0,w-u*.96)+'px;--dx:'+(-along*elev/den)+'em;--dy:'+(-down*elev/den)+'em;--pen:'+blur+'em;--drop:'+cast*.82+';--foot:'+strength*.85*Math.exp(-elev*9)+';--spread:'+(1+gap/den)+';--rr:'+rr+'em;'
@@ -2065,10 +2101,11 @@ function pickSleeve(e,pad=0){
   if(depth>=nearest){nearest=depth;hit=[i,clamp(u,-.5,.5),clamp(v,-.5,.5)]}
  }
  if(hit)return hit
- // Keep the original footprint available as a sleeve lifts away.
+ // A settling sleeve can move off its slot between two pointer events.
+ // Let the exact footprint catch re-entry, without claiming the gutters.
  const col=clamp(Math.round((x-X)/pitch),0,cols-1),row=clamp(Math.round((y-Y)/pitch),0,Math.ceil(sleeves.length/cols)-1)
  const i=row*cols+col,[cx,cy]=center(i),u=x-cx,v=y-cy
- if(i<sleeves.length&&Math.max(Math.abs(u),Math.abs(v))<=.515)return [i,clamp(u,-.5,.5),clamp(v,-.5,.5)]
+ if(i<sleeves.length&&Math.max(Math.abs(u),Math.abs(v))<=edge)return [i,clamp(u,-.5,.5),clamp(v,-.5,.5)]
 }
 let gateTarget=0,gateStart=0,gateVelocity=0,gateSlope=0,gateTime=1,gateSeconds=1
 function envelope(target,dt,c){
@@ -2160,7 +2197,7 @@ function scene(dt){
   }
   for(let j=0;j<3;j++)source[j]=ease(source[j],dest[j],dt,(.083+Math.abs(c.lag)*.00165)*c.inertia*.01)
   if(!lightTheme)source[1]=Math.min(-1.81,source[1])
-  speed=ease(speed,Math.hypot(beamPos[0]-oldAim[0],beamPos[1]-oldAim[1])/dt,dt,.15)
+  if(dt>0)speed=ease(speed,Math.hypot(beamPos[0]-oldAim[0],beamPos[1]-oldAim[1])/dt,dt,.15)
   oldAim=[...beamPos]
  }
  const target=[beamPos[0],beamPos[1],beamPos[2]||0],tail=[beamPos[0]-trailPos[0],beamPos[1]-trailPos[1]]
@@ -2199,14 +2236,19 @@ function tick(ms){
  function wake(){lastInput=performance.now();if(!raf&&redraw&&visible())raf=requestAnimationFrame(tick)}
  function reset(){
   aimOn=false;clearTimeout(leaveTimer);gateStart=gateTarget=fade=lit=gateVelocity=age=0;gateTime=1
-  last=prevFrame=stamp=0;ambient=paper=glow=0;hitReady=false
+  last=prevFrame=stamp=speed=0;ambient=paper=glow=0;hitReady=false
   for(const p of sleeves)p.u=p.w=p.lift=p.v=0
   pathStart=pathEnd=themePhase=dayMix=day();pathSpeed=0;pathTime=1;nightWeight=1-day()
  }
- function layout(root,w,h,size){
+ function layout(root,w,h,size,warming=false){
   if(broken||!size)return
-  const start=Math.floor(Math.max(0,gridY-gridInset-size*.5)/gridStep)*gridCols
-  const end=Math.min(s.count,start+48,gridCols*Math.ceil((gridY+h+size*.45-gridInset)/gridStep))
+  // Keep neighboring rows resident. Scroll within the resident window
+  // by shifting the projection instead of rebuilding every texture.
+  const rows=Math.ceil(s.count/gridCols),capacity=Math.floor(48/gridCols)
+  const top=Math.max(0,Math.floor((gridY-gridInset)/gridStep))
+  const span=Math.min(rows,capacity,Math.ceil(h/gridStep)+4)
+  const start=Math.max(0,Math.min(rows-span,top-1))*gridCols
+  const end=Math.min(s.count,start+span*gridCols)
   const tiles=pool.slice(start,end)
   if(!tiles.length||tiles.some(t=>!t?.width))return
   const change=start!==first||cols!==gridCols||images.length!==tiles.length||tiles.some((img,i)=>images[i]!==img)
@@ -2222,7 +2264,12 @@ function tick(ms){
    revision++;images.splice(0,images.length,...tiles);first=start
    sleeves=tiles.map(()=>({lift:0,v:0,u:0,w:0}));active=0;sample(images)
   }
-  if(change||resize||!wall.classList.contains('rendered')){reset();if(raised)target(raised)}
+  if(change||resize||!wall.classList.contains('rendered')){
+   const phase=themePhase,travel=pathTime<1
+   reset()
+   if(travel){themePhase=dayMix=phase;pathEnd=1-day()}
+   if(raised)target(raised)
+  }
   sleeves.forEach((p,i)=>{[p.x,p.y]=center(i)})
   playing=s.index-first
   if(!redraw){
@@ -2233,7 +2280,9 @@ function tick(ms){
    if(!redraw){backend='Canvas 2D';mh=Math.max(1,Math.round(H*100));mapY=Y;mapPixels=new Uint8Array(mw*mh*4);mapSum=new Float32Array(mw*mh*4);redraw=fallback(images)}
    surface.dataset.renderer=backend
   }
-  wake()
+  if(warming){
+   const rest=scene(0);rest.idle=true;redraw(rest)
+  }else wake()
  }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();broken=true;wall.classList.remove('rendered')})
  canvas.addEventListener('webglcontextrestored',()=>{broken=false;redraw=upload=null;arrange(false)})
@@ -2276,7 +2325,14 @@ function tick(ms){
   return {y:-z*.163*u/(1-z/6.6),z:1/(1-z/6.6),rotation:rotation.rotateAxisAngleSelf(0,1,0,-Math.asin(U[k+2])*180/Math.PI).rotateAxisAngleSelf(1,0,0,Math.atan2(V[k+2],V[k+1]*U[k])*180/Math.PI).toFloat64Array()}
  }
  function refresh(i){
-  if(i>=first&&i<first+images.length){upload?.(i-first);wake()}
+  if(i>=first&&i<first+images.length){
+   upload?.(i-first)
+   if(surface.classList.contains('crossing')&&lastScene&&!broken){
+    const exposure=surface.getAnimations()[0]
+    const t=exposure?.effect.getComputedTiming().progress
+    if(t==null||t<.18||t>.82)redraw(lastScene)
+   }else wake()
+  }
  }
  // Express the Grid eye in sleeve coordinates. The badge has its own
  // projection because its receiver sits on the print and its face above it.
@@ -2324,11 +2380,13 @@ const shelf=$('shelves');gridLight=collectionLight()
 function exposeGrid(layer,tracks,arriving,duration,reverse=false,initial){
  if(!layer)return
  const part=.155
- for(const a of tracks){
-  const frames=a.effect.getKeyframes().map(({computedOffset,composite,...frame})=>({...frame,offset:computedOffset*(1-part)+(arriving?0:part)}))
-  if(arriving)frames.push({...frames.at(-1),offset:1})
-  else frames.unshift({...frames[0],offset:0})
-  a.effect.setKeyframes(frames)
+ // One timing curve for all moving parts. Avoid re-parsing every
+ // transform and matrix when the transition starts.
+ const timing=arriving?'linear(0, 1 '+(100-part*100)+'%, 1)':'linear(0, 0 '+part*100+'%, 1)'
+ if(CSS.supports('animation-timing-function',timing)){
+  for(const a of tracks)a.effect.updateTiming({easing:timing})
+ }else{
+  for(const a of tracks)a.effect.updateTiming({delay:arriving?0:part*duration,endDelay:arriving?part*duration:0,duration:duration*(1-part)})
  }
  const keys=arriving?[{opacity:initial??0},{opacity:0,offset:1-part,easing:'ease-in-out'},{opacity:1}]:
   [{opacity:initial??1,easing:'ease-in-out'},{opacity:0,offset:part},{opacity:0}]
@@ -2354,14 +2412,14 @@ function raise(b,key=false){
  if(!b.classList.contains('raised')||key)gridLight.target(b);b.classList.add('raised')
 }
 function lean(e){
- if(e.pointerType==='touch'||e.buttons||styleB!==7||reduced.matches||formation||shuttle||switching||host.moving)return
+ if(e.pointerType==='touch'||styleB!==7||reduced.matches||formation||shuttle||switching||host.moving)return
  const hit=gridLight.pick(e),b=hit?.[0]
- if(!b)return
+ if(!b){lower();return}
  raise(b);gridLight.target(...hit)
 }
 shelf.addEventListener('pointerenter',lean,{passive:true})
 shelf.addEventListener('pointermove',lean,{passive:true})
-shelf.addEventListener('pointerleave',()=>{if(!raised?.classList.contains('byKey'))lower()})
+shelf.addEventListener('pointerleave',lower)
 shelf.addEventListener('pointercancel',lower)
 addEventListener('blur',lower)
 // Capture the interpolated pose, even halfway through a lift or release.
@@ -2612,7 +2670,7 @@ function geometry(styleB,q,S,L){
 }
 // Grid shares the shelf texture pool and the existing jacket passage.
 let gridStep=0,gridInset=0,gridY=0,gridCols=1,gridTask=0,gridLast=0,gridVisible=false
-function wall(root,L,C,follow){
+function wall(root,L,C,follow,warming=false){
  // V3.7 has a 1.09 pitch and a 4.54 × 3.48 viewport for four by three.
  const standard=Math.min(6,Math.max(2,Math.round(4*Math.sqrt(L/C*3.48/4.54))))
  let cols=Math.min(standard,s.count)
@@ -2629,7 +2687,7 @@ function wall(root,L,C,follow){
  const step=gridStep=size*1.09,x=(L-(cols-1)*step-size)/2
  const extent=(rows-1)*step+size,pad=size*.15,inset=gridInset=Math.max(pad,(C-extent)/2)
  const maxY=Math.max(0,extent+2*inset-C)
- root.style.setProperty('--extent',extent+2*inset+'px')
+ if(!warming)root.style.setProperty('--extent',extent+2*inset+'px')
  const y=inset+Math.floor(selection/cols)*step
  if(follow){
   const air=Math.min(pad,30)
@@ -2637,6 +2695,7 @@ function wall(root,L,C,follow){
   if(y+size+air>gridY+C)gridY=y+size+air-C
  }
  gridY=clamp(gridY,0,maxY)
+ if(warming){gridLight.layout(root,L,C,size,true);return}
  if(Math.abs(root.scrollTop-gridY)>.75){gridLast=gridY;root.scrollTop=gridY}
  const playingY=inset+Math.floor(s.index/cols)*step
  gridVisible=s.index<s.count&&playingY<gridY+C&&playingY+size>gridY
@@ -2855,6 +2914,8 @@ function trip(toPlayer){
  const between=(start,end,u)=>start.map((x,i)=>mix(x,end[i],u))
  const view=grid?shelfView():null
  const held=grid&&card&&toPlayer&&captureLift(card)
+ // Refresh the destination before the lighting pass samples its texture.
+ publishSleeve(true)
  const layer=grid&&gridLight.bridge(!toPlayer)
  if(card){
   const badge=host.playbackBadge(j,null,true)
@@ -2866,7 +2927,8 @@ function trip(toPlayer){
    for(const prop of ['--angle','--e','--halo','--drop','--dx','--dy','--spread','--pen','--rr'])
     badge.style.setProperty(prop,led.getPropertyValue(prop))
   }
-  move(badge,keys(t=>({opacity:1-curve(t,.12,.59)})))
+  badge.style.transformOrigin='50% 50%'
+  move(badge,keys(t=>({transform:'scale('+(1-curve(t,.055,.39))+')'})))
   j.style.setProperty('--ink',pigmentOf(pool[s.index]))
   move(j,[{boxShadow:getComputedStyle(card).boxShadow,easing:flow},{boxShadow:getComputedStyle(j).boxShadow}])
  }
@@ -2885,10 +2947,10 @@ function trip(toPlayer){
   const tilt=t=>easeLift(held,1-curve(t,0,.42))
   move(j,keys(t=>({transform:place(pose(t))+tilt(t)})))
   move(vinyl,keys(t=>{
-   const p=pose(t),ratio=p[2]/a[2],slide=curve(t,.585,1)
+   const p=pose(t),ratio=p[2]/a[2],slide=curve(t,.435,.965)
    const center=[p[0]+(b[0]-a[0])*ratio*slide,p[1]+(b[1]-a[1])*ratio*slide,b[2]*ratio]
    // The disc has already passed the inside edge before its shadow retires.
-   return {transform:place(center)+tilt(t),opacity:curve(t,.555,.61),visibility:t<.54?'hidden':'visible'}
+   return {transform:place(center)+tilt(t),opacity:curve(t,.37,.43),visibility:t<.36?'hidden':'visible'}
   }))
   const diagonal=Math.max(1,Math.hypot(stage.clientWidth,stage.clientHeight))
   for(const b of shelf.children){
@@ -2943,15 +3005,13 @@ function trip(toPlayer){
  // Lock all tracks to one clock even if preparing a large wall spans frames.
  const leader=group.findIndex(a=>a.effect.target===j&&a.effect.getKeyframes()[0].transform)
  if(leader>0)group.unshift(group.splice(leader,1)[0])
- const begin=document.timeline.currentTime
- if(begin!=null)for(const a of group)a.startTime=begin
+ // Resolve the common start on the next rendering tick. The current
+ // document time can predate an entire cold shader compilation.
+ for(const a of group){a.startTime=null;a.currentTime=0;a.play()}
  stage.classList.add('riding');shuttle=group[0];shuttle.group=group;shuttle.destination=toPlayer;
  shuttle.onfinish=()=>{const final=shuttle.destination;crate.hidden=final;
  window.sweepPosition(+final)
- if(!final&&pool[s.index]){
-  const edge=sleeveEdge()
-  draw(pool[s.index],s.index,host.clock.frame,edge,edge,true);syncMirrors(s.index)
- }
+ if(!final&&pool[s.index])publishSleeve(true)
  active();s.mode=final?'play':'browse';host.mode36(s.mode);dirty=true;if(!final)prepareShelf();stage.dataset.mode=s.mode;tabs();
  $('table').inert=document.querySelector('footer').inert=!final;
  j.querySelector(':scope > .nowVinyl')?.remove()
@@ -3310,8 +3370,7 @@ async function mode(m){
  $('table').inert=document.querySelector('footer').inert=m!=='play';document.querySelector('header').inert=m==='immerse';
  refreshNav();
  if(m==='browse'){placeCollection();selection=wrap(s.index);offset=0;arrange(true);if(styleB!==7)shelfCredits(selection,true);
- const visible=[...$('shelves').children].find(x=>+x.dataset.slot===selection);
- if(visible&&ready&&s.index<s.count&&!host.surface){const n=sleeveEdge();draw(visible.querySelector("canvas"),s.index,Math.min(host.clock.frames-1,Math.floor(track.currentTime*24)),n,n,true)}
+ if(!ride)publishSleeve(true)
  }
  if(ride){cancelAnimationFrame(rebound);retract(0);trip(m==='play')}
  else if(playOnArrival&&m==='play'){playOnArrival=false;start()}
@@ -3386,6 +3445,7 @@ async function commit(index,run,swipe=0,boarding=false){
  try{
   const next=albums[k]
   if(k!==old){
+   parkPrint()
    if(host.surface&&next.id!==host.id())releaseLive()
    track.pause()
    if(next.id!==host.id()){
@@ -3699,7 +3759,11 @@ shelf.addEventListener('pointermove',e=>{
  if(!wallPress||e.pointerType==='mouse')return
  if(Math.hypot(e.clientX-wallPress.x,e.clientY-wallPress.y)>9&&!wallPress.held){
   clearTimeout(holdTimer);wallPress=null
- }else if(wallPress.held&&raised)gridLight.target(raised,...pos(e,raised))
+ }else if(wallPress.held&&raised){
+  const hit=gridLight.pick(e)
+  if(hit?.[0]===raised)gridLight.target(...hit)
+  else lower()
+ }
 },{passive:true})
 shelf.addEventListener('pointerup',endPreview)
 // Ignore a queued event from the previous layout if the current touch has not moved.
@@ -3889,12 +3953,16 @@ function tick(t){
   }
  }else if(!host.moving||!host.reframing)draw(dst,s.index,f,w,h,true)
   if(!host.moving&&!portalRunning&&!shuttle)paintCost=paintCost*.84+(performance.now()-began)*.16
+  if(shuttle&&shuttle.effect.getComputedTiming().progress<=.18)publishSleeve()
   lastDraw=f;dirty=false
- }else if(ready&&s.mode!=='browse'&&!track.paused&&host.lyrics&&!host.moving&&!portalRunning&&!shuttle&&!preRoll&&!switching&&!busy){
-  host.updateType(stamp.time)
+ }else if(ready&&(s.mode!=='browse'||shuttle)&&!track.paused&&host.lyrics&&!host.moving&&!portalRunning&&!preRoll&&!switching&&!busy){
+  if(host.updateType(stamp.time)&&shuttle&&shuttle.effect.getComputedTiming().progress<=.18)publishSleeve()
  }
- if(ready&&s.mode==='browse'&&!host.moving&&!shuttle&&!settling&&!drag&&pool[s.index]&&!formation&&(styleB===7?gridVisible:wrap(Math.round(selection-offset))===s.index)&&t-lastPaint34>28&&(dirty||lastDraw!==f)){const tile=styleB===7?shelf.children[s.index]:null
- const n=tile?.offsetWidth?Math.min(sleeveEdge(),Math.max(384,Math.ceil(tile.offsetWidth*Math.min(2,devicePixelRatio||1)*1.25))):sleeveEdge();lastPaint34=t;draw(pool[s.index],s.index,f,n,n,true);if(styleB!==7)syncMirrors(s.index);else gridLight.refresh(s.index);dirty=false;lastDraw=f}
+ if(ready&&s.mode==='browse'&&!host.moving&&!shuttle&&!switching&&!busy&&pool[s.index]&&
+   (formation||settling||drag|| (styleB===7?gridVisible:wrap(Math.round(selection-offset))===s.index))&&
+   (dirty||lastDraw!==f&&t-lastPaint34>=28)){
+  lastPaint34=t;publishSleeve(true);dirty=false;lastDraw=f
+ }
  if(!host.moving&&!portalRunning&&!shuttle&&!busy&&!coast&&!track.paused&&!drag&&s.mode==='play'&&settings.hidden&&s.idle&&t-lastActive>times[s.idle]*1000){
   if(parent.document.getElementById('appearance44'))lastActive=t
   else mode('immerse')
@@ -3908,7 +3976,7 @@ function tick(t){
  }
  const outOfView=s.mode==='browse'&&(!s.count||(styleB===7?!gridVisible:s.index!==wrap(Math.round(selection-offset))))
  if(!track.paused&&outOfView)watchEnd()
- if(!track.paused&&(!outOfView||stamp.time>track.duration-.75)||!ready||busy||switching||shuttle||host.moving||drag||coast||portalRunning||s.mode!=='browse'&&host.animatingLyrics||spinning||tide.active||host.needle.settling||settling||s.mode==='play'&&host.band.busy())wake()
+ if(!track.paused&&(!outOfView||stamp.time>track.duration-.75)||!ready||busy||switching||shuttle||host.moving||drag||coast||portalRunning||host.animatingLyrics||spinning||tide.active||host.needle.settling||settling||s.mode==='play'&&host.band.busy())wake()
 }
 addEventListener('pagehide',()=>{stopSample();save()});
 let leaving33=false
@@ -3930,6 +3998,21 @@ function directReturn(){
  stage.classList.add('direct')
  j.style.transform='translate(-50%,-50%) translate('+(from[0]-center[0])+'px,'+(from[1]-center[1])+'px) scale('+from[2]/j.offsetWidth+')'
 }
+let warming=false
+function whenFree(fn){
+ if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:850})
+ else setTimeout(fn,90)
+}
+function warmBrowse(){
+ if(warming||!s.count||disposed||!ready||s.mode!=='play'||host.moving||shuttle||busy||switching||document.hidden)return
+ warming=true
+ ensureCovers().then(()=>whenFree(()=>{
+  warming=false
+  if(!disposed&&window.frameElement&&s.mode==='play'&&styleB===7&&pool.length&&!shuttle&&!host.moving&&!busy&&!switching&&!document.hidden){
+   wall(shelf,stage.clientWidth,stage.clientHeight,true,true)
+  }
+ }))
+}
 function warmExamples(){
  if(busy||switching||s.mode!=='play'||host.moving||!window.frameElement||!s.count)return
  const edge=baseEdge()
@@ -3947,6 +4030,7 @@ function warmTrack(k){
  if(a.example)labelPress.paint(a,Math.round(a.frames/24),null,960)
 }
 window.refreshSleeve=()=>{
+ whenFree(warmBrowse)
  active()
  clearTimeout(cueTimer)
  cueTimer=setTimeout(()=>{if(s.count&&window.frameElement&&s.mode==='play'&&!busy){prepareCover(albums[s.index]);warmTrack(s.index+1);warmTrack(s.index-1)}},140)

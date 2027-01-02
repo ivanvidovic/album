@@ -89,9 +89,14 @@ export function createTide(layer,head){
   stop()
   if(!previous)return
   if(!previous.style.styled&&!styled&&!theme){
-   // Neutral records change as a single envelope. No springs, travel or stagger.
-   const envelope=()=>({y:0,tip:0,mid:0,dx:0,bar(){return this}})
-   run={previous,plain:true,start:null,length:600,incoming:envelope(),out:envelope()}
+   // A broad crest passes from left to right through both envelopes.
+   const envelope=out=>({tip:0,mid:0,dx:0,bar(j,n){
+    const x=j/Math.max(1,n-1),local=this.t-.49*x
+    const u=limit((local-(out?0:.145))/(out?.34:.365))
+    this.y=(out?1-ease(u):ease(u))*(1+.045*Math.sin(Math.PI*u))
+    return this
+   }})
+   run={previous,plain:true,start:null,length:600,incoming:envelope(false),out:envelope(true)}
    return
   }
   const boost=limit(Math.abs(swipe)*swipeInfluence*.006,0,.78)
@@ -105,8 +110,8 @@ export function createTide(layer,head){
   if(t>=1){stop();return 1}
   r.incoming.t=t
   if(r.plain){
-   r.out.y=1-ease(t*2);r.incoming.y=ease(t*2-1);r.out.done=t>=.5
-   head.style.opacity=r.incoming.y
+   r.out.done=t>=.83
+   head.style.opacity=ease((t-.49*position-.145)/.365)
   }else if(!r.theme)head.style.opacity=ease((t-position*.57)/.2)
   if(!r.out.done){
    const {clock,song,style,time}=r.previous
