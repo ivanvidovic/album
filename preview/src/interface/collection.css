@@ -158,3 +158,33 @@
 #stage aside #labelColors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #stage aside #labelColors label{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:4px;min-width:0;font-size:12px}
 #stage aside #labelColors button{background:var(--chip);color:var(--contrast);width:100%;max-width:none;height:31px;font:12px DM,monospace;border-radius:5px;cursor:pointer}
+
+/* The native face is the hit surface. Keep its canvas first for live updates. */
+#stage.gridView:not(.riding) #shelves.wall:not(.arranging) button .sleeveFace{
+ pointer-events:auto;touch-action:pan-y;isolation:isolate;-webkit-touch-callout:none;
+ transition:translate 580ms cubic-bezier(.25,.6,.23,1),scale 580ms cubic-bezier(.25,.6,.23,1),transform 580ms cubic-bezier(.25,.6,.23,1),box-shadow 580ms ease;
+ box-shadow:0 1px 2px rgb(15 11 9 / var(--seat,.32)),1px 3px 6px -2px rgb(17 14 12 / var(--baseShade,.22)),0 2px var(--wash,14px) rgb(var(--inkRGB,100 95 91) / var(--spill,.14));
+}
+#stage.gridView:not(.riding) #shelves.wall:not(.arranging) button.raised .sleeveFace{
+ translate:0 var(--up,-14px);scale:var(--liftScale,1.082);
+ transform:perspective(var(--lens,1300px)) rotateY(var(--yaw,0deg)) rotateX(var(--pitch,6deg));
+ transition-duration:380ms,380ms,365ms,420ms;
+ box-shadow:0 2px 3px #160e091c,var(--sx,0px) var(--sy,24px) var(--pen,9px) 0 rgb(var(--shadeRGB,16 13 10) / var(--density,.44)),0 3px var(--wash,18px) rgb(var(--inkRGB,120 110 95) / var(--spill,.15));
+}
+#stage.gridView:not(.riding) #shelves.wall:not(.arranging) button.raised.following .sleeveFace{transition-duration:380ms,380ms,155ms,245ms}
+#stage #shelves.wall button:active{background:transparent}
+#shelves.wall .sleeveFace>canvas{pointer-events:none}
+#shelves .sleeveFace:after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .36s}
+#shelves.wall .sleeveFace:after{
+ opacity:1;background:radial-gradient(circle var(--beam,280px) at var(--bx,50%) var(--by,50%),rgb(255 221 173 / var(--lit,0)),rgb(24 18 16 / var(--mid,0)) 52%,rgb(5 5 8 / var(--dim,0)) 100%);
+ box-shadow:inset 0 0 0 1px rgb(255 246 222 / var(--rim,.035)),inset 0 0 var(--wash,14px) rgb(var(--inkRGB,128 110 85) / var(--return,0))
+}
+#stage.riding #shelves .sleeveFace:after,#shelves.arranging .sleeveFace:after{opacity:0}
+#stage.gridView #shelves.wall .sleeveFace>.nowVinyl{
+ --disc:clamp(16px,10%,26px);background:radial-gradient(circle at 35% 24%,#313634,#101514 57%,#070909);
+ animation:none;border:1px solid #abb6ad55;box-shadow:0 1px 2px #100a0666,var(--ix,0px) var(--iy,3px) var(--ib,3px) rgb(14 10 7 / var(--ic,.28)),0 0 12px rgb(57 255 134 / var(--gl,.23))
+}
+#stage.gridView #shelves.wall .nowVinyl:before{inset:33%;background:radial-gradient(circle,#0b1911 0 18%,#39ff86 24%);box-shadow:0 0 6px rgb(57 255 134 / var(--core,.6))}
+#stage.gridView #shelves.wall .nowVinyl:after{inset:8% 44% auto;width:12%;height:22%;border-radius:20px;background:#54ff99;transform-origin:50% 191%;animation:vinylSpin 1.8s linear infinite;box-shadow:0 0 3px rgb(57 255 134 / var(--core,.6))}
+#stage.gridView #shelves.wall .nowVinyl[data-rest]:after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#stage.gridView #shelves.wall .nowVinyl:after{animation:none}#shelves .sleeveFace:after{transition:none}}

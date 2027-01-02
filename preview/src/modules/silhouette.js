@@ -61,11 +61,21 @@ function trace(data,w,h,scale,left,top){
  }
  return path
 }
-function silhouette(g,text,em){
- const key=JSON.stringify([g.font,g.direction,g.fontKerning,g.letterSpacing,g.textAlign,g.textBaseline,text,em])
+function silhouette(g,text,em,run){
+ const key=JSON.stringify([g.font,g.direction,g.fontKerning,g.letterSpacing,g.textAlign,g.textBaseline,text,em,run])
  const found=cache.get(key)
  if(found){cache.delete(key);cache.set(key,found);return found}
- const m=g.measureText(text),pad=em*.13,l=m.actualBoundingBoxLeft+pad,r=m.actualBoundingBoxRight+pad,t=m.actualBoundingBoxAscent+pad,b=m.actualBoundingBoxDescent+pad
+ let m=g.measureText(text),pad=em*.13,l=m.actualBoundingBoxLeft+pad,r=m.actualBoundingBoxRight+pad,t=m.actualBoundingBoxAscent+pad,b=m.actualBoundingBoxDescent+pad
+ if(run){
+  l=r=t=b=pad
+  for(const [ch,a,d1,c,d,x,y] of run){
+   const box=g.measureText(ch)
+   for(const u of [-box.actualBoundingBoxLeft,box.actualBoundingBoxRight])for(const v of [-box.actualBoundingBoxAscent,box.actualBoundingBoxDescent]){
+    const X=x+a*u+c*v,Y=y+d1*u+d*v
+    l=Math.max(l,pad-X);r=Math.max(r,pad+X);t=Math.max(t,pad-Y);b=Math.max(b,pad+Y)
+   }
+  }
+ }
  if(!(l+r>0&&t+b>0))return
  const scale=Math.min(448/em,4090/(l+r),2038/(t+b))
  const left=Math.ceil(l*scale)+4,top=Math.ceil(t*scale)+4
@@ -76,16 +86,19 @@ function silhouette(g,text,em){
  c.font=g.font;c.textAlign=g.textAlign;c.textBaseline=g.textBaseline;c.direction=g.direction
  if(g.fontKerning)c.fontKerning=g.fontKerning
  if(g.letterSpacing)c.letterSpacing=g.letterSpacing
- c.setTransform(scale,0,0,scale,left,top);c.fillText(text,0,0)
+ c.setTransform(scale,0,0,scale,left,top)
+ if(run)for(const [ch,...matrix] of run){
+  c.save();c.transform(...matrix);c.fillText(ch,0,0);c.restore()
+ }else c.fillText(text,0,0)
  const path=trace(c.getImageData(0,0,w,h).data,w,h,scale,left,top)
  const entry={path,l,r,t,b,cost:w*h}
  cost+=entry.cost;cache.set(key,entry)
  while(cache.size>512||cost>60000000){const id=cache.keys().next().value;cost-=cache.get(id).cost;cache.delete(id)}
  return entry
 }
-export function border(g,text,width,side,color,opacity,join,em){
+export function border(g,text,width,side,color,opacity,join,em,run){
  if(!opacity||!width||!String(text).trim())return
- const shape=silhouette(g,text,em)
+ const shape=silhouette(g,text,em,run)
  if(!shape)return
  const {path,l,r,t,b}=shape
  function stroke(c){

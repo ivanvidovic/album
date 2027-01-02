@@ -124,7 +124,8 @@ async function openBloom(restoring=false,seq=++newTrack){
 import {readFills,prepareFills,plateKey} from './modules/fills.js'
 import {fillEditor} from './interface/fill-editor.js'
 
-import {faces,initFaces,loadDisplayFace,localFont,localIndex,lowdragIndex} from '../assets/fonts/library.js';
+import {typeBrowser} from './interface/type-browser.js'
+import {axisKey,variation,ensureFace,faces,initFaces,loadDisplayFace,localFont,localIndex,lowdragIndex} from '../assets/fonts/library.js';
 
 import {clamp,canvas,levelAt,poseAt,insertAt,same} from './engine/scene.js';
 import {Transport,memory} from './engine/audio.js';
@@ -1508,7 +1509,8 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
     }
     if(seq!==newTrack)return;
     const target=pack?.state||record.state
-    if(target?.settings?.face===lowdragIndex)await ensureDisplayFace()
+    const usedFaces=new Set([target?.settings?.face,...Object.values(target?.delivery?.profiles||{}).map(p=>p.own?.face)])
+    await Promise.all([...usedFaces].filter(i=>i>=lowdragIndex&&faces[i]).map(i=>ensureFace(i).catch(()=>problems.push(faces[i][1]+' is unavailable.'))))
     const nextScene=forBotanical(target)||(!target&&(id===bloomId||isEdition(id)))?botanical:await prepareLandscape()
     if(seq!==newTrack)return
     // Finish artwork preparation while the previous project still owns
@@ -1580,6 +1582,7 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
      state.lowdragDefault=true
     }
     if(!faces[state.settings.face])state.settings.face=0;
+    showFaces()
     undo=record.undo||[];redo=record.redo||[];selected=0;cut=state.recipe?.cut||'step';live=null;picked=emptyPick();
     $('audioName').textContent=file.name.replace(/\.[^.]+$/,'');
     $('songTitle').textContent=$('audioName').textContent;$('projectTitle').textContent=state.artist||album.title;
@@ -1676,9 +1679,9 @@ function material(slot) {
 function modeSwitch(){
  before();state.settings.independent=!state.settings.independent;save();sync();
 }
-let anchor=null,pinPosition=null,byTouch=false
+let anchor=null,pinPosition=null,byTouch=false,placedAt=null
 function setPin36(pos){
- pinPosition=pos;locked=pos;pressed($('pin36'),!!pos)
+ placedAt=null;pinPosition=pos;locked=pos;pressed($('pin36'),!!pos)
  label($('pin36'),pos?'Unpin panel position':'Pin panel position')
 }
 function paletteArea(){
@@ -1695,6 +1698,7 @@ function locatePalette(){
  const box=$('palette'),r=paletteArea(),w=box.offsetWidth,h=box.offsetHeight;
  if(locked)return setLocation(...locked);
  if(!anchor)return;
+ if(placedAt?.anchor===anchor&&placedAt.selection===selection&&placedAt.parent===box.parentElement&&placedAt.w===r.width&&placedAt.h===r.height)return setLocation(placedAt.x,placedAt.y)
  const right=activeId()!=='youtube',holder=$(right?'portrait':'frame');
  const host=holder.getBoundingClientRect(),stage=$('stage').getBoundingClientRect();
  const clip={left:Math.max(stage.left,r.left),top:Math.max(stage.top,r.top),
@@ -1713,7 +1717,8 @@ function locatePalette(){
   if(peer)avoid.push(peer)
  }
  const result=placePalette({viewport:r,w,h,point,avoid,kind:selection,touch:byTouch,...region});
- setLocation(result.left-r.left,result.top-r.top)
+ placedAt={anchor,selection,parent:box.parentElement,w:r.width,h:r.height,x:result.left-r.left,y:result.top-r.top}
+ setLocation(placedAt.x,placedAt.y)
 }
 function drawRim(){
  const ctx=$('rim').getContext('2d'),n=over>=0?over:selection;
@@ -2563,37 +2568,45 @@ function syncBeta(){
 // Measure a new phrase only when the line, width or font changes.
 function sampleText(){
  const el=$('specimen'),value=$('line').value.trim()||titleHere()
- if(el.textContent!==value)el.textContent=value
+ libraryPanel?.refresh();if(el.textContent!==value)el.textContent=value
  if(!el.clientWidth)return
- const cfg=currentSettings(),w=el.clientWidth,h=el.clientHeight||48
+ const cfg={...currentSettings(),...artistPreview},w=el.clientWidth,h=el.clientHeight||48
  const styled=cfg.typeGlow||cfg.keyWidth>0||cfg.highlightMode===2||cfg.highlightMode===4
  let preview=el.querySelector('canvas')
  if(styled){
-  const [family,weight,ratio]=sampleFont(cfg)
+  const [family,weight,ratio]=sampleFont(cfg,cfg.face,value)
   const text=sampleCase(value,cfg.pattern??1)
-  const stamp=[text,w,h,family,weight,cfg.size,cfg.spacing,cfg.keyWidth,cfg.keySide,cfg.keyJoin,cfg.typeGlow,cfg.keyAlpha,cfg.keyInk,cfg.highlightMode,cfg.accentInk,cfg.typeFill,cfg.typeOpacity,cfg.fillMethod,cfg.hitAmount].join('|')
+  const stamp=[text,w,h,family,weight,cfg.size,cfg.spacing,cfg.keyWidth,cfg.normalizeStroke,cfg.keySide,cfg.keyJoin,cfg.typeGlow,cfg.keyAlpha,cfg.keyInk,cfg.highlightMode,cfg.accentInk,cfg.typeFill,cfg.typeOpacity,cfg.fillMethod,cfg.hitAmount].join('|')
   if(preview?.dataset.stamp===stamp)return
   if(!preview){preview=E('canvas');el.textContent='';preview.textContent=value;el.append(preview)}
   preview.dataset.stamp=stamp;preview.width=w*3;preview.height=h*3
   preview.style.cssText='display:block;width:100%;height:100%'
   const g=preview.getContext('2d'),em=cfg.size
   g.font=weight+' '+em+'px '+family+',serif';g.textAlign='center'
-  const chars=Array.from(text.normalize('NFC')),adv=chars.map(c=>Math.max(2,g.measureText(c).width*ratio+cfg.spacing))
-  const width=adv.reduce((a,b)=>a+b,0),k=Math.min((w-10)/(width+2*(cfg.keyWidth||0)),h*.72/em)
-  g.translate(w*1.5,h*1.5);g.scale(k*3,k*3);g.translate(-width/2,em*.33);g.fillStyle=getComputedStyle(el).color
-  let first=true
-  chars.forEach((c,i)=>{
-   if(/\s/u.test(c))first=false
-   else{g.save();g.translate(adv[i]/2,0);g.scale(ratio,1)
-    paintGlyph(g,cfg,{c,width:adv[i]},em,{mode:cfg.highlightMode,on:first,p:first?1:0,left:0,frac:1,phase:1},null,1/3);g.restore()}
-   g.translate(adv[i],0)
+  if('letterSpacing' in g)g.letterSpacing=cfg.spacing/ratio+'px'
+  const chunks=text.normalize('NFC').split(/(\s+)/u)
+  const metrics=chunks.map(c=>g.measureText(c)),pad=2+(cfg.keyWidth||0)
+  const width=metrics.reduce((total,m)=>total+m.width*ratio,0)
+  const top=Math.max(1,...metrics.map(m=>m.actualBoundingBoxAscent)),bottom=Math.max(1,...metrics.map(m=>m.actualBoundingBoxDescent))
+  const baseline=h*.68,k=Math.min((w-16)/Math.max(1,width+pad*2),(baseline-7)/(top+pad),(h-baseline-6)/(bottom+pad),32/em)
+  g.translate(w*1.5,baseline*3);g.scale(k*3*ratio,k*3);g.translate(-width/(2*ratio),0);g.fillStyle=getComputedStyle(el).color
+  chunks.forEach((c,i)=>{
+   const advance=metrics[i].width
+   g.translate(advance/2,0)
+   if(c.trim())paintGlyph(g,cfg,{c,width:advance},em,{mode:cfg.highlightMode,on:i===0,p:i===0?1:0,left:0,frac:1,phase:1},null,1/3)
+   g.translate(advance/2,0)
   })
   return
  }
  if(preview)el.textContent=value
- const max=el.clientWidth-6
- el.style.fontSize='24px'
- if(el.scrollWidth>max)el.style.fontSize=Math.max(13,Math.floor(24*max/el.scrollWidth))+'px'
+ const c=E('canvas');el.replaceChildren(c);c.textContent=value
+ c.width=w*3;c.height=h*3;c.style.cssText='display:block;width:100%;height:100%'
+ const g=c.getContext('2d'),[family,weight,ratio]=sampleFont(cfg,cfg.face,value),text=sampleCase(value,cfg.pattern??1)
+ g.font=weight+' 64px "'+family+'",serif';const m=g.measureText(text)
+ const L=m.actualBoundingBoxLeft,R=m.actualBoundingBoxRight,B=h*.68
+ const scale=Math.min(.51,(w-16)/Math.max(1,(R+L)*ratio),(B-7)/Math.max(1,m.actualBoundingBoxAscent),(h-B-6)/Math.max(1,m.actualBoundingBoxDescent))
+ g.scale(3,3);g.translate(w/2-(R-L)*ratio*scale/2,B);g.scale(ratio*scale,scale)
+ g.fillStyle=getComputedStyle(el).color;g.fillText(text,0,0)
 }
 function inspectorLine(){
  if(hoverLyric>=0&&state.lines[hoverLyric])return state.lines[hoverLyric]
@@ -2626,17 +2639,17 @@ function editLineField(){
 // change. Reuse each face's inputs so focus, drags and fine entry survive.
 const axisSets=new Map();
 function faceStyle(el,i){
- const f=faces[i],axes=axesAt(state.settings,i);
+ const f=faces[i],axes=axesAt(currentSettings(),i);
  el.style.fontFamily=f[3]+',serif';
  el.style.fontWeight=axes.find(([t])=>t==='wght')?.[5]??f[4];
- el.style.fontVariationSettings=axes.map(([k,,,,,value])=>'"'+k+'" '+(['MONO','CASL'].includes(k)?value/100:value)).join(', ')||'normal'
+ el.style.fontVariationSettings=variation(axes,i)||'normal'
 }
 function showAxes(){
- const s=state.settings,i=s.face,key=i+'|'+JSON.stringify(s.axes);
+ const s=currentSettings(),i=s.face,key=i+'|'+JSON.stringify(axesAt(s,i))+'|'+activeId();
  if(key===faceKey)return;
  faceKey=key;
  const list=$('faces'),host=$('variations'),axes=axesAt(s,i),family=faces[i]||faces[0];
- for(const btn of list.children)faceStyle(btn.firstChild,+btn.dataset.face);
+ libraryPanel?.refresh()
  $('activeFace').textContent=family[1];
  $('axisStage').dataset.axes=axes.length;
  $('fontShelf').style.setProperty('--axis-count',axes.length)
@@ -2645,53 +2658,53 @@ function showAxes(){
  if(!set){
   const root=document.createDocumentFragment();
   set=axes.map(([tag,name,lo,hi,step,val,reset])=>{
+   const field=axisKey(i,tag)
    const r=slider(root,name,lo,hi,step,val,x=>{
-    const s=state.settings;if(s.face!==i)return;
-    s.axes??={};s.axes[i]??={};s.axes[i][tag]=x;
-    faceStyle(list.querySelector('[data-face="'+i+'"]').firstChild,i);
-    faceStyle($('specimen'),i);sampleText();
-    faceKey=i+'|'+JSON.stringify(s.axes)
-   },reset);
+    const s=currentSettings();if(s.face!==i)return
+    s[field]=x
+    if(!Object.hasOwn(profile(state,activeId()).own,field)){
+     s.axes??={};s.axes[i]??={};s.axes[i][tag]=x
+    }
+    faceStyle($('specimen'),i);sampleText();lyricDemo?.frame();faceKey=''
+   },reset)
+   const link=chain(field,name)
+   r.parentElement.append(link)
    r.dataset.axis=tag;return r
   });
   axisSets.set(i,set)
  }
  if(host.dataset.faceIndex!==String(i)){
   host.replaceChildren(...set.map(r=>r.parentElement));
-  host.dataset.faceIndex=i
+  host.dataset.faceIndex=i;refreshLinks()
  }
  for(const [j,r] of set.entries()){
   if(+r.value!==axes[j][5]){r.value=axes[j][5];r.refreshValue()}
  }
 }
+let libraryPanel
 function showFaces(){
- const list=$('faces');
- faceKey='';artistPreview=null;
- list.replaceChildren();
- faces.forEach(([,title,kind],i)=>{
-  const name=E('span','',title),desc=E('small','',kind),b=act('',()=>{
-   artistPreview=null;
-   if(i===lowdragIndex)ensureDisplayFace().then(mark)
+ faceKey='';artistPreview=null
+ axisSets.delete(localIndex)
+ if($('variations').dataset.faceIndex===String(localIndex))delete $('variations').dataset.faceIndex
+ libraryPanel??=typeBrowser({
+  read:storage,store:put,
+  get:()=>state?{s:currentSettings(),value:$('line').value.trim()||titleHere()}:null,
+  hover(i){
+   artistPreview=i==null?null:{face:i,caption:true}
+   sampleText();lyricDemo?.frame();mark()
+  },
+  pick(i){
+   artistPreview=null
    if(state.settings.face===i&&state.settings.caption){mark();return}
-   before();state.settings.face=i;state.settings.caption=true;
+   before();state.settings.face=i;state.settings.caption=true
    if(!clock.playing&&state.settings.lyricMode&&state.lines.length&&!lineAt(state,clock.frame)){
-    const line=state.lines.find(l=>l.frame>=clock.frame)||state.lines[0];
-    seek(state.settings.lyricMotion==='crawl'?Math.floor((line.frame+line.end-1)/2):line.frame)
+    const l=state.lines.find(l=>l.frame>=clock.frame)||state.lines[0]
+    seek(state.settings.lyricMotion==='crawl'?Math.floor((l.frame+l.end-1)/2):l.frame)
    }
    save();sync();mark()
-  });b.dataset.face=i;faceStyle(name,i);
-  b.append(name,desc);list.append(b);
-  b.onpointerenter=e=>{if(e.pointerType==='mouse'){if(i===lowdragIndex)ensureDisplayFace().then(mark);artistPreview={face:i,caption:true};lyricDemo?.frame();mark()}};
-  b.onpointerleave=()=>{if(artistPreview?.face===i){artistPreview=null;lyricDemo?.frame();mark()}}
- });
- list.onkeydown=e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||!['ArrowUp','ArrowDown'].includes(e.key))return;
-  e.preventDefault();e.stopPropagation();
-  const next=list.children[[...list.children].indexOf(e.target)+(e.key==='ArrowUp'?-1:1)];
-  if(!next)return;
-  next.focus({preventScroll:true});next.click();
-  next.scrollIntoView({block:'nearest',inline:'nearest'})
- }
+  }
+ })
+ libraryPanel.build()
 }
 function wordNotice(){
  const s=state.settings;
@@ -3273,7 +3286,13 @@ function chain(k,name,frame=false){
    detach(state,id)
    if(p.frame[k]===null)p.frame[k]=d.shared[k];
    else{if(!ids.some(t=>profile(state,t).frame[k]==null))d.shared[k]=p.frame[k];p.frame[k]=null}
-  }else linkProperty(state,id,k);
+  }else{
+   if(k.startsWith('axis')&&!Object.hasOwn(p.own,k)){
+    const match=axesAt(state.settings).find(a=>axisKey(state.settings.face,a[0])===k)
+    if(match)state.settings[k]=match[5]
+   }
+   linkProperty(state,id,k)
+  }
   const linked=frame?p.frame[k]===null:!Object.hasOwn(p.own,k);
   save();sync();if(frame)outputPanel();
   status(name+' · '+(linked?'Linked':titleFor(id)+' only'))
@@ -5017,7 +5036,13 @@ function setupBeta(){
  grip.onlostpointercapture=()=>{lift=null;put('audioHeight',$('wave').clientHeight)};
  grip.ondblclick=()=>{resizeWave(0);put('audioHeight',0)};
  grip.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){resizeWave($('wave').clientHeight+(e.key==='ArrowUp'?12:-12));e.stopPropagation();e.preventDefault()}};
- for(const k of ['projectFile','imageFile','sheetFile'])$(k).onchange=e=>{importFiles(Array.from(e.target.files));e.target.value=''};
+ // iPadOS Files may grey out custom extensions before Studio can validate them.
+ if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))$('projectFile').removeAttribute('accept')
+ for(const k of ['projectFile','imageFile','sheetFile'])$(k).onchange=e=>{
+  const files=Array.from(e.target.files);e.target.value=''
+  if(k==='projectFile'&&files.some(f=>!/\.(avs|zip)$/i.test(f.name)))return warn('Choose a Studio project (.avs or .zip).')
+  importFiles(files)
+ };
  bindSheet();
  $('review').oncontextmenu=e=>{
   e.preventDefault()
@@ -5794,7 +5819,7 @@ $('recordsOpen').onclick=async()=>{
  const needsReframe=()=>isBloom(state)||sourceId()!==coverId(state)
  const progress=()=>journey?.active?travelCurve(journey.progress,.045,.81):1
  let painted=-1
- window.recordsBridge={copySleeve,colorField,installWheel,playbackBadge,previewGlyph,recordPreferences,recordPointer,portalBusy(on){
+ window.recordsBridge={gridActive:()=>!!frame.contentDocument?.querySelector("#stage.gridView[data-mode=browse]"),copySleeve,colorField,installWheel,playbackBadge,previewGlyph,recordPreferences,recordPointer,portalBusy(on){
   document.body.classList.toggle('portalTravel',on)
   if(!on)waitingForMove=true
  },showBar,pointBox,createTide,band:createBand(),appearance:()=>stylings.sync(),timelineState:()=>state,needle:playhead(),gallery:b=>stylings.gallery(b),bindLooks:b=>stylings.bind(b),closeLooks:()=>stylings.close(),glidePose,travel,mode36,turnGlyph,bindContextRange,press,pick,wax,listed,include,prepareEdition,examples,travelCurve,travelDuration,gridDuration,playerTracks,

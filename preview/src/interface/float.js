@@ -22,7 +22,7 @@ export function moveBox(el,p){el.style.left=p.left+'px';el.style.top=p.top+'px'}
 // Capture before an edit can replace its trigger. Retain a point for large
 // surfaces like the timeline and a live rectangle for buttons in scrollers.
 export function contextSheet(dialog){
- let recent,anchor,dragged=false
+ let recent,anchor,origin,dragged=false
  function remember(e){
   const target=e.target.closest?.('button,[data-cue],.event,[role=button]')||e.target
   if(!target?.getBoundingClientRect)return
@@ -42,18 +42,19 @@ export function contextSheet(dialog){
   if(dragged){moveBox(dialog,fitBox(dialog.offsetLeft,dialog.offsetTop,w,h));return}
   const live=anchor.el?.isConnected&&anchor.el.getBoundingClientRect()
   const rect=live?.width&&live.bottom>0&&live.top<innerHeight?live:anchor.box
-  moveBox(dialog,beside(rect,w,h,rect.left>innerWidth/2?'left':'right'))
+  if(!origin||origin.x!==rect.left||origin.y!==rect.top)origin={x:rect.left,y:rect.top,...beside(rect,w,h,rect.left>innerWidth/2?'left':'right')}
+  moveBox(dialog,fitBox(origin.left,origin.top,w,h))
  }
  new ResizeObserver(place).observe(dialog)
  document.addEventListener('scroll',e=>{if(!dialog.contains(e.target)&&!dragged)place()},true)
  return {
   open(use){
-   anchor=use&&recent&&performance.now()-recent.time<1600?recent:null
+   origin=null;anchor=use&&recent&&performance.now()-recent.time<1600?recent:null
    dragged=false;dialog.classList.toggle('context47',!!anchor)
    if(anchor)queueMicrotask(place)
   },
   drag(){dragged=true},
-  reset(){dragged=false;dialog.removeAttribute('style');place()},
+  reset(){origin=null;dragged=false;dialog.removeAttribute('style');place()},
   resize(){if(anchor)place();else dialog.removeAttribute('style')}
  }
 }

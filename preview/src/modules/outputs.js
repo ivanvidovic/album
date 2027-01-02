@@ -38,7 +38,7 @@ export function prepare(state,frames,saved=state.delivery){
    manualRange:p.manualRange??(!!p.start||!!p.count&&p.count!==(loop?192:Math.min(frames,360))&&!p.full),start,count,full:!loop&&(p.full??!item.social),cuts:!loop,
    brand:typeof p.brand==="boolean"?p.brand:wide,audio:!loop&&(p.audio??true),lyrics:!loop&&(p.lyrics??true),codec:(id==='custom'||id==='youtube'||canvas)&&['prores','hevc','png'].includes(p.codec)?p.codec:'avc',
    own:{},frame:{},follow:p.follow??(!p.frame&&id!==coverId(state)&&!(wide||canvas&&s.tallZoom!==100))};
-  for(const [k,val] of Object.entries(object(p.own)))if((Object.hasOwn(s,k)&&Number.isFinite(s[k])||Object.hasOwn(inkDefaults,k))&&Number.isFinite(val))q.own[k]=val;
+  for(const [k,val] of Object.entries(object(p.own)))if((Object.hasOwn(s,k)&&Number.isFinite(s[k])||Object.hasOwn(inkDefaults,k)||/^axis\d+_[A-Za-z0-9 ]{4}$/.test(k))&&Number.isFinite(val))q.own[k]=val;
   for(const k of frameKeys){
    const zoom=k==='Zoom',old=wide||canvas?s[(wide?'wide':'tall')+k]:null;
    if(p.frame?.[k]===null)q.frame[k]=null;

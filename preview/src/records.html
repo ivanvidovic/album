@@ -448,7 +448,15 @@ function rebuild(){
 // texture budget first on the approach to the selected slot.
 let collection,preflight=0,lastPlan='',plan=[]
 const nextPaint=()=>new Promise(ok=>requestAnimationFrame(ok))
-const baseEdge=()=>Math.min(sleeveEdge(),Math.ceil(Math.sqrt(46000000/Math.max(1,s.count))))
+// Adaptive preview budget only. Never resize a project or the Player canvas.
+const touchShelf=navigator.maxTouchPoints>0 && (matchMedia('(any-pointer:coarse)').matches||/iP(ad|hone|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel')
+function tileEdge(edge){
+ if(!touchShelf||styleB!==7||s.count<4)return edge
+ const columns=Math.min(s.count,Math.max(2,Math.floor(stage.clientWidth/156)))
+ const n=Math.ceil((stage.clientWidth/columns)*Math.min(devicePixelRatio||1,2)*1.23)
+ return Math.min(edge,Math.max(480,n))
+}
+const baseEdge=()=>Math.min(sleeveEdge(),Math.ceil(Math.sqrt((touchShelf?22000000:46000000)/Math.max(1,s.count))))
 function ensureCovers(){
  return collection??=(async()=>{
   const token=revision,edge=sleeveEdge(),base=baseEdge()
@@ -457,9 +465,9 @@ function ensureCovers(){
    const k=wrap(s.index+(i%2?1:-1)*Math.ceil(i/2)),a=albums[k]
    if(token!==revision||!window.frameElement||parent.recordsBridge!==host)return
    if(a.id===host.id())continue
-   const n=i<=4||!a.example?edge:styleB===7?Math.min(base,Math.ceil(290*(devicePixelRatio||1))):base
+   const n=touchShelf&&styleB===7?tileEdge(edge):i<=4||!a.example?edge:styleB===7?Math.min(base,Math.ceil(290*(devicePixelRatio||1))):base
    if(!a.image||a.image.width<n)a.image=await a.proof(n)
-   if(performance.now()-stamp>7){await nextPaint();stamp=performance.now()}
+   if(performance.now()-stamp>(touchShelf?4:7)){await nextPaint();stamp=performance.now()}
   }
   if(token!==revision||!window.frameElement||parent.recordsBridge!==host)return
   covers();arrange()
@@ -630,10 +638,10 @@ function prepareShelf(){
    host.prepareEdition(albums[wrap(Math.round(selection-offset))]?.id)
  },125)
 }
-function syncMirrors(k){
+function syncMirrors(k,includeHidden=false){
  for(const card of $('shelves').children){
   const c=card.querySelector("canvas")
-  if(+card.dataset.index!==k||c===pool[k]||card.hidden)continue
+  if(+card.dataset.index!==k||c===pool[k]||(!includeHidden&&card.hidden))continue
   const n=pool[k].width
   if(c.width!==n)c.width=c.height=n
   c.getContext('2d').drawImage(pool[k],0,0)
@@ -945,6 +953,7 @@ $('mockCount').onchange=e=>{s.mockCount=+e.target.value;rebuild()}
 const removeButton=$('removeRecord')
 $('shelves').oncontextmenu=e=>{
  e.preventDefault()
+ if(wallPress?.held)return
  const b=e.target.closest('[data-index]'),a=b&&albums[+b.dataset.index]
  if(!a||a.example||shuttle)return
  cancelDrag();removeButton.hidden=false
@@ -955,12 +964,14 @@ $('shelves').oncontextmenu=e=>{
 document.addEventListener('pointerdown',e=>{if(e.target!==removeButton)removeButton.hidden=true},true)
 on('theme',host.toggleTheme)
 document.documentElement.dataset.grain='Fine'
+let gridLight
 host.connectTheme((night,dark,running)=>{
+ gridLight?.tone(night,dark)
  const root=document.documentElement
  root.style.setProperty('--night',night)
  root.classList.toggle('toning',running)
  root.dataset.theme=dark?'dark':'light'
- waveform()
+ if(!running||!$('stage').classList.contains('gridView')||$('stage').dataset.mode!=='browse')waveform()
 })
 let settingsPoint
 function positionPrefs(){
@@ -1210,18 +1221,128 @@ let weights=names.map((_,i)=>+(i===styleB)),blendFrame=0;
 // Animate real sleeve nodes, measuring only at the boundaries of a change.
 // Grid's scroller is frozen while the rack and wall share one coordinate space.
 let formation=null,raised=null,leanFrame=0,contact=null,gridTop=0
-const shelf=$('shelves')
+// Stage Lighting 48.26. Pigment is sampled once per miniature, never from playback frames.
+function collectionLight(){
+ const [night,day]=[{"design":2,"led":2,"tier":0,"sun":34,"az":-42,"windowSize":124,"windowAngle":-15,"windowSoft":80,"windowShade":27,"sky":160,"diffuse":85,"boxW":160,"boxH":82,"rotation":-28,"field":34,"fieldR":160,"fieldSat":84,"fieldFall":100,"glass":48,"pattern":120,"refract":62,"flow":-25,"spectral":0,"wind":22,"intensity":66.7,"height":330,"x":0,"y":-239,"spread":80,"feather":200,"haze":60,"kelvin":4500,"focus":280,"evPhoto":0,"recover":76,"white":97,"shoulder":80,"lift":50,"tilt":10,"lag":140.9,"drift":260,"travel":50,"damp":83,"rise":87.8,"fall":92,"aperture":22,"density":92,"contact":85,"ambient":25,"soft":100,"penumbra":100,"shadowFall":60,"rough":0,"texture":37,"fiber":100,"ink":157.7,"thick":1.4,"edges":47,"sensitivity":65,"edgeWidth":1.25,"edgeSoft":72,"edgeTint":48,"grazing":80,"bounce":85,"shadowTint":28,"bounceRadius":92,"bounceFall":122,"saturation":79,"influence":36,"idleBounce":79,"absorb":28,"ediff":90,"neighbors":78,"persistence":100,"reflect":85,"pigment":105,"indirect":100,"bloom":54,"radius":62.5,"threshold":37.1,"trail":0,"bloomSpeed":0,"split":0,"envBloom":36,"size":65,"altitude":80,"core":100,"marker":150,"emission":100,"glow":100,"reflection":90,"grooves":0,"response":200,"recordShadow":50,"lens":66,"inner":200,"ledRad":110,"spill":200,"expose":100,"adapt":102,"rpm":33.333333333333336,"scale":100,"inTime":640,"outTime":1450,"delay":42,"ambientTime":460,"paperDelay":95,"glowDelay":156,"inertia":108,"fadeTheme":1020,"dusk":82,"dawn":72,"variety":100},{"design":2,"led":2,"tier":0,"sun":34,"az":-42,"windowSize":124,"windowAngle":-15,"windowSoft":80,"windowShade":27,"sky":207,"diffuse":96,"boxW":160,"boxH":82,"rotation":-28,"field":99,"fieldR":204,"fieldSat":84,"fieldFall":100,"glass":48,"pattern":120,"refract":62,"flow":-25,"spectral":0,"wind":22,"intensity":69,"height":330,"x":0,"y":-239,"spread":122.5,"feather":200,"haze":47.1,"kelvin":5430,"focus":94,"evPhoto":0.1,"recover":76,"white":100,"shoulder":80,"lift":50,"tilt":10,"lag":140.9,"drift":260,"travel":50,"damp":83,"rise":87.8,"fall":92,"aperture":36,"density":79,"contact":70,"ambient":91,"soft":110,"penumbra":100,"shadowFall":60,"rough":86,"texture":33,"fiber":100,"ink":78,"thick":1.4,"edges":34,"sensitivity":58,"edgeWidth":1.25,"edgeSoft":72,"edgeTint":48,"grazing":74,"bounce":96,"shadowTint":47,"bounceRadius":92,"bounceFall":122,"saturation":79,"influence":36,"idleBounce":79,"absorb":28,"ediff":90,"neighbors":78,"persistence":100,"reflect":85,"pigment":105,"indirect":100,"bloom":40,"radius":62.5,"threshold":40,"trail":0,"bloomSpeed":0,"split":0,"envBloom":40,"size":65,"altitude":80,"core":100,"marker":150,"emission":100,"glow":100,"reflection":90,"grooves":0,"response":200,"recordShadow":50,"lens":66,"inner":200,"ledRad":110,"spill":200,"expose":100,"adapt":102,"rpm":33.333333333333336,"scale":100,"inTime":640,"outTime":1450,"delay":42,"ambientTime":460,"paperDelay":95,"glowDelay":156,"inertia":108,"fadeTheme":1020,"dusk":82,"dawn":72,"variety":100}]
+ const probe=document.createElement('canvas');probe.width=probe.height=8
+ const ctx=probe.getContext('2d',{willReadFrequently:true}),cache=new WeakMap()
+ function pigment(face){
+  const image=face.firstChild
+  if(cache.has(image))return cache.get(image)
+  let r=0,g=0,b=0,w=0
+  try{
+   ctx.clearRect(0,0,8,8);ctx.drawImage(image,0,0,8,8)
+   const pixels=ctx.getImageData(0,0,8,8).data
+   for(let k=0;k<256;k+=4){
+    const x=pixels[k],y=pixels[k+1],z=pixels[k+2],f=(24+Math.max(x,y,z)-Math.min(x,y,z))*pixels[k+3]
+    r+=x*f;g+=y*f;b+=z*f;w+=f
+   }
+  }catch{}
+  const rgb=w?[r/w,g/w,b/w].map(Math.round):[110,100,90]
+  cache.set(image,rgb);return rgb
+ }
+ let cards=[],W,H,D,frame=0,prev=0,level=0,start=0,goal=0,elapsed=0,span=1
+ let dark=+(document.documentElement.dataset.theme==='dark'),toDark=!!dark,beamX=0,beamY=0,aimX=0,aimY=0,focus=null,leaving=0
+ const mix=(a,b,t)=>a+(b-a)*t,px=v=>v.toFixed(2)+'px'
+ function wakeGrid(){if(!frame&&!document.hidden&&styleB===7&&!disposed)frame=requestAnimationFrame(drawGrid)}
+ function layout(root,width,height,size){
+  W=width;H=height;D=size
+  cards=[]
+  for(const b of root.children){
+   if(b.hidden)continue
+   const face=b.firstChild,rgb=pigment(face),x=parseFloat(b.style.left),y=parseFloat(b.style.top)-gridY
+   if(y>H+D*.3||y<-D*1.3)continue
+   const tone=(rgb[0]*.24+rgb[1]*.65+rgb[2]*.11)/255
+   const css=face.style
+   css.setProperty('--inkRGB',rgb.join(' '))
+   css.setProperty('--lens',px(D*6.6))
+   const room=y<0?D*.14:Math.min(D*.16,Math.max(0,y-2))
+   const scale=1+Math.min(.082,room/D*.8)
+   css.setProperty('--up',px(-Math.min(D*night.lift*.00176,Math.max(0,room-D*((scale-1)*.5+.016)))))
+   css.setProperty('--liftScale',scale.toFixed(5))
+   cards.push({b,css,x,y,rgb,tone})
+  }
+  wakeGrid()
+ }
+ function target(b,x=.5,y=.5){
+  clearTimeout(leaving)
+  const card=cards.find(c=>c.b===b);if(!card)return
+  const reach=night.drift*.0036
+  aimX=card.x+D*(.5+(clamp(x,0,1)-.5)*reach)
+  aimY=card.y+D*(.5+(clamp(y,0,1)-.5)*reach)
+  if(!level){beamX=aimX;beamY=aimY}
+  focus=b;wakeGrid()
+ }
+ function leave(){
+  clearTimeout(leaving);leaving=setTimeout(()=>{focus=null;wakeGrid()},65)
+ }
+ function tone(value,direction){
+  dark=parseFloat(value)*.01;toDark=direction
+  if(cards.length&&styleB===7&&s.mode==='browse'){cancelAnimationFrame(frame);drawGrid(performance.now())}
+ }
+ function drawGrid(t){
+  frame=0
+  if(styleB!==7||document.hidden||!shelf.isConnected||disposed){prev=0;return}
+  const dt=prev?clamp(t-prev,0,250):16;prev=t
+  const next=+(!!focus&&focus===raised&&!shuttle&&!formation)
+  if(goal!==next){goal=next;start=level;elapsed=0;span=(goal?night.inTime:night.outTime)*Math.sqrt(Math.max(.05,Math.abs(start-goal)))}
+  elapsed+=dt
+  const u=reduced.matches?1:clamp(elapsed/span,0,1)
+  level=mix(start,goal,u*u*(3-2*u))
+  const k=reduced.matches?1:1-Math.exp(-dt/(night.lag*1.1))
+  beamX=mix(beamX,aimX,k);beamY=mix(beamY,aimY,k)
+  const pulse=reduced.matches?0:4*dark*(1-dark)*(toDark?night.dusk:day.dawn)*.01
+  const lampX=W*.5+(beamX-W*.5)*night.travel*.006,lampY=night.y*.01*D
+  const radius=D*mix(day.spread*.016,night.spread*.018,dark)
+  const shade=level*(1-mix(day.ambient,night.ambient,dark)*.01)
+  for(const {b,x,y,css,tone:lum,rgb} of cards){
+   const set=(key,v)=>{
+    const val=typeof v==='number'?v.toFixed(3):v
+    if(css.getPropertyValue('--'+key)!==val)css.setProperty('--'+key,val)
+   }
+   const dx=beamX-x,dy=beamY-y,dist=Math.hypot(dx-D*.5,dy-D*.5)/radius
+   const energy=level*Math.exp(-dist*dist*2.7)
+   const color=pulse*(.78+.22*Math.cos(5*dark+x/D+y/D))
+   const lit=energy*mix(day.intensity,night.intensity,dark)*.01*(.046+.16*dark)*(1-lum*.72)
+   const off=level===0||dist>1.74
+   set('dim',shade*.87);set('mid',shade*(off?.87:.39))
+   set('beam',px(radius));set('bx',px(off?-radius:dx));set('by',px(off?-radius:dy))
+   set('lit',off?0:lit);set('rim',(.028+.072*dark*(1-lum)+energy*.056))
+   set('seat',.22+dark*.28);set('baseShade',.16+dark*.21)
+   set('wash',px(D*(.09+.056*dark+.095*color)))
+   set('spill',(.18+.11*dark)*(1-.58*lum)+color*.59+energy*.14)
+   set('return',color*.18+energy*(1-dark)*.05)
+   if(b===raised||+b.dataset.index===s.index){
+    const ax=(x+D*.5-lampX)/D,ay=(y+D*.5-lampY)/D
+    const projection=night.lift/(night.height-night.lift),reach=projection*D/(1+.32*Math.hypot(ax,ay))
+    set('sx',px(ax*reach));set('sy',px(ay*reach))
+    set('pen',px(D*projection*mix(day.aperture,night.aperture,dark)*.014+2))
+    set('density',mix(day.density,night.density,dark)*(.003+.002*dark+.001*energy))
+    set('shadeRGB',rgb.map(v=>Math.round(v*(.24-.14*dark))).join(' '))
+    const light=clamp(1-dark+energy,0,1),gap=clamp(D*.1,16,26)*night.altitude*.01
+    set('ix',px((ax+.4)*gap*.17));set('iy',px((ay+.4)*gap*.16))
+    set('ib',px(1+gap*.21));set('ic',.08+.25*light)
+    set('gl',.05+.36*(1-light));set('core',.24+.62*(1-light))
+   }
+  }
+  if(u<1||level>0&&Math.hypot(beamX-aimX,beamY-aimY)>.2)wakeGrid()
+  else prev=0
+ }
+ return {layout,target,leave,tone,stop(){clearTimeout(leaving);cancelAnimationFrame(frame);cards=[]}}
+}
+
+const shelf=$('shelves');gridLight=collectionLight()
 function lower(){
  cancelAnimationFrame(leanFrame);leanFrame=0;contact=null
  if(!raised)return
- const b=raised;raised=null
+ const b=raised;raised=null;gridLight.leave()
  b.classList.remove('raised','byKey','following')
  if(!reduced.matches)b.classList.add('lowering')
 }
 shelf.addEventListener('transitionend',e=>{
  if(e.propertyName==='scale'&&e.target.classList.contains('sleeveFace'))e.target.parentNode?.classList.remove('lowering')
 })
-// Keep the hit region on the untransformed button. Only its print responds.
+// The transformed print participates in hit testing. Its parent retains the resting footprint.
 function raise(b,key=false){
  if(b!==raised)lower()
  if(!b||reduced.matches)return
@@ -1230,22 +1351,25 @@ function raise(b,key=false){
  if(key){
   b.style.setProperty('--pitch','2deg');b.style.setProperty('--yaw','0deg')
  }
- b.classList.add('raised')
+ if(!b.classList.contains('raised')||key)gridLight.target(b);b.classList.add('raised')
 }
 function lean(e){
- if(e.pointerType!=='mouse'||e.buttons||styleB!==7||reduced.matches||formation||shuttle||switching||host.moving)return
+ if(e.pointerType==='touch'||e.buttons||styleB!==7||reduced.matches||formation||shuttle||switching||host.moving)return
  const b=e.target.closest('button')
- if(!b){lower();return}
+ if(!b){
+  if(raised){const r=raised.getBoundingClientRect();if(e.clientX<r.left-9||e.clientX>r.right+9||e.clientY<r.top-9||e.clientY>r.bottom+9)lower()}
+  return
+ }
  const follow=raised===b&&!b.classList.contains('byKey')
  raise(b)
  contact=e
  if(!leanFrame)leanFrame=requestAnimationFrame(()=>{
   leanFrame=0
   if(!raised||!contact)return
-  const [x,y]=pos(contact,raised)
+  const [x,y]=pos(contact,raised);gridLight.target(raised,x,y)
   raised.classList.toggle('following',follow)
-  raised.style.setProperty('--pitch',clamp(2+10*(y-.5),-5,6).toFixed(2)+'deg')
-  raised.style.setProperty('--yaw',clamp(7-14*x,-7,7).toFixed(2)+'deg')
+  raised.style.setProperty('--pitch',clamp(6.5+11.2*(y-.5),-1,12).toFixed(2)+'deg')
+  raised.style.setProperty('--yaw',clamp(8-16*x,-8,8).toFixed(2)+'deg')
  })
 }
 shelf.addEventListener('pointermove',lean,{passive:true})
@@ -1534,6 +1658,7 @@ function wall(root,L,C,follow){
    b.firstChild.style.transform=''
   }
  }
+ gridLight.layout(root,L,C,size)
  showPlaying()
 }
 let vinyl
@@ -1575,7 +1700,7 @@ function arrange(follow=false){
  const L=root.clientWidth,C=root.clientHeight
  if(!L||!root.children.length||!s.count)return
  if(root.classList.contains('wall')!==grid){
-  root.classList.toggle('wall',grid)
+  root.classList.toggle('wall',grid);if(!grid&&touchShelf&&pool[s.index])syncMirrors(s.index,true)
   root.style.clipPath='';root.scrollTop=0
   for(const b of root.children){b.style.cssText='';delete b.dataset.grid;b.removeAttribute('aria-pressed');b.classList.remove('playing')}
   follow=true
@@ -2538,14 +2663,43 @@ for(const k of ['wave','disc','jacket','shelves']){
  if(hit!=null){if(Math.abs(+hit-selection+offset)<.18){selection=wrap(+hit);offset=0;$('load').click()}else settle(selection-(+hit))}
  };el.onpointercancel=e=>up(e,true);el.onlostpointercapture=e=>up(e,true)
 }
-let wallPress=null
+let wallPress=null,holdTimer=0
+function endPreview(){
+ clearTimeout(holdTimer)
+ if(wallPress?.held){wallPress=null;lower()}
+}
+shelf.addEventListener('pointermove',e=>{
+ if(!wallPress||e.pointerType==='mouse')return
+ if(Math.hypot(e.clientX-wallPress.x,e.clientY-wallPress.y)>9&&!wallPress.held){
+  clearTimeout(holdTimer);wallPress=null
+ }else if(wallPress.held&&raised)gridLight.target(raised,...pos(e,raised))
+},{passive:true})
+shelf.addEventListener('pointerup',endPreview)
+// Ignore a queued event from the previous layout if the current touch has not moved.
+shelf.addEventListener('scroll',()=>{
+ if(wallPress&&Math.abs(wallPress.y0-shelf.scrollTop)>2){endPreview();wallPress=null}
+},{passive:true})
+addEventListener('resize',()=>{
+ if(wallPress&&wallPress.w===innerWidth&&wallPress.h===innerHeight)return
+ endPreview();wallPress=null;lower()
+})
+shelf.addEventListener('pointercancel',endPreview)
+addEventListener('blur',endPreview)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){endPreview();lower()}else if(styleB===7&&s.mode==='browse')arrange(false)})
+
 shelf.addEventListener('pointerdown',e=>{
- wallPress=styleB===7&&e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,y0:shelf.scrollTop}:null
+ wallPress=styleB===7&&e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,y0:shelf.scrollTop,w:innerWidth,h:innerHeight}:null
+ clearTimeout(holdTimer)
+ const b=e.target.closest('button'),p=wallPress
+ if(b&&p&&e.pointerType==='touch'&&!reduced.matches)holdTimer=setTimeout(()=>{
+  if(!b.isConnected||p!==wallPress||styleB!==7||formation||shuttle||s.mode!=='browse'||Math.abs(p.y0-shelf.scrollTop)>2)return
+  p.held=true;raise(b);gridLight.target(b,...pos(e,b))
+ },265)
 })
 shelf.addEventListener('pointercancel',()=>wallPress=null)
 shelf.onclick=e=>{
  const b=e.target.closest('button')
- if(!b||shuttle||switching||formation||s.mode!=='browse'||host.moving)return
+ if(wallPress?.held||!b||shuttle||switching||formation||s.mode!=='browse'||host.moving)return
  if(styleB===7&&e.detail&&(!wallPress||Math.hypot(e.clientX-wallPress.x,e.clientY-wallPress.y)>9||Math.abs(wallPress.y0-shelf.scrollTop)>2))return
  if(styleB===7||!e.detail||s.count===1){
   wallPress=null;selection=+b.dataset.index;offset=0
@@ -2616,7 +2770,7 @@ function wake(){
  if(!frameToken&&!disposed&&!document.hidden)frameToken=requestAnimationFrame(tick)
 }
 window.wakePlayer=wake
-window.disposePlayer=()=>{disposed=true;cancelAnimationFrame(frameToken);cancelAnimationFrame(faderFrame);stopRotor();lift();stopSample()}
+window.disposePlayer=()=>{disposed=true;gridLight.stop();clearTimeout(holdTimer);cancelAnimationFrame(frameToken);cancelAnimationFrame(faderFrame);stopRotor();lift();stopSample()}
 // Hidden documents have no animation ticks. Listen to the actual voice
 // only while needed, and ignore replaced sources after pause or seek.
 const watched=new WeakSet()
@@ -2712,7 +2866,8 @@ function tick(t){
  }else if(ready&&s.mode!=='browse'&&!track.paused&&host.lyrics&&!host.moving&&!portalRunning&&!shuttle&&!preRoll&&!switching&&!busy){
   host.updateType(stamp.time)
  }
- if(ready&&s.mode==='browse'&&!host.moving&&!shuttle&&!settling&&!drag&&pool[s.index]&&!formation&&(styleB===7?gridVisible:wrap(Math.round(selection-offset))===s.index)&&t-lastPaint34>28&&(dirty||lastDraw!==f)){const n=sleeveEdge();lastPaint34=t;draw(pool[s.index],s.index,f,n,n,true);syncMirrors(s.index);dirty=false;lastDraw=f}
+ if(ready&&s.mode==='browse'&&!host.moving&&!shuttle&&!settling&&!drag&&pool[s.index]&&!formation&&(styleB===7?gridVisible:wrap(Math.round(selection-offset))===s.index)&&t-lastPaint34>28&&(dirty||lastDraw!==f)){const tile=styleB===7&&touchShelf?shelf.children[s.index]:null
+ const n=tile?.offsetWidth?Math.min(sleeveEdge(),Math.max(384,Math.ceil(tile.offsetWidth*Math.min(2,devicePixelRatio||1)*1.25))):sleeveEdge();lastPaint34=t;draw(pool[s.index],s.index,f,n,n,true);if(styleB!==7||!touchShelf)syncMirrors(s.index);dirty=false;lastDraw=f}
  if(!host.moving&&!portalRunning&&!shuttle&&!busy&&!coast&&!track.paused&&!drag&&s.mode==='play'&&settings.hidden&&s.idle&&t-lastActive>times[s.idle]*1000){
   if(parent.document.getElementById('appearance44'))lastActive=t
   else mode('immerse')

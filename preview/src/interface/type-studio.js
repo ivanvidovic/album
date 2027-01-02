@@ -66,6 +66,7 @@ export function buildType({get,edit,chain,addControls,hover,pick,openInk}){
  title(host,'Stroke')
  swatch(host,'keyInk','Stroke Color','#ffedc7','keyAlpha')
  dials(host,'outlineDials',[['keyWidth','Width',0,16,.25,' px'],['keyAlpha','Opacity',0,100,1,'%'],['typeGlow','Glow',0,100,1,'%']])
+ options(host,'normalizeStroke','Normalize Stroke',['Off','On'])
  options(host,'keySide','Alignment',['Inside','Center','Outside'])
  options(host,'keyJoin','Corners',['Round','Bevel','Miter'])
  options(host,'styleTitle','Apply To',['Lyrics','Lyrics + Titles'])
@@ -176,15 +177,23 @@ export function buildType({get,edit,chain,addControls,hover,pick,openInk}){
   if(c.width!==w*density||c.height!==h*density){c.width=w*density;c.height=h*density}
   g.setTransform(density,0,0,density,0,0)
   g.clearRect(0,0,w,h)
-  const lines=state.lines.includes(l)?state.lines:[l]
+  const source=state.lines.includes(l)?state.lines:[l]
+  const lines=source.map(row=>{
+   const words=row.text.trim().split(/\s+/)
+   if(words.length<=3&&row.text.length<=19)return row
+   let count=Math.min(3,words.length)
+   while(count>1&&words.slice(0,count).join(' ').length>17)count--
+   const starts=row.starts?.slice(0,count)
+   return {...row,text:words.slice(0,count).join(' '),starts}
+  })
   // One aperture for the entire phrase. Only the chosen effect moves.
   const miniArc=arc?{x:w/2,y:1600,radius:1400,clearance:20,floor:1400,top:10}:null
   if(arc){
    cfg.fitMode=2;cfg.fitWidth=100;cfg.fitPad=0
-   cfg.size=Math.min(78,Math.max(48,sz))
+   cfg.size=Math.min(102,Math.max(62,sz))
    cfg.fitWrap=0
   }
-  drawType(g,{...state,settings:cfg,artwork:null,edition:null,lines,previewWidth:arc?w*.90:null},t,w,h,!arc,l,miniArc,null,null,null,null,scale/density)
+  drawType(g,{...state,settings:cfg,artwork:null,edition:null,lines,previewWidth:arc?w*.90:null},t,w,h,!arc,lines[source.indexOf(l)],miniArc,null,null,null,null,scale/density)
   shown=l;stage.dataset.line=l.text;stage.dataset.effect=mode
  }
  const sizeWatch=new ResizeObserver(()=>{if(!raf&&stage.clientWidth)paint(progress)})

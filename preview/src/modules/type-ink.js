@@ -4,7 +4,7 @@ import {border} from './silhouette.js'
 export const inkDefaults={
  visPaper:-1,visInk:-1,visAccent:-1,bloomPaper:-1,petalInk:-1,orbitInk:-1,
  surfaceInk:-1,surfaceAlpha:25,artPaper:-1,artInk:-1,artAccent:-1,
- knockInk:-1,knockPad:5,knockAlpha:100,typeFill:-1,typeOpacity:100,keyInk:0xffedc7,keyWidth:0,keyAlpha:100,typeGlow:0,keySide:1,keyJoin:0,
+ knockInk:-1,knockPad:5,knockAlpha:100,typeFill:-1,typeOpacity:100,keyInk:0xffedc7,keyWidth:0,keyAlpha:100,typeGlow:0,keySide:1,keyJoin:0,normalizeStroke:0,
  highlightMode:-1,accentInk:0xffaf55,fillMethod:0,hitAmount:100,fitMode:0,fitWidth:90,
  typeAlign:1,arcSpan:100,flatSpan:100,fitPad:0,fitWrap:0,fitUniform:0,fitX:50,fitY:75,fitTarget:0,styleTitle:0,
  scrollEase:0,pressEase:0,stepEase:0,karaokeEase:0,holdEase:0,crawlEase:0,
@@ -42,6 +42,10 @@ export function paintGlyph(g,s,v,em,hit=null,custom=null,miniature=0){
  const draw=(ink,opacity=1)=>{g.save();g.fillStyle=ink;g.globalAlpha*=opacity;g.fillText(text,0,0);g.restore()}
  if(custom?.scale)g.scale(custom.scale,custom.scale)
  if(mode===2||mode===4)width=width||Math.max(.8,em*.024)
+ if(width&&s.normalizeStroke){
+  const fit=Math.max(.15,(hit?.fit||1)*(custom?.scale||1))
+  width=Math.min(width/Math.pow(fit,.84),Math.max(width,em*.078))
+ }
  if(miniature){
   const m=g.getTransform()
   const screen=miniature*Math.min(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d))
@@ -104,5 +108,5 @@ export function paintGlyph(g,s,v,em,hit=null,custom=null,miniature=0){
    draw(on?high:body,on?alpha*Math.min(1,amount):alpha);g.restore()
   }
  }else draw(body,alpha)
- if(width)border(g,text,width,s.keySide??1,stroke,(s.keyAlpha??100)/100,s.keyJoin||0,em)
+ if(width)(hit?.collect||border)(g,text,width,s.keySide??1,stroke,(s.keyAlpha??100)/100,s.keyJoin||0,em)
 }

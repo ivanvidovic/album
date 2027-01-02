@@ -7,7 +7,8 @@ import {editionPalette} from './editions.js'
 import {readingCue,scrollPose,balancedRuns,wordAt} from './reading.js';
 import {marqueeRuns} from './marquee.js';
 import {clamp,levelAt,hash} from '../engine/scene.js';
-import {font,patterned} from '../../assets/fonts/library.js';
+import {border} from './silhouette.js'
+import {font,patterned,libraryInfo} from '../../assets/fonts/library.js';
 import {wordStarts} from './lyrics.js';
 let fontsRevision=0;
 globalThis.document?.fonts?.addEventListener('loadingdone',()=>fontsRevision++);
@@ -106,11 +107,13 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
  if(normalized&&!pacing)line=readingCue(lines,f,window);
  const hold=style==='hold',text=overrideText??(s.lyricMode?line?.text:s.text);
  if(!s.caption||!editing&&(style==='scroll'||style==='crawl'?!lines?.length:!text?.trim()))return;
- const [family,weight,ratio]=font(s),ink=s.letterColor||(plain?'#fbf4da':hold?'#373439':'#302d2b');
+ const repertoire=libraryInfo.get(s.face)?.name==='Handjet'?[text,...(lines||[]).map(l=>l.text)].join(' '):''
+ const [family,weight,ratio]=font(s,s.face,repertoire),ink=s.letterColor||(plain?'#fbf4da':hold?'#373439':'#302d2b');
  const size=s.size;
  g.save();g.font=weight+' '+size+'px '+family+',serif';g.textAlign='center';g.textBaseline='alphabetic';
  const prepared=state.liveLetters?textCache(g,s,ratio):null
  const glyphs=prepared?.glyphs||new Map();
+ const organic=libraryInfo.get(s.face)?.category==='Handwritten & organic'
  function layout(text,max=Infinity,arc=null,ball=false){
   const raw=hold?text:text.trim().replace(/\s+/g,' ')
   const str=units(patterned(raw,s.pattern??1).normalize('NFC')),words=[],chars=[],edges=[0];
@@ -119,6 +122,18 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    let metrics=glyphs.get(c);if(!metrics){metrics=g.measureText(c);glyphs.set(c,metrics)}
    const width=Math.max(2,metrics.width*ratio+s.spacing-(pacing?.tracking||0));
    if(arc||ball)ascent=Math.max(ascent,metrics.actualBoundingBoxAscent||0);
+   const prev=chars.at(-1)
+   if(prev?.k===k&&!organic&&s.spacing>=0&&/^[a-zA-ZÀ-ɏ]{2}$/u.test(prev.c+c)){
+    const space=(prev.width+width)*.5-(prev.metrics.actualBoundingBoxRight+metrics.actualBoundingBoxLeft)*ratio
+    const pair=prev.c+c
+    let pairMetrics=glyphs.get(pair)
+    if(!pairMetrics){pairMetrics=g.measureText(pair);glyphs.set(pair,pairMetrics)}
+    const kern=(pairMetrics.width-prev.metrics.width-metrics.width)*ratio
+    const curvature=arc?Math.min(.045*size,size*(prev.width+width)*.06/Math.max(1,arc.radius)):0
+    const crowd=Math.max(0,Math.min(size*.04,inkRoom*.42-space))
+    x+=clamp(kern+crowd+curvature,-size*.045,size*.065)
+    edges[edges.length-1]=x
+   }
    edges.push(x+width)
    if(/\s/u.test(c)){x+=width;if(words[k])k++;continue}
    words[k]??={a:x};words[k].b=x+width;
@@ -176,8 +191,31 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
   }
   return {stops,chars,scale,ascent:ascent*scale,marker:Math.min(arc?.top??Infinity,Math.max(Math.min(6,marker),marker*scale)),width:(cut<0?x:span)*scale,at:words.map(o=>(o.a+o.b-x)*.5*scale)}
  }
- const mask=[]
+ const mask=[],outlines=[]
+ // Store transforms relative to the first glyph. A moving word reuses its contour.
+ function collect(ctx,ch,width,side,color,opacity,join,em){
+  const m=ctx.getTransform(),last=outlines.at(-1),alpha=ctx.globalAlpha
+  if(!m.is2D||!Number.isFinite(m.a)||Math.abs(m.a*m.d-m.b*m.c)<1e-9)return
+  if(last&&last.key===wordKey&&last.font===ctx.font&&last.alpha===alpha&&last.args[0]===width&&last.args[2]===color){
+   const q=last.inverse.multiply(m)
+   if(Math.abs(q.f)<em*1.5&&Math.abs(q.e)<em*22){
+    last.run.push([ch,...[q.a,q.b,q.c,q.d,q.e,q.f].map(n=>Math.round(n*10000)/10000)])
+    return
+   }
+  }
+  outlines.push({m,inverse:m.inverse(),key:wordKey,alpha,font:ctx.font,blur:ctx.shadowBlur,shadow:ctx.shadowColor,
+   args:[width,side,color,opacity,join,em],run:[[ch,1,0,0,1,0,0]]})
+ }
+ let wordKey
+
  function flush(arc=null){
+  for(const o of outlines){
+   g.save();g.setTransform(o.m);g.font=o.font;g.globalAlpha=o.alpha
+   g.shadowColor=o.shadow;g.shadowBlur=o.blur
+   border(g,o.run[0][0],...o.args,o.run.length>1?o.run:null)
+   g.restore()
+  }
+  outlines.length=0
   if(mask.length)wordMask(g,mask.splice(0),s,size,ratio,arc)
  }
  let context,hit
@@ -204,7 +242,8 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    g.fillStyle=ink
   }
   if(custom?.weight)g.font=g.font.replace(/^\d+ /,custom.weight+' ')
-  paintGlyph(g,s,v,size,{mode:effect,on,p,phase,left:v.left,frac:v.frac},custom,miniature)
+  wordKey=v.k
+  paintGlyph(g,s,v,size,{collect,fit:sc,mode:effect,on,p,phase,left:v.left,frac:v.frac},custom,miniature)
   g.restore()
  }
  // Capture the actual visible run, including the fit scale, clipping,
@@ -244,7 +283,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    if(normalized&&window&&(lines[j].frame>=window[1]||lines[j].end<=window[0]))continue;
    const distance=j-i-offset,abs=Math.abs(distance);
    if(abs>=1.67||j>i&&lines[j].frame>next+24||j<i&&lines[j].end<l.frame-24)continue;
-   follow(lines[j]);const text=lines[j].text,key=[band,pacing?.tracking,pacing?.scale,s.fitUniform,s.keyWidth,!!labels,text].join('|')
+   follow(lines[j]);const text=lines[j].text,key=[band,pacing?.tracking,pacing?.scale,s.fitUniform,s.keyWidth,s.keySide,!!labels,text].join('|')
    let q=prepared?.scroll.get(key)
    if(!q||s.fitUniform){
     q=layout(text,area===5?Infinity:band*.93)
@@ -286,7 +325,7 @@ export function drawType(g,state,f,w,h,plain,line,guide,overrideText=null,labels
    return q
   }
   const gap=size*(s.marqueeGap??1.3);
-  const stamp=[g.font,ratio,s.spacing,s.pattern,arc?.top,arc?.radius,documentFonts()].join('|');
+  const stamp=[g.font,ratio,s.spacing,s.pattern,inkRoom,arc?.top,arc?.radius,documentFonts()].join('|');
   const inspect=state.flowInspect,gate=arc?horizon:stop
   const plan=flowSpec(state,s.board?.id||'youtube')
   const read=(spec,report)=>balancedRuns(lines,f,gate,pace,gap,measure,window,stamp,spec,report)

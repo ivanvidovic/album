@@ -1,3 +1,5 @@
+import {prepareInstance,instance} from "./instance.js"
+const needsInstance=axes=>axes?.some(a=>a[0]!=="wght")&&!("variationSettings" in FontFace.prototype)
 const wt=(lo,hi)=>['wght','Weight',lo,hi,1],wd=(lo,hi)=>['wdth','Width',lo,hi,1,100],op=(lo,hi)=>['opsz','Optical size',lo,hi,1,48];
 export const faces=[
  ['asul','Asul Bold','Flared','Asul',700,.87],
@@ -31,39 +33,83 @@ export function loadDisplayFace(){
  })().catch(e=>{legacyFace=null;throw e})
  return legacyFace
 }
-export async function initFaces({deferDisplay=false}={}){
- await Promise.all(faces.map(async ([file,,,name,weight,,axes])=>{
-  if(file==='local')return;
-  if(file==='Lowdrag-Narrow')return deferDisplay?undefined:loadDisplayFace()
-  const buf=await fetch(new URL('./'+file+'.woff2',import.meta.url)).then(r=>r.arrayBuffer());
-  fonts.set(file,buf);
-  const face=new FontFace(name,buf,{weight:axes?axes[0][2]+' '+axes[0][3]:String(weight)});
-  await face.load();document.fonts.add(face)
- }))
-}
 // Slot 17 is reserved for local fonts in existing .avs files.
 export const localIndex=faces.length;
 export const lowdragIndex=localIndex+1;
 faces[lowdragIndex]=['Lowdrag-Narrow','Lowdrag Narrow','Display','LowdragNarrow',400,1];
+// The original numbered slots are permanent project IDs. Only the browser sorts.
+import {catalog} from './collection/catalog.js'
+export const libraryInfo=new Map(catalog.map(f=>[f.index,f]))
+const loading=new Map()
+export const axisKey=(i,k)=>'axis'+i+'_'+k
+function controls(axes,settings={}){
+ return axes.map(([k,label,min,def,max])=>[k,label,min,max,max-min<=2?.01:.1,Math.max(min,Math.min(max,settings[k]??def))])
+}
+for(const item of catalog){
+ const {index:i,name,file,axes,weight,category}=item
+ if(file)faces[i]=['collection/'+file.slice(0,-6),name,category,'Atlas'+i,weight,1,controls(axes,item.settings)]
+ else if(i!==lowdragIndex){
+  const f=faces[i]
+  f[6]=controls(axes).map(axis=>{
+   const old=f[6]?.find(a=>a[0]===axis[0])
+   if(!old)return axis
+   if(i===8&&['MONO','CASL'].includes(axis[0]))return [...old.slice(0,4),.1,old[5]]
+   axis[5]=old[5]??f[4];return axis
+  })
+ }
+}
+export function ensureFace(i){
+ const f=faces[i];if(!f)return Promise.resolve()
+ if(i===lowdragIndex)return loadDisplayFace()
+ if(fonts.has(f[0]))return Promise.resolve()
+ if(!loading.has(i))loading.set(i,(async()=>{
+  const response=await fetch(new URL('./'+f[0]+'.woff2',import.meta.url))
+  if(!response.ok)throw Error(f[1]+' is unavailable')
+  const buf=await response.arrayBuffer(),wt=f[6]?.find(a=>a[0]==='wght')
+  const face=await new FontFace(f[3],buf,{weight:wt?wt[2]+' '+wt[3]:String(f[4])}).load()
+  if(needsInstance(f[6]))await prepareInstance(buf)
+  document.fonts.add(face);fonts.set(f[0],buf)
+ })().finally(()=>loading.delete(i)))
+ return loading.get(i)
+}
+export async function initFaces({deferDisplay=false}={}){
+ await Promise.all(faces.map((f,i)=>i<localIndex||!deferDisplay&&i!==localIndex?ensureFace(i):null))
+}
 export async function localFont(file){
- const face=await new FontFace('UserFace',await file.arrayBuffer()).load();
- if(local)document.fonts.delete(local);local=face;document.fonts.add(face);
- faces[localIndex]=['local',file.name.replace(/\.[^.]+$/,''),'Local','UserFace',400,1];
+ const buf=await file.arrayBuffer()
+ const base='UserFace'+(++serial)
+ const ready=await new FontFace(base,buf).load()
+ const list=await import('./local.js').then(m=>m.detect(buf)).catch(()=>[])
+ const wt=list.find(a=>a[0]==='wght')
+ if(wt)ready.weight=wt[2]+' '+wt[4]
+ if(needsInstance(list))await prepareInstance(buf)
+ if(local)document.fonts.delete(local)
+ local=ready;document.fonts.add(ready);fonts.set('local',buf)
+ faces[localIndex]=['local',file.name.replace(/\.[^.]+$/,''),'Local',base,wt?.[3]??400,1,controls(list)]
 }
 export function axesAt(s,n=s.face){
- const f=faces[n]||faces[0];return (f[6]||[]).map(([k,label,min,max,step,d])=>[k,label,min,max,step,s.axes?.[n]?.[k]??d??f[4],d??f[4]]);
+ const f=faces[n]||faces[0]
+ return (f[6]||[]).map(([k,label,min,max,step,d])=>{
+  const def=d??f[4],v=s[axisKey(n,k)]??s.axes?.[n]?.[k]??def
+  return [k,label,min,max,step,Math.min(max,Math.max(min,Number.isFinite(v)?v:def)),def]
+ })
 }
-export function font(s,n=s.face){
- const f=faces[n]||faces[0],axes=axesAt(s,n);
- if(axes.length<2)return [f[3],axes[0]?.[5]??f[4],f[5]];
- const desc=axes.map(([k,,,,,v])=>'"'+k+'" '+(['MONO','CASL'].includes(k)?v/100:v)).join(', ');
- const key=n+desc;
+export const variation=(axes,n)=>axes.map(([k,,,,,v])=>'"'+k+'" '+(n===8&&['MONO','CASL'].includes(k)?v/100:v)).join(', ')
+export function font(s,n=s.face,phrase=''){
+ const f=faces[n]||faces[0],axes=axesAt(s,n)
+ const weight=axes.find(a=>a[0]==='wght')?.[5]??f[4]
+ if(!axes.length||axes.length===1&&axes[0][0]==='wght')return [f[3],weight,f[5]]
+ // Handjet combines thousands of points per letter. On browsers that
+ // need a static instance, limit the work to the requested repertoire.
+ const chars=f[1]==='Handjet'&&phrase&&needsInstance(axes)
+  ?[...new Set((' '+phrase+phrase.normalize('NFC')+phrase.toLocaleUpperCase()+phrase.toLocaleLowerCase()).normalize('NFC'))].sort().join(''):''
+ const desc=variation(axes,n),key=f[3]+desc+'|'+chars
  if(!variants.has(key)&&fonts.has(f[0])){
-  const face=new FontFace('CustomAxis'+(++serial),fonts.get(f[0]),{variationSettings:desc,weight:String(axes[0][5])});
-  document.fonts.add(face);variants.set(key,face);
-  if(variants.size>22){const first=variants.keys().next().value;document.fonts.delete(variants.get(first));variants.delete(first)}
+  const face=new FontFace('CustomAxis'+(++serial),instance(fonts.get(f[0]),desc,chars),{variationSettings:desc,weight:String(weight)})
+  document.fonts.add(face);variants.set(key,face)
+  if(variants.size>28){const first=variants.keys().next().value;document.fonts.delete(variants.get(first));variants.delete(first)}
  }
- return [variants.get(key)?.family||f[3],axes[0][5],f[5]]
+ return [variants.get(key)?.family||f[3],weight,f[5]]
 }
 export const cases=['Original','Caps','Lower','Title','Sentence','Letters','Words'];
 export const shortCase=['Aa','AA','aa','Aa','Aa','aA','Aa'];

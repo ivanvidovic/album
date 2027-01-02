@@ -44,7 +44,35 @@ export function installWheel(doc=document){
   const end=active?.gesture;active=null;
   end?.finish()
  }
- function clear(){finish();last=null}
+ let frame=0,box,goal,time
+ function stopScroll(){if(frame)win.cancelAnimationFrame(frame);frame=0;box=null}
+ function glide(now){
+  if(!box?.isConnected)return stopScroll()
+  const d=goal-box.scrollTop,step=1-Math.exp(-Math.max(5,now-time)/58)
+  time=now
+  if(Math.abs(d)<3||!box.clientHeight){box.scrollTop=goal;return stopScroll()}
+  const from=box.scrollTop
+  box.scrollTop+=Math.sign(d)*Math.max(1,Math.abs(d)*step)
+  if(box.scrollTop===from)return stopScroll()
+  frame=win.requestAnimationFrame(glide)
+ }
+ function scrollList(e){
+  const dy=e.deltaY
+  if(e.shiftKey||e.deltaX||!dy||(!e.deltaMode&&Math.abs(dy)<88)||win.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return stopScroll()
+  if(e.target.closest?.('input,textarea,select,[contenteditable=true],#timeline,[role=slider]'))return stopScroll()
+  let el=e.target
+  while(el&&el!==doc.body){
+   if(el.scrollHeight>el.clientHeight&&/auto|scroll/.test(win.getComputedStyle(el).overflowY))break
+   el=el.parentElement
+  }
+  if(!el||el===doc.body)return stopScroll()
+  if(box!==el||(goal-el.scrollTop)*dy<0){stopScroll();box=el;goal=el.scrollTop}
+  goal=Math.max(0,Math.min(el.scrollHeight-el.clientHeight,goal+dy*(e.deltaMode===1?17:e.deltaMode===2?el.clientHeight:1)))
+  if(goal===el.scrollTop)return stopScroll()
+  e.preventDefault()
+  if(!frame){time=win.performance.now();frame=win.requestAnimationFrame(glide)}
+ }
+ function clear(){stopScroll();finish();last=null}
  // Flush first so clicking another control, undoing immediately or collecting
  // a project can never commit a wheel change into the next selection.
  for(const name of ['pointerdown','keydown','blur','pagehide'])win.addEventListener(name,clear,true);
@@ -60,7 +88,8 @@ export function installWheel(doc=document){
   const coast=last&&now-last.time<155&&Math.abs(e.clientX-last.x)<3&&Math.abs(e.clientY-last.y)<3;
   const bypass=!r||r.disabled||(coast&&last.bypass);
   last={time:now,x:e.clientX,y:e.clientY,bypass};
-  if(bypass){finish();return}
+  if(bypass){finish();scrollList(e);return}
+  stopScroll()
   e.preventDefault();e.stopPropagation();
   const sign=delta<0?1:-1,amount=Math.abs(delta);
   if(active?.r!==r){

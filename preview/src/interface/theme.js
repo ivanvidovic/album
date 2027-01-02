@@ -11,7 +11,9 @@ export function themeClock(redraw){
   if(!child||window.recordsBridge?.moving)redraw()
  }
  function run(now){
-  at=goal?Math.min(1,at+Math.max(0,now-last)/420):Math.max(0,at-Math.max(0,now-last)/420)
+  const grid=window.recordsBridge?.gridActive?.()
+  const duration=grid?1020:420
+  at=goal?Math.min(1,at+Math.max(0,now-last)/duration):Math.max(0,at-Math.max(0,now-last)/duration)
   last=now;paint()
   if(at!==goal)frame=requestAnimationFrame(run)
   else{frame=0;root.classList.remove('toning')}

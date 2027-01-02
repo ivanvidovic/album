@@ -2,6 +2,7 @@
 // Records runs in an embedded document. Measure in the parent viewport.
 export function anchorTo(node,button,compact=false){
  const doc=button.ownerDocument,frame=doc.defaultView.frameElement
+ let home
  const place=()=>{
   const b=button.getBoundingClientRect(),r=frame?.getBoundingClientRect()
   const x=b.left+(r?.left||0),y=b.top+(r?.top||0)
@@ -12,8 +13,9 @@ export function anchorTo(node,button,compact=false){
   const w=node.offsetWidth,h=node.offsetHeight
   const clamp=(v,max)=>Math.max(8,Math.min(max-8,v))
   const left=compact?x+(b.width-w)/2:x+b.width/2>innerWidth/2?x+b.width-w:x
-  node.style.left=clamp(left,innerWidth-w)+'px'
-  node.style.top=clamp(above?y-h-7:y+b.height+7,innerHeight-h)+'px'
+  if(!home||home.x!==x||home.y!==y)home={x,y,left,top:above?y-h-7:y+b.height+7}
+  node.style.left=clamp(home.left,innerWidth-w)+'px'
+  node.style.top=clamp(home.top,innerHeight-h)+'px'
  }
  const observer=new ResizeObserver(place)
  observer.observe(node);observer.observe(button)
