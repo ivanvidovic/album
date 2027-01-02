@@ -85,7 +85,6 @@ main aside .dial input.instrument[type=range],#deck #zoom[type=range],#palette .
 #sheetContent.projects .projectWall:not([data-view=list]) .openTile :is(small,b){padding-inline:4px;text-align:left}
 #sheetContent.projects .projectWall:not([data-view=list]) .isCurrent:not(.picked28) .openTile{outline:0;box-shadow:none}
 #sheetContent.projects .isCurrent:not(.picked28) .openTile :is(canvas,img){outline:2px solid var(--fg);outline-offset:-2px}
-#sheetContent.projects .projectWall:not(.painting) .isCurrent [data-project="night-bloom"]::after{content:'✓';position:absolute;right:8px;top:8px;color:var(--invert);background:var(--fg);width:19px;height:19px;text-align:center;border-radius:4px}
 @media(min-width:760px){
  #sheetContent.projects .projectWall[data-view=medium]{grid-template-columns:repeat(4,minmax(0,1fr))}
  #sheetContent.projects .projectWall[data-view=large]{grid-template-columns:repeat(3,minmax(0,1fr))}

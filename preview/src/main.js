@@ -73,13 +73,22 @@ import {driveRows,setDrive} from './modules/drive-controls.js';
 import {openTake} from './engine/take.js';
 import {album as legacy} from './modules/project-defaults.js';
 import {aspectPose,reflow} from '../albums/night-bloom/lettering.js'
-import {bloomId,bloomURL,bloomCues,bloomLooks,petals,bloomDefaults,bloomDials,seedBloom,isBloom} from '../albums/night-bloom/project.js'
+import {bloomId,bloomCues,bloomLooks,petals,bloomDefaults,bloomDials,seedBloom,isBloom} from '../albums/night-bloom/project.js'
 import {createBloom} from '../albums/night-bloom/scene.js'
 import {albumLook} from './interface/threads.js'
-const album={...legacy,looks:structuredClone(bloomLooks),slots:petals,panelIds:null}
-let botanical,landscape,loadingLandscape,master,upgradeFactoryMap
+const album={...legacy,looks:structuredClone(legacy.looks),slots:legacy.slots,panelIds:null}
+let botanical,flat,landscape,loadingLandscape,master,upgradeFactoryMap
 const ensureDisplayFace=()=>loadDisplayFace().catch(()=>issue('Lowdrag Narrow is unavailable.'))
 const forBotanical=s=>isBloom(s)||s?.edition!=null
+// The old botanical renderer is allocated solely for an imported project of that type.
+function printScene(project){
+ if(isBloom(project))return botanical??=createBloom()
+ return flat??=createPrintSurface()
+}
+let legacyPress
+function oldPrints(){
+ return legacyPress??=loadPrints().catch(e=>{legacyPress=null;throw e})
+}
 async function prepareLandscape(){
  if(landscape)return landscape
  if(!loadingLandscape)loadingLandscape=(async()=>{
@@ -101,25 +110,14 @@ function chooseScene(next){
  scene=next;lastFills=-1
  if(!$('surface').hidden)paintMaterials()
  album.panelIds=scene.botanical?null:legacy.panelIds
- album.slots=scene.botanical?petals:legacy.slots
- const looks=scene.botanical?bloomLooks:legacy.looks
+ album.slots=scene===botanical?petals:legacy.slots
+ const looks=scene===botanical?bloomLooks:legacy.looks
  for(const [i,p] of album.looks.entries()){
   Object.assign(p,looks[i])
   presets[i].querySelector('.bottom').childNodes[1].textContent=p.name
   label(presets[i],p.name+' · '+(i+1))
  }
  return true
-}
-async function bloomFile(){
- const response=await fetch(bloomURL)
- if(!response.ok)throw Error('Night Bloom could not load. Refresh to retry.')
- return new File([await response.blob()],'Night Bloom.mp3',{type:'audio/mpeg',lastModified:0})
-}
-async function openBloom(restoring=false,seq=++newTrack){
- closeSheet()
- if(ready&&trackId===bloomId)return
- const entry=window.recordsBridge&&await prepareEdition(bloomId)?.catch(()=>null)
- return setSong(entry?.file||await bloomFile(),restoring,{id:bloomId,migrate:true,local:!!entry,decoded:entry?.decoded},seq)
 }
 import {readFills,prepareFills,plateKey} from './modules/fills.js'
 import {fillEditor} from './interface/fill-editor.js'
@@ -135,8 +133,9 @@ import {initIcons,icon,label} from './interface/icons.js';
 const $=id=>document.getElementById(id),all=selector=>[...document.querySelectorAll(selector)];
 import {retiredFactory} from './modules/recovery.js'
 const practice36=new URLSearchParams(location.search).get('practice')
-// GitHub Pages publishes the demo, never the private WAVs or collected projects.
+// The private recording and collected projects stay on the desktop.
 const pages=location.hostname.endsWith('.github.io')
+const touchFiles=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
 const preview=document.documentElement.hasAttribute('data-studio-preview')
 const scratch36=new Map()
 const journal36=practice36?{getItem:k=>scratch36.get(k)??null,setItem:(k,v)=>scratch36.set(k,v),removeItem:k=>scratch36.delete(k)}:null
@@ -148,7 +147,8 @@ let snap=storage('snap',true),holdSpace=false,panned=false,dirty=true,current=-1
 let artworkRevision=0
 let undo=[],redo=[],presets=[],inputs=[],wakeTimer,noticeTimer,issueText='',ready=false,newTrack=0,initialIdle=true;
 const defaults=id=>({lyricFlow:{master:{id:'adaptive'}},cues:album.initial(),settings:structuredClone(album.settings),lines:[],words:[],sections:[],range:null,recipe:structuredClone(baseline)});
-state=defaults(bloomId);prepare(state,clock.frames);
+// Detached controls use their defaults until the first verified recording arrives.
+state=defaults();prepare(state,1);clock.duration=0;
 const activeId=()=>view==='wide'?'youtube':view==='tall'?state.delivery.other:state.delivery.focus;
 let colorDraft=null,picker20
 const pick=options=>(picker20??=colorStudio(storage,put))(options)
@@ -367,7 +367,7 @@ function applyDesk(d){
  mark()
 }
 async function switchProject(id,seq=++newTrack){
- if(id===bloomId||retiredFactory(id))return openBloom(false,seq)
+ if(id===bloomId||retiredFactory(id))return issue('Open a saved project copy instead.')
  if(isEdition(id))return openEdition(id,false,seq)
  if(id===trackId){closeSheet();return}
  const prepared=window.recordsBridge&&nextRecordings.get(id)
@@ -375,11 +375,12 @@ async function switchProject(id,seq=++newTrack){
  nextRecordings.delete(id)
  const file=entry?.file||await media.get(root+'audio:'+id);
  if(seq!==newTrack)return
- if(!file)return issue('Reopen the original audio or project copy to continue.');
+ if(!file)return warn('Reopen the original audio or project copy to continue.');
  closeSheet();await setSong(file,false,{id,local:true,decoded:entry?.decoded},seq)
 }
 
 function save(){
+ if(!ready)return
  if(ready&&state.delivery&&albumPalette(state,clock.cover))ui?.graph()
  if(isEdition(trackId))editionCache.set(trackId,state)
  if(state.sections?.some(x=>x.type==='Chorus'))guide36?.notify('section')
@@ -1362,7 +1363,7 @@ const offsets=new Map();
 let sampledScene
 function paintMaterials(){
  const buttons=all('.materialSamples button')
- if(!buttons.length||!scene||sampledScene===scene)return
+ if(!buttons.length||!scene?.art||sampledScene===scene)return
  const sources=[scene.art.stock,scene.art.press,scene.art.stock,scene.grain]
  buttons.forEach((button,i)=>{
   const source=sources[i]
@@ -1552,9 +1553,11 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
     }
     if(seq!==newTrack)return;
     const target=pack?.state||record.state
+    if(target?.edition>=30)await preparePress(target.edition)
+    if(target?.edition!=null&&target.settings?.design>=1&&target.settings.design<=4)await oldPrints()
     const usedFaces=new Set([target?.settings?.face,...Object.values(target?.delivery?.profiles||{}).map(p=>p.own?.face)])
     await Promise.all([...usedFaces].filter(i=>i>=lowdragIndex&&faces[i]).map(i=>ensureFace(i).catch(()=>problems.push(faces[i][1]+' is unavailable.'))))
-    const nextScene=forBotanical(target)||(!target&&(id===bloomId||isEdition(id)))?botanical:await prepareLandscape()
+    const nextScene=forBotanical(target)||(!target&&isEdition(id))?printScene(target):await prepareLandscape()
     if(seq!==newTrack)return
     // Finish artwork preparation while the previous project still owns
     // the UI. No asynchronous work between the swap and the first repaint.
@@ -1585,9 +1588,10 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
     const changedScene=chooseScene(nextScene)
     const fresh=!state;
     if(!fresh&&upgradeFactoryMap&&clock.frames===recordedFrames){upgradeFactoryMap(state);correctFactoryLine(state)}
-    if(state?.edition!=null&&(!Number.isInteger(state.edition)||!stock[state.edition]))delete state.edition
+    if(state?.edition!=null&&(!Number.isInteger(state.edition)||state.edition<0||state.edition>=60))delete state.edition
     if(!state){
      state=freshSong(trackId)
+     if(pack?.importAudio)state.name=file.name.replace(/\.[^.]+$/,'')
      if(trackId!==bloomId&&!isEdition(trackId))Object.assign(state.settings,initialLyrics)
     }
     else removeDemoTheme(state,trackId)
@@ -1599,7 +1603,7 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
     if(state.edition!=null){
      if(!fresh&&prior.design==null)prior.design=0
      for(const [key,def] of Object.entries(defaultsFor(state.edition)))if(!Number.isFinite(prior[key]))prior[key]=def
-     if(!Number.isInteger(prior.palette)||!stock[prior.palette])prior.palette=state.edition
+     if(!Number.isInteger(prior.palette)||prior.palette<0||prior.palette>=60)prior.palette=state.edition
     }
     if(!Object.hasOwn(prior,'markWidth')){prior.markWidth=100;prior.taper??=0}
     if(prior.wiggleHz==null){prior.wiggleFps??=12;prior.wiggleHz=prior.wiggleFps}
@@ -1611,7 +1615,7 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
     const preferred=fresh&&deliveryLibrary.find(e=>e.name===storage('favoriteOutput',''));
     prepare(state,clock.frames,preferred?preferred.delivery:state.delivery);
     if(view!=='both')state.delivery.focus=view==='wide'?'youtube':state.delivery.other;
-    if(changedScene)buildOutputs();updateBoards();clock.range=state.range;
+    if(!wideOutput)renderInit();else if(changedScene)buildOutputs();updateBoards();clock.range=state.range;
     artFile=coverFile||null;
     clock.cover=cover;
     if(!clock.cover)state.cover=false;
@@ -1628,12 +1632,24 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
     showFaces()
     undo=record.undo||[];redo=record.redo||[];selected=0;cut=state.recipe?.cut||'step';live=null;picked=emptyPick();
     $('audioName').textContent=file.name.replace(/\.[^.]+$/,'');
-    $('songTitle').textContent=$('audioName').textContent;$('projectTitle').textContent=state.artist||album.title;
-    $('audioInfo').textContent=id===bloomId?'Demo':'Local audio';$('demo').hidden=id===bloomId
+    $('songTitle').textContent=$('audioName').textContent;$('projectTitle').textContent=state.artist||(state.edition!=null?'':album.title);
+    $('audioInfo').textContent=isEdition(id)?'Example':'Local audio'
     document.title=titleHere()+' · Studio'+(preview?' · Preview':'')
     $('title').textContent=state.name||legacy.title;$('artist').textContent=state.artist||legacy.artist
     $('browse').hidden=Boolean(file);
     ready=true
+    workspaceReady(true)
+    if(!window.recordsBridge&&!pressWarm){
+     pressWarm=true
+     // Idle on touch devices only primes the Records shell. Opening
+     // a project should not fetch an entire collection over cellular.
+     setTimeout(()=>{
+      if(!ready||document.hidden)return
+      warmRecords()
+      if(!navigator.connection?.saveData&&!touchFiles)
+       warmPress().catch(()=>{pressWarm=false})
+     },1100)
+    }
     // Rebuild only the final editor when the user returns. Hidden timelines,
     // fonts and thumbnail banks have no role in a Player flip.
     const layout=record.layout
@@ -1651,6 +1667,18 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
     if(clock.playing||clock.frame){pause();seek(0,true)}
     restoringDesk=false;
     if(savedMedia){
+     if(!practice36){
+      put('session48',trackId)
+      try{
+       sessionStorage.setItem(root+'working',trackId)
+       const url=new URL(location.href)
+       const args=['example','project','rehearsal','master','demo']
+       if(args.some(k=>url.searchParams.has(k))){
+        for(const k of args)url.searchParams.delete(k)
+        window.history.replaceState(null,'',url)
+       }
+      }catch{}
+     }
      put('track',trackId);
      noteHere();queuePreview()
      if(pages&&!practice36&&file&&!isEdition(id)&&id!==homeId){
@@ -1664,16 +1692,16 @@ async function setSong(file,restoring=false,pack=null,seq=++newTrack){
     waitingForSong=null;
     if(loading.sheet){
      try{reviewSheet(loading.sheet)}catch(e){warn(e)}
-    }else if(file&&!state.words.length&&!state.lines.length&&!pack&&!restoring)startScan();
+    }else if(file&&!state.words.length&&!state.lines.length&&(!pack||pack.importAudio)&&!restoring)startScan();
     else meter.finish(state.sheetDraft?'Draft saved · click Align when ready':state.sourceText?'Lyric sheet loaded':state.words.length?'Vocal draft · paste lyrics for closer timing':'Drop a song and lyrics together.');
 
     $('busy').hidden=true;$('notice').hidden=true;if(file&&!state.awaitingAudio)guide36?.notify('audio')
+    return true
   } catch(e) {
     restoringDesk=false;
     if(seq!==newTrack)return;
     waitingForSong=null;console.warn(e);
-    if(!ready&&pack?.id!==bloomId){await openBloom(true);issue('Drop your original song again to restore it.')}
-    else if(!ready){$('busy').textContent='Drop a playable audio file to start.'}
+    if(!ready){closeSheet();workspaceReady(false);$('startMessage').textContent='Unable to open this recording. Choose a supported file or another project copy.'}
     else {issue('That audio file could not be read. Try a WAV or MP3. Your timeline is unchanged.');$('notice').hidden=true}
   }finally{
     if(waitingForSong===loading)waitingForSong=null
@@ -1688,7 +1716,7 @@ async function handleFont(file){
 }
 function setupFiles(){
   $('audioOpen').onclick=$('browse').onclick=()=>$('audioFile').click();
-  $('demo').onclick=()=>openBloom().catch(warn);
+  
   $('importFont').onclick=()=>$('fontFile').click();
   for(const id of ['audioFile','fontFile'])$(id).onchange=e=>{
     const f=e.target.files[0];if(f)(id==='audioFile'?incoming:handleFont)(f);e.target.value='';
@@ -2301,8 +2329,12 @@ function bind(){
     if(action==='snap'){e.preventDefault();$('snap').click()}
     return
    }
-   if(!ready)return;
-   if(e.repeat&&!['back','ahead','rewind','skip','bigger','smaller','zoomIn','zoomOut'].includes(action)){e.preventDefault();return}
+   if(!ready){
+     const actionButton={openProject:'startFile',projects:'startLibrary',help:'help'}[action]
+     if(actionButton){e.preventDefault();$(actionButton).click()}
+     return
+    }
+    if(e.repeat&&!['back','ahead','rewind','skip','bigger','smaller','zoomIn','zoomOut'].includes(action)){e.preventDefault();return}
    if(action==='insert'&&e.target.tagName==='BUTTON'&&keyboardFocus&&e.key==='Enter')return;
    if(['lens','solo','play'].includes(action))held.set(e.code,action);
    e.preventDefault();
@@ -2352,6 +2384,10 @@ function bind(){
    $(action)?.click()
   }
   window.onkeydown=e=>{
+    if(!ready&&!popup.open&&!e.isComposing){
+     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='o'){e.preventDefault();$('startFile').click();return}
+     if(e.key==='?'){e.preventDefault();$('help').click();return}
+    }
     if(window.recordsBridge){
      // Keep native button activation on the parent switch. Space and
      // Enter must not reach the embedded audio transport as well.
@@ -2405,11 +2441,10 @@ function bind(){
 async function init(){
   initIcons(el=>keys?.hint(el));theme(false);document.title='Studio'+(preview?' · Preview':'');
   clock.loop=storage('loop',true);
-  const [font]=await Promise.all([media.get(root+'font').catch(()=>null),loadPrints(),initFaces({deferDisplay:true}).catch(()=>issue('A font is unavailable.'))])
-  if(font)try{fontFile=font;await localFont(font)}catch{issue('Please reload your local typeface.')}
-  scene=botanical=createBloom()
+  await initFaces({deferDisplay:true}).catch(()=>issue('A font is unavailable.'))
+  scene={thumb(){},photos:{use(){},revision:0}}
   paletteSource(s=>s.delivery?(s===state&&window.recordsBridge?.openingPrint||previewData(s,clock.frames,clock.cover,96)):null)
-  renderInit();panel();setupBeta();tab('looks');
+  panel();setupBeta();tab('looks');
   arrangeUI();
   ui=timeline({appearance:()=>studioGraph,state:()=>state,parts:()=>scoreUI.paint(),canEdit:canArrange,applyBlock,inspect:(name,target)=>{
     if(outputMode&&target==='top'){dockSync?.();return}
@@ -2429,11 +2464,8 @@ async function init(){
     range:commitRange,changed:refreshLyrics,line:editLyric,tick:tickLyrics,panning(){if(holdSpace)panned=true;return holdSpace}},clock,album,{thumb:(...args)=>scene.thumb(...args),revision:()=>artworkRevision});
   artwork();bind();setupFiles();watchDesk();setupHelp36();
   if(!practice36)upgradeLibrary481()
-  if(practice36||new URLSearchParams(location.search).has('demo'))await openBloom(true)
-  else if(new URLSearchParams(location.search).has('rehearsal'))await official(homeId)
-  else if(!pages&&new URLSearchParams(location.search).has('master'))await official(masterId)
-  else if(!pages&&storage('track',null)===masterId)await official(masterId)
-  else await openPages()
+  bindStart()
+  try{await startup()}catch(err){warn(err)}
   if(practice36&&ready){
    document.title='Practice · Studio'
    document.body.classList.add('practice36')
@@ -2449,7 +2481,7 @@ const act=(name,fn,glyph,css='')=>{
  b.onclick=async e=>{try{await fn(e)}catch(err){warn(err)}};return b
 };
 function warn(err){
- const msg=err?.message||String(err);issue(msg);status(msg);
+ const msg=err?.message||String(err);if(!ready)$('startMessage').textContent=msg;else{issue(msg);status(msg)}
  if($('sheetDialog').open){const p=E('p','hint',msg);p.setAttribute('role','alert');$('sheetContent').append(p)}
 }
 const popup=$('sheetDialog'),body=$('sheetContent');
@@ -4132,8 +4164,16 @@ function feedback(title){
 }
 function setupHelp36(){
  guide36=installShowMe({feedback,performancePanel,
-  locate({panel,anchor,node}){
-   if(!ready||exporting||take||window.recordsBridge)return
+  locate({panel,anchor,node,press}){
+   if(exporting||take||window.recordsBridge)return
+   if(press){
+    projects('examples').then(()=>{
+     const target=body.querySelector('[data-project="'+press+'"]')
+     if(target){target.scrollIntoView({block:'center'});target.focus({preventScroll:true})}
+    }).catch(warn)
+    return
+   }
+   if(!ready&&panel!=='projects')return
    if(panel==='projects'){
     projects()
     requestAnimationFrame(()=>spotlight($(anchor==='projectMenu'?'openProject':anchor)||document.querySelector('.projectTools')))
@@ -4189,7 +4229,7 @@ function setupHelp36(){
   practice:!!practice36,
   read:()=>storage('guide36',null),save:v=>put('guide36',v),
   state:()=>({
-   bloom:isBloom(state),awaiting:state.awaitingAudio,audio:!!sourceFile&&!state.awaitingAudio,lines:state.lines.some(l=>!l.sample),scanning:nowScanning,
+   bloom:isBloom(state),edition:state.edition!=null,awaiting:state.awaitingAudio,audio:!!sourceFile&&!state.awaitingAudio,lines:state.lines.some(l=>!l.sample),scanning:nowScanning,
    chorus:state.sections.some(x=>x.type==='Chorus'),blocks:state.cues.filter(c=>!c.gap).length,
    focus:activeId(),outputs:outputMode,queue:getQueue().length,canvas:getQueue().includes('canvas')
   }),
@@ -4604,10 +4644,28 @@ async function packProject(){
  closeSheet();status('Download started · '+filename)
 }
 async function openProject(file,seq=++newTrack){
- const data=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:f=>f.name==='label'?f.originalSize<16000000:['project.json','song','art','font'].includes(f.name)&&f.originalSize<650000000});
- if(!data['project.json']||!data.song)throw Error('Choose a project collected from Studio.');
- const pack=JSON.parse(strFromU8(data['project.json'])),s=pack.state;
- if(pack.version!==1||(pack.album!==album.id&&!(pack.album===bloomId&&isBloom(s)))||!s?.settings||!Array.isArray(s.lines)||!Array.isArray(s.cues)||!s.cues.length||s.cues[0].frame!==0||s.cues.some((c,i)=>c.values.length!==6||!c.values.every(v=>Number.isInteger(v)&&v>=0&&v<5)||!Number.isInteger(c.frame)||(i&&c.frame<=s.cues[i-1].frame)))throw Error('Incompatible Studio project.');
+ let data
+ try{
+  let bytes=0
+  const seen=new Set()
+  const buffer=await file.arrayBuffer()
+  if(seq!==newTrack)return
+  data=unzipSync(new Uint8Array(buffer),{filter:f=>{
+   if(!['project.json','song','art','font','label'].includes(f.name))return false
+   if(seen.has(f.name))throw Error('Duplicate project file')
+   seen.add(f.name)
+   bytes+=f.originalSize
+   if(bytes>740000000||f.name==='project.json'&&f.originalSize>48000000)throw Error('Project too large')
+   return true
+  }})
+ }catch{throw Error('Damaged ZIP or AVS package. Try another copy.')}
+ if(!data['project.json']||!data.song?.length)throw Error('Choose a project collected from Studio.');
+ let pack
+ try{pack=JSON.parse(strFromU8(data['project.json']))}catch{throw Error('Studio project data is damaged. Try another copy.')}
+ const s=pack?.state;
+ if(!pack?.files?.song||!s||s.edition!=null&&(!Number.isInteger(s.edition)||s.edition<0||s.edition>=60)||pack.version!==1||(pack.album!==album.id&&!(pack.album===bloomId&&isBloom(s)))||!s?.settings||!Array.isArray(s.lines)||!Array.isArray(s.cues)||!s.cues.length||s.cues[0]?.frame!==0||s.cues.some((c,i)=>!Array.isArray(c?.values)||c.values.length!==6||!c.values.every(v=>Number.isInteger(v)&&v>=0&&v<5)||!Number.isInteger(c.frame)||(i&&c.frame<=s.cues[i-1].frame)))throw Error('Incompatible Studio project.');
+ for(const k of ['song','art','label','font'])if(data[k]&&!pack.files[k]?.name||pack.files[k]&&!data[k]?.length)throw Error('Incomplete Studio project. Check the '+k+' file.')
+ if(s.lines.some(l=>!l||typeof l.text!=='string'||!Number.isFinite(l.frame))||['sections','words','markers'].some(name=>s[name]!=null&&!Array.isArray(s[name])))throw Error('Invalid timeline in this Studio project.')
  if(!pack.surfaceRevision){
   for(const [k,v] of Object.entries({grain:35,flecks:70,print:40,fiber:55}))if(s.settings[k]===v)s.settings[k]=album.settings[k];
   // Older projects called the pixel sweep Ink, and index 7 was the wireframe.
@@ -4620,18 +4678,23 @@ async function openProject(file,seq=++newTrack){
   const asset=newId()
   await media.put(root+'label:'+asset,get('label'));s.recordLabel.asset=asset
  }
- await setSong(get('song'),false,{state:s,id:newId(),art:get('art'),font:get('font')},seq);
+ return setSong(get('song'),false,{state:s,id:newId(),art:get('art'),font:get('font')},seq);
 }
 async function importFiles(files){
+ const primary=files.filter(f=>/\.(avs|zip|wav|flac|mp3|mp4|aac|m4a|ogg|aif.?|opus)$/i.test(f.name)||f.type.startsWith('audio/'))
+ if(primary.length>1)return warn('Open one recording or Studio project at a time.')
+ if(!ready&&!primary.length)return warn('Choose audio, an AVS project or a compatible ZIP file.')
+ const progress=primary.length?loadingStart(primary[0].name):null
  try{
-  const remaining=[];
-  for(const f of files)if(/\.(avs|zip)$/i.test(f.name))await openProject(f);else if(f.type.startsWith('audio/')||/\.(wav|flac|mp3|mp4|aac|m4a|ogg|aif.?|opus)$/i.test(f.name))await incoming(f);else remaining.push(f);
+  const [song]=primary
+  const remaining=files.filter(f=>f!==song)
+  if(song&&!await (/\.(avs|zip)$/i.test(song.name)?openProject(song):incoming(song)))return
   for(const f of remaining){
    if(/\.(ttf|otf|woff2?)$/i.test(f.name))await handleFont(f);
    else if(f.type.startsWith('image/'))await setImage(f);
-   else{rackTab('lyrics');reviewSheet(await readSheet(f))}
+   else if(/\.(txt|lrc|srt|vtt|csv|tsv|json)$/i.test(f.name)){rackTab('lyrics');reviewSheet(await readSheet(f))}else throw Error('Unsupported file. Choose audio, a Studio project or supported media.')
   }
- }catch(e){warn(e)}
+ }catch(e){warn(e)}finally{progress?.()}
 }
 function uniqueName(base,suffix='',kind=''){
  const used=new Set(library.recent().map(p=>p.name.toLocaleLowerCase()));
@@ -4643,11 +4706,7 @@ function uniqueName(base,suffix='',kind=''){
 const newId=()=> 'project-'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
 const titleHere=()=>state.name||$('audioName').textContent;
 const noteHere=()=>library.note(trackId,titleHere(),$('audioName').textContent,{frames:clock.frames,artist:state.artist,hasAudio:!state.awaitingAudio,hasLyrics:!!state.lines.length});
-function bundledSong(){
- if(!isBloom(state))throw Error('Reopen your audio before saving a portable copy.')
- return bloomFile()
-}
-
+function bundledSong(){throw Error('Reopen your audio before saving a portable copy.')}
 function previewData(source=state,frames=clock.frames,cover=clock.cover,edge=0){
  try{
   const master=coverId(source),cfg=resolved(source,master,frames);
@@ -4657,7 +4716,7 @@ function previewData(source=state,frames=clock.frames,cover=clock.cover,edge=0){
   const context={...clock,frames,cover,range:null};
   {
    const size=edge||384
-   const proof=output(canvas(size,size),forBotanical(source)?botanical:(landscape||scene),!!cfg.settings.board?.tall,true)
+   const proof=output(canvas(size,size),forBotanical(source)?printScene(source):(landscape||scene),!!cfg.settings.board?.tall,true)
    if(cfg.settings.board)cfg.sleevePose={from:cfg.settings,progress:1}
    try{
     proof.draw(clamp(at,0,frames-1),cfg,context)
@@ -4682,10 +4741,6 @@ function queuePreview(){
 }
 async function projectPreview(item,edge=0){
  if(item.id===trackId)return previewData(state,clock.frames,clock.cover,edge)
- if(item.id===bloomId&&!item.at){
-  const original=freshSong(bloomId,960);prepare(original,960)
-  return previewData(original,960,null,edge)
- }
  {
   const saved=!edge&&await media.get(root+'preview:'+item.id);
   if(saved)return saved;
@@ -4694,6 +4749,7 @@ async function projectPreview(item,edge=0){
    const image=record.state.cover&&await media.get(root+'art:'+item.id);
    const art=image?await createImageBitmap(image):null;
    if(!forBotanical(record.state))await prepareLandscape()
+   if(record.state.edition>=30)await preparePress(record.state.edition)
    await prepareFills(record.state.settings.fills);
    const src=previewData(record.state,item.frames||clock.frames,art,edge);
    art?.close();refreshFills();
@@ -4753,14 +4809,14 @@ async function batchProjects(items,action,appearance){
   const id=item.id,here=id===trackId
   const template=item.template?await media.get(root+id):null
   let src=here?state:template?.state||(await library.recall(id)).state
-  if(!src&&id===bloomId){src=freshSong(bloomId,960);prepare(src,960)}
+
   if(!src&&item.example){src=freshSong(id,item.frames);seedEdition(src,item,item.frames);prepare(src,item.frames)}
   if(!src)throw Error('Could not read '+item.name+'. Open this project to check it.')
   const copy=structuredClone(src)
   if(action==='copy'){
    const key=newId()
    copy.name=uniqueName(item.name||src.name,' copy')
-   const file=template?.song||(here?sourceFile:id===bloomId?await bloomFile():item.example?(await prepareEdition(id))?.file:await media.get(root+'audio:'+id))
+   const file=template?.song||(here?sourceFile:item.example?(await prepareEdition(id))?.file:await media.get(root+'audio:'+id))
    if(!file)throw Error('Missing audio for '+item.name)
    await media.put(root+'audio:'+key,file)
    for(const kind of ['art','font','preview']){
@@ -4781,10 +4837,11 @@ async function batchProjects(items,action,appearance){
 }
 async function projects(mode){
  await warmEditions()
- if(!ready||exporting||take)return;
- saveDesk(true);noteHere();sheet('Project Library');
+ if(exporting||take)return;
+ if(ready){saveDesk(true);noteHere()}
+ sheet('Project Library');
  projectPanel({
-  playbackBadge,body,button:act,id:trackId,name:titleHere(),library,warn,hasArt:!!artFile,cover:!!state.cover,
+  playbackBadge,body,button:act,id:trackId,name:ready?titleHere():'',library,warn,closeProject,hasArt:!!artFile,cover:!!state.cover,
   bloomId,examples:editionCatalog(),isEdition,openEdition,read:storage,write:put,
   batch:batchProjects,saved:()=>stylings.saved(),
   bundledTests:[homeId],
@@ -5141,10 +5198,10 @@ function setupBeta(){
  grip.ondblclick=()=>{resizeWave(0);put('audioHeight',0)};
  grip.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){resizeWave($('wave').clientHeight+(e.key==='ArrowUp'?12:-12));e.stopPropagation();e.preventDefault()}};
  // iPadOS Files may grey out custom extensions before Studio can validate them.
- if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))$('projectFile').removeAttribute('accept')
+ if(touchFiles)$('projectFile').removeAttribute('accept')
  for(const k of ['projectFile','imageFile','sheetFile'])$(k).onchange=e=>{
   const files=Array.from(e.target.files);e.target.value=''
-  if(k==='projectFile'&&files.some(f=>!/\.(avs|zip)$/i.test(f.name)))return warn('Choose a Studio project (.avs or .zip).')
+  if(!files.length)return
   importFiles(files)
  };
  bindSheet();
@@ -5172,8 +5229,8 @@ function setupBeta(){
 
 init().catch(err=>{
  console.error(err)
- $('busy').textContent=pages?'Studio could not start. Refresh the page.':'Studio could not start. '+err.message
- if(pages){const demo=E('a','',' Open demo');demo.href='?demo';$('busy').append(demo)}
+ $('busy').hidden=false;$('startMessage').textContent='Studio failed to initialize. '+err.message; $('busy').textContent=pages?'Studio could not start. Refresh the page.':'Studio could not start. '+err.message
+
 });
 
 // Local, same-page module API for trusted automation. No server endpoint,
@@ -5200,23 +5257,40 @@ export const studio=Object.freeze({
 
 import {conform,flowMap} from './modules/arrangement.js'
 import {editions,defaultsFor,isEdition,colors,plate,print as editionPrint} from './modules/editions.js'
+import {preparePress,warmPress,createPrintSurface} from './modules/press.js'
 const stock=editions()
 function seedEdition(s,a,n=clock.frames){
  s.edition=a.edition;s.name=a.name;s.artist=a.by
- Object.assign(s.settings,defaultsFor(a.edition),{caption:!!a.lines.length,lyricMode:true,place:'flat',lyricMotion:[2,3,8].includes(a.edition)?'karaoke':[0,9,12].includes(a.edition)?'press':'hold',size:45,lift:0,texture:22,flecks:0,print:4,wiggle:0})
+ Object.assign(s.settings,defaultsFor(a.edition),{face:a.faceIndex,caption:!!a.lines.length,lyricMode:true,place:'flat',lyricMotion:[2,3,8].includes(a.edition-30)?'karaoke':[0,9,12].includes(a.edition-30)?'press':'hold',size:45,lift:0,texture:22,flecks:0,print:4,wiggle:0})
  s.sections=['Intro','Verse','Chorus','Outro'].map((label,i)=>newPart(s,label,Math.floor(i*n/4),Math.floor((i+1)*n/4)))
  s.lines=a.lines.map((text,i)=>({text,id:a.id+'-line-'+i,frame:Math.floor(n*(i+.4)/5),end:Math.floor(n*(i+1.35)/5)}))
 }
 // This identifier belongs exclusively to the bundled recording. Replacements
 // and user imports receive independent IDs and never inherit the stock analysis.
+async function backgroundAnalysis(data){
+ // Copy just the analysis channels. Never detach the live AudioBuffer.
+ if(typeof Worker==='undefined'||data.duration<4||data.length>12000000)return analyze(data)
+ let worker
+ try{
+  worker=new Worker(new URL('./modules/analysis-worker.js',import.meta.url),{type:'module'})
+  const channels=Array.from({length:Math.min(2,data.numberOfChannels)},(_,k)=>data.getChannelData(k).slice())
+  return await new Promise((ok,fail)=>{
+   worker.onmessage=e=>e.data.N?ok(e.data):fail()
+   worker.onerror=e=>{e.preventDefault();fail()}
+   worker.onmessageerror=fail
+   worker.postMessage({channels,duration:data.duration,sampleRate:data.sampleRate},channels.map(x=>x.buffer))
+  })
+ }catch{return analyze(data)}finally{worker?.terminate()}
+}
 async function decodeRecording(file,id){
  const result=await clock.decode(file)
- const key=id===masterId&&file.size===67450538?root+'analysis:8203502663ab486e:v1:'+result.data.sampleRate:null
+ const key=id===masterId&&file.size===67450538?root+'analysis:8203502663ab486e:v1:'+result.data.sampleRate:
+  isEdition(id)?root+'analysis:'+id+':'+file.size+':v1:'+result.data.sampleRate:null
  const cached=key&&await media.get(key).catch(()=>null)
  const n=Math.ceil(result.duration*24)
  if(cached?.N===n&&cached.xy?.length===n*240&&cached.bands?.length===80*n&&cached.levels?.length===5*n)result.features=cached
  else{
-  result.features=await analyze(result.data)
+  result.features=await backgroundAnalysis(result.data)
   if(key)media.put(key,result.features).catch(()=>{})
  }
  result.beats=pulseGrid(result.attacks,Math.ceil(result.duration*24),24)
@@ -5232,13 +5306,14 @@ function prepareEdition(id){
  const a=stock.find(x=>x.id===id)
  const job=(async()=>{
   if(!a){
-   const file=id===bloomId?await bloomFile():await media.get(root+'audio:'+id)
+   const file=await media.get(root+'audio:'+id)
    return file?{file,decoded:await decodeRecording(file,id)}:null
   }
-  const res=await fetch(new URL('../albums/editions/'+(a.edition===28?'undertow':a.edition)+'.mp3',import.meta.url))
+  const track=a.recording
+  const [,res]=await Promise.all([a.prepare(),fetch(new URL('../albums/editions/'+(track===28?'undertow':track)+'.mp3',import.meta.url))])
   if(!res.ok)throw Error('Missing example recording')
   const file=new File([await res.blob()],a.title+'.mp3',{type:'audio/mpeg'})
-  return {file,decoded:await decodeRecording(file)}
+  return {file,decoded:await decodeRecording(file,id)}
  })()
  if(nextRecordings.size>=2)nextRecordings.delete(nextRecordings.keys().next().value)
  nextRecordings.set(id,job)
@@ -5248,7 +5323,10 @@ function prepareEdition(id){
 async function openEdition(id,reset=false,seq=++newTrack){
  if(trackId===id&&!reset){closeSheet();return}
  if(reset)nextRecordings.delete(id)
- const entry=id===trackId?{file:sourceFile}:await prepareEdition(id)
+ const end=window.recordsBridge?null:loadingStart(stock.find(x=>x.id===id)?.title||'example')
+ let entry
+ try{entry=id===trackId?{file:sourceFile}:await prepareEdition(id)}
+ finally{end?.()}
  if(!entry||seq!==newTrack)return
  nextRecordings.delete(id);closeSheet()
  await setSong(entry.file,false,{id,reset,local:!!window.recordsBridge,decoded:entry.decoded},seq)
@@ -5257,7 +5335,7 @@ function editionCatalog(){
  return editions().map(a=>{
   const saved=a.id===trackId?state:editionCache.get(a.id)
   if(saved){
-   a.title=a.song=a.name=saved.name;a.by=saved.artist||a.by
+   a.title=a.song=a.name=saved.name;a.by=saved.artist??a.by
    a.proof=edge=>{
     const master=coverId(saved),cfg=resolved(saved,master,a.frames),b=cfg.settings.board
     const zoom=localFrame(saved,master,'Zoom')/100
@@ -5276,7 +5354,7 @@ function editionCatalog(){
 }
 const editionCache=new Map()
 async function warmEditions(){
- const known=library.recent().filter(x=>x.id!=='edition-28'&&isEdition(x.id)&&x.id!==trackId&&!editionCache.has(x.id))
+ const known=library.recent().filter(x=>isEdition(x.id)&&x.id!==trackId&&!editionCache.has(x.id))
  await Promise.all(known.map(async x=>{const r=await library.recall(x.id);if(r.state){await preparePrint(r.state.settings.sleevePattern).catch(()=>{});editionCache.set(x.id,r.state)}}))
 }
 function syncEdition(){
@@ -5291,13 +5369,40 @@ function syncEdition(){
   const row=E('div','section');row.append(E('b','','Artwork'),act('Reset',()=>{before();delete state.settings.sleevePattern;Object.assign(state.settings,defaultsFor(state.edition),{signal:0,artPaper:-1,artInk:-1,artAccent:-1});state.cover=false;save();mark();sync()},'reset'))
   box.append(row)
   const picker=E('select');picker.id='printDesign';picker.setAttribute('aria-label','Cover Design')
-  designs.forEach((name,k)=>picker.add(new Option(name,k)))
-  picker.onchange=()=>{
+  designs.forEach((name,k)=>picker.add(new Option(i>=30&&k===0?stock[i-30].title:name,k)))
+  picker.onchange=async()=>{
+   const design=+picker.value,base=state
+   if(design>=1&&design<=4)try{await oldPrints()}catch(e){syncEdition();return warn(e)}
+   if(base!==state||design!==+picker.value)return
    before();delete state.settings.sleevePattern;state.cover=false
    Object.assign(state.settings,{design:+picker.value,showMotif:1,signal:0})
    save();mark();sync();queuePreview()
   }
   box.append(picker)
+  if(i>=30){
+   const a=stock[i-30],help=E('details','printMethod')
+   help.append(E('summary','','How it’s made'),E('p','',a.method+' The title uses '+a.face+'. Toggle Typography and Illustration to inspect the layers.'))
+   const song=E('input');song.type='file';song.accept=$('audioFile').accept;song.hidden=true
+   song.onchange=async()=>{
+    const file=song.files[0];song.value=''
+    if(!file||i!==state.edition||!ready||take||exporting)return
+    const done=loadingStart(file.name)
+    try{
+     const copy=structuredClone(state)
+     copy.lines=[];copy.words=[];copy.sections=[];copy.sheetDraft='';copy.sourceText=''
+     copy.name=file.name.replace(/\.[^.]+$/,'')||copy.name
+     copy.artist='';copy.range=null;delete copy.coverFrame
+     const id=newId(),seq=++newTrack
+     const decoded=await decodeRecording(file,id)
+     if(seq!==newTrack)return
+     const linked=conform(copy,clock.frames,Math.ceil(decoded.duration*24))
+     if(await setSong(file,false,{id,state:linked,decoded,art:artFile,font:fontFile},seq))
+      status('New project created with this design')
+    }catch(e){warn(e)}finally{done()}
+   }
+   help.append(act('Use with My Song',()=>song.click(),'wave'),song)
+   box.append(help)
+  }
   const printCurrent=act('Print Timeline Pattern',async()=>{
    const v=stylings.sync()
    if(!v.styled)return status('Choose a Timeline Color First')
@@ -5315,7 +5420,7 @@ function syncEdition(){
   }
   const swatches=E('div','editionSwatches')
   for(let n=0;n<6;n++){
-   const key=(i+n*7)%30,[paper,ink,accent]=colors(key)
+   const key=(i>=30?30:0)+(i+n*7)%30,[paper,ink,accent]=colors(key)
    const b=act('',()=>{before();Object.assign(state.settings,{palette:key,artPaper:-1,artInk:-1,artAccent:-1});state.settings.signal=0;albumPalette(state,clock.cover);save();ui?.graph();mark();syncEdition();updateInks();queuePreview()})
    b.setAttribute('aria-label','Palette '+(n+1));b.dataset.ink=key;b.style.background='linear-gradient(120deg,'+paper+' 44%,'+ink+' 44% 76%,'+accent+' 76%)';swatches.append(b)
   }
@@ -5341,18 +5446,18 @@ function syncEdition(){
   const opt=new Option('Timeline Pattern','');opt.disabled=true;$('printDesign').add(opt);$('printDesign').value=''
  }
  for(const text of box.querySelectorAll('[data-jacket]'))if(document.activeElement!==text)text.value=state[text.dataset.jacket]||''
- $('songTitle').textContent=state.name;$('projectTitle').textContent=state.artist||album.title
+ $('songTitle').textContent=state.name;$('projectTitle').textContent=state.artist||(state.edition!=null?'':album.title)
  for(const b of box.querySelectorAll('[data-ink]'))pressed(b,+b.dataset.ink===s.palette)
  for(const b of box.querySelectorAll('[data-layer]'))pressed(b,!!s[b.dataset.layer])
  for(const d of document.querySelectorAll('[data-edition-key]')){
   d.nextSibling.textContent=d.value=s[d.dataset.editionKey];d.syncFill()
-  if(['response','depth'].includes(d.dataset.editionKey))d.parentElement.hidden=!!s.sleevePattern||!s.design||(d.dataset.editionKey==='depth'?![1,5,6,7,8,9,10].includes(s.design):![1,2,4,8,11,13,14,15,16].includes(s.design))
+  if(['response','depth'].includes(d.dataset.editionKey))d.parentElement.hidden=!!s.sleevePattern||(!(i>=30&&!s.design)&&(!s.design||(d.dataset.editionKey==='depth'?![1,5,6,7,8,9,10].includes(s.design):![1,2,4,8,11,13,14,15,16].includes(s.design))))
  }
 }
 import {masterId,recordedFrames,legacyTest} from './modules/legacy.js'
 const homeId='american-fable-02-210'
 // Membership belongs to a library entry, never to its duplicates or recovery snapshots.
-const listed=id=>!retiredFactory(id)&&storage('records.include.'+id,id===bloomId||id===masterId||id===storage('primary27',masterId)||pages&&id===storage('pagesFable',''))===true
+const listed=id=>id!==bloomId&&!retiredFactory(id)&&storage('records.include.'+id,id===masterId||id===storage('primary27',masterId)||pages&&id===storage('pagesFable',''))===true
 const include=(id,on)=>put('records.include.'+id,!!on)
 // Only the old test entries are retired. The audio, history and raw projects
 // remain available through Trash. Restoring a card is a permanent opt-in.
@@ -5368,15 +5473,69 @@ function upgradeLibrary481(){
 }
 // Private projects remain in the browser's existing media store. A stale
 // pointer must never reset an edit to the factory defaults or block startup.
-async function openPages(){
- const id=storage('pagesProject',storage('track',bloomId))
- if(id===bloomId||retiredFactory(id))return openBloom(true)
- if(!isEdition(id)&&library.recent().some(x=>x.id===id&&!x.template)){
-  const file=await media.get(root+'audio:'+id).catch(()=>null)
-  if(file)return setSong(file,false,{id,local:true})
-  if(id===storage('pagesFable',''))put('pagesFable',null)
+function workspaceReady(on){
+ document.body.classList.toggle('vacant',!on)
+ $('startStudio').hidden=on
+ for(const el of document.querySelectorAll('main>aside,#deck,#stage>:not(#startStudio),#collect,#undo,#redo,#recordsOpen,#mapSong,#exportOpen,#information,#sideToggle'))el.inert=!on
+ if(!on){clock.duration=0;$('busy').hidden=true}
+}
+function bindStart(){
+ workspaceReady(false)
+ $('startFile').onclick=()=>$('projectFile').click()
+ $('startLibrary').onclick=()=>projects().catch(warn)
+ $('startExamples').onclick=()=>projects('examples').catch(warn)
+ for(const el of $('startStudio').querySelectorAll('button'))el.disabled=false
+}
+let pressWarm=false,pendingLoad=0
+function loadingStart(name){
+ const ticket=++pendingLoad,txt='Opening '+name+'…'
+ const feedback=popup.open&&body.querySelector('.libraryHint')
+ if(feedback)feedback.textContent=txt
+ else if(!ready)$('startMessage').textContent=txt
+ else status(txt)
+ return ()=>{if(ticket===pendingLoad&&$('startMessage').textContent===txt)$('startMessage').textContent=''}
+}
+async function closeProject(){
+ if(!ready||exporting||take||window.recordsBridge)return
+ saveDesk(true);await library.flush();await library.versions.flush()
+ if($('collect').dataset.save==='warning'&&!confirm('Local storage may be incomplete. Close without downloading a copy?'))return
+ ++newTrack;pause();cancelScan();closeSheet()
+ put('session48',null);put('track',null);put('pagesProject',null)
+ try{sessionStorage.removeItem(root+'working')}catch{}
+ const u=new URL(location.href)
+ for(const k of ['master','practice','demo','project','example','rehearsal'])u.searchParams.delete(k)
+ window.history.replaceState(null,'',u)
+ location.reload()
+}
+async function startup(){
+ const params=new URLSearchParams(location.search)
+ // A recorded intent is separate from the pre-48.26 last-used and demo keys.
+ for(const k of ['pagesProject','track'])if(storage(k,null)===bloomId||retiredFactory(storage(k,null)))put(k,null)
+ if(practice36)return openEdition(stock[0].id)
+ if(params.has('rehearsal'))return official(homeId)
+ if(!pages&&params.has('master'))return official(masterId)
+ let working
+ try{working=sessionStorage.getItem(root+'working')}catch{}
+ const explicit=params.get('project')||params.get('example')
+ const nav=performance.getEntriesByType('navigation')[0]?.type
+ const recovery=storage('session48',null)
+ const resumeTab=(nav==='reload'||nav==='back_forward')&&working
+ const id=explicit||resumeTab||recovery
+ if(!id||id===bloomId||retiredFactory(id))return
+ if(!explicit&&!resumeTab&&recovery){
+  const el=$('startMessage')
+  el.textContent='An unfinished session is available. '
+  el.append(act('Recover',()=>{el.textContent='';resume(id).catch(warn)}),act('Dismiss',()=>{put('session48',null);el.replaceChildren()}))
+  return
  }
- await openBloom(true)
+ return resume(id)
+}
+async function resume(id){
+ if(isEdition(id))return openEdition(id)
+ if(id===homeId||id===masterId&&!pages)return official(id)
+ const item=library.recent().find(x=>x.id===id&&!x.template)
+ if(!item||!await media.get(root+'audio:'+id))throw Error('Project unavailable on this device. Open a saved copy from Files.')
+ return switchProject(id)
 }
 function rehearsalSilence(){
  // Same 210-second, mono 8-bit silence as the offline rehearsal.
@@ -5418,7 +5577,7 @@ async function official(id=masterId,seq=++newTrack){
   const seed=await fetch(new URL('../albums/american-fable/seed.private.json',import.meta.url),{cache:'no-store'})
   if(!seed.ok)throw Error('The private project is missing. Extract the full Studio folder.')
   const pack=await seed.json()
-  if(pack.version!==1||pack.album!==album.id||pack.frames!==recordedFrames||!pack.state?.settings)throw Error('Check the private project and recording.')
+  if(!pack.version!==1||pack.album!==album.id||pack.frames!==recordedFrames||!pack.state?.settings)throw Error('Check the private project and recording.')
   s=pack.state
  }else s=recorded?master(freshSong(id,recordedFrames)):rehearse(freshSong(id,5040))
  const file=new File([await res.blob()],recorded?'American Fable.wav':'American Fable · Untimed.wav',{type:'audio/wav'})
@@ -5437,11 +5596,12 @@ async function replaceSong(file){
   if(primary)put('primary27',id)
  }
  if(trackId===id&&state.lines.length){
-  if(state.lines.some(x=>x.locked||x.pin)){status('Timing scaled in copy · review locked lines');return}
+  if(state.lines.some(x=>x.locked||x.pin)){status('Timing scaled in copy · review locked lines');return true}
   state.conforming=true;startScan(sheetText(state))
  }
+ return trackId===id
 }
-function incoming(file){return state.awaitingAudio?replaceSong(file).catch(warn):setSong(file)}
+function incoming(file){return ready&&state.awaitingAudio?replaceSong(file).catch(warn):setSong(file,false,{id:newId(),importAudio:true})}
 // Song Map. The section index stays visible while the right pane changes.
 // Navigation uses the same frame IDs and Look links as the editor.
 function mapSong(){
@@ -5466,12 +5626,12 @@ function mapSong(){
  function outside(e){if(!sourceMenu.contains(e.target))sourceMenu.open=false}
  popup.addEventListener('click',outside)
 
- for(const [id,title] of [[masterId,'American Fable'],[bloomId,'Night Bloom']]){
+ for(const [id,title] of [[masterId,'American Fable']]){
   const localId=pages&&id===masterId?storage('pagesFable',masterId):id
   const pickFile=pages&&id===masterId&&!library.recent().some(x=>x.id===localId)
   const source=act(pickFile?title+'…':title,()=>{
    if(pickFile){closeSheet();return $('projectFile').click()}
-   return id===bloomId?switchProject(id):official(localId)
+   return official(localId)
   })
   if(pickFile)label(source,'Open American-Fable.avs from this device')
   source.setAttribute('aria-pressed',String(trackId===localId))
@@ -5484,12 +5644,6 @@ function mapSong(){
   }
   const item=library.recent().find(x=>x.id===localId)
   duration(trackId===localId?clock.duration:item?.frames/24||(!pickFile&&id===masterId?recordedFrames/24:0))
-  if(id===bloomId&&time.textContent==='—'){
-   const probe=new Audio()
-   probe.preload='metadata'
-   probe.onloadedmetadata=()=>duration(probe.duration)
-   probe.src=bloomURL
-  }
   sources.append(source)
  }
  function tool(glyph,tip,fn){
@@ -5802,14 +5956,18 @@ document.addEventListener('fullscreenchange',()=>{icon($('window36'),document.fu
 station36(0,false)
 let recordsPage
 function loadPage34(){
- return recordsPage??=fetch(new URL('./records.html',import.meta.url)).then(r=>{if(!r.ok)throw Error('Records unavailable');return r.text()}).catch(()=>{recordsPage=null;return null})
+ return recordsPage??=fetch(new URL('./records.html?v=4826-press',import.meta.url)).then(r=>{if(!r.ok)throw Error('Records unavailable');return r.text()}).catch(()=>{recordsPage=null;return null})
 }
 function warmRecords(){
+ if(!ready||document.hidden)return
  loadPage34()
- if(!window.recordsBridge&&!clock.playing&&!exporting){wax();if(ready)warmEditions().catch(()=>{})}
+ if(ready&&!window.recordsBridge&&!clock.playing&&!exporting){wax();warmEditions().catch(()=>{})}
 }
-if(window.requestIdleCallback)requestIdleCallback(warmRecords,{timeout:1700})
-else setTimeout(warmRecords,500)
+$('recordsOpen').addEventListener('pointerenter',e=>{
+ if(!ready||e.pointerType==='touch'||window.recordsBridge)return
+ warmRecords()
+ if(!navigator.connection?.saveData)warmPress().catch(()=>{})
+})
 $('recordsOpen').onclick=async()=>{
  finishRail()
  stylings.close();guides?.dismiss()
@@ -5826,11 +5984,11 @@ $('recordsOpen').onclick=async()=>{
  let autoRun=!clock.playing
  if(autoRun)clock.ctx?.resume()
  const frame=E('iframe');frame.id='recFrame';frame.title='Records';frame.allow='fullscreen; autoplay'
- await warmEditions()
+ const loadRecords=loadPage34()
+ await Promise.all([warmEditions(),warmPress()])
  const examples=editionCatalog()
  const items=[{id:trackId,name:titleHere(),frames:clock.frames},...library.recent().filter(x=>listed(x.id)&&!x.template&&!x.id.startsWith('template-'))]
  const albums=[]
- const loadRecords=loadPage34()
  for(const x of items){
   if(albums.some(a=>a.id===x.id))continue
   if(isEdition(x.id)){if(x.id===trackId)albums.push(examples.find(a=>a.id===trackId));continue}

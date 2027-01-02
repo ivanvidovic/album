@@ -4,7 +4,7 @@ import {beside,moveBox,fitBox} from './float.js'
 import {icon,label} from './icons.js'
 
 export const catalog=[
- ['quick','Quick Tour','Explore Night Bloom in a practice copy','record'],
+ ['quick','Quick Tour','Explore a working copy of Last Stop, Nevada','record'],
  ['import','Import audio and lyrics','Create','folder'],
  ['chorus','Assign artwork to a chorus','Create','layers'],
  ['auto','Auto-animate the timeline','Create','dice'],
@@ -32,18 +32,17 @@ export function guidePlan(id,s){
  const text=s.lines?[]:[words]
  const pad=step('Choose a Look','Click a thumbnail to see the artwork change at the playhead.','#pads','look','looks','#stage')
  const drop=step('Place it on the timeline','Drag a thumbnail to the Looks track. Release at the vertical guide.','#events','block','looks','#pads')
- const art=s.bloom?step('Shape the flower','Move Outer petals or Depth. Play a few seconds to see your change in motion.','#bloomDials','art','botanical'):step('Shape the artwork','Click the sky, road or car. Adjust a slider in the panel beside it.','#screens','art','visual','#inspectOpen')
+ const art=s.edition?step('Move the illustration','Adjust Scale or Horizontal to change the crop. The lettering stays in place.','#editionTools [data-edition-key="motifScale"]','art','looks'):s.bloom?step('Shape the flower','Move Outer petals or Depth. Play a few seconds to see your change in motion.','#bloomDials','art','botanical'):step('Shape the artwork','Click the sky, road or car. Adjust a slider in the panel beside it.','#screens','art','visual','#inspectOpen')
  const records=step('Play your record','Open Records, drag the vinyl to scrub, then use this same button to return to Studio.','#recordsOpen','returned','studio')
  const exportStep=step('Review the queue','Open Export to check the file names, ranges and formats. Nothing renders until you confirm.','#exportOpen','exportOpen','outputs')
  const plans={
- quick:[pad,drop,art,
- step('Change the paper','Adjust Master Amount. Watch the grain and ink on the petals.','#masterDial','stock','surface'),
- step('Listen to the shape','Press Space to play, then choose a visualizer such as Contours.','#bank','signal','visualizers'),
- step('Return to the flower','Choose Night Bloom to bring back your arrangement.','#bank [data-signal="0"]','flower','visualizers'),
- step('Open Song Map','Open the map to inspect sections, lyrics and Looks side by side.','#mapSong','map','studio'),
- step('Jump to the chorus','Choose Chorus on the left, then click a lyric on the right to seek there.',sheet+'.partList','jump','map',sheet+'.lineList'),
- step('Compare Fixed and Motion','Play from the chorus. Switch Motion on chorus off to hold the complete line.','#bloomPhrase','fixed','type'),
- step('Bring back the movement','Turn Motion on chorus back on. Verses stay fixed while the chorus moves.','#bloomPhrase','motion','type'),
+ quick:[art,
+ step('Set the movement','Press Space to play. Adjust Motion, then listen for how Audio responds to the recording.','#editionMotion','art','motion'),
+ step('Change the paper','Adjust Master Amount to see the surface change.','#masterDial','stock','surface'),
+ step('Try a visualizer','Choose a visualizer such as Contours.','#bank','signal','visualizers'),
+ step('Return to the print','Choose the original illustration to see the cover again.','#bank [data-signal="0"]','flower','visualizers'),
+ step('Open Song Map','Inspect the sections and timed phrases together.','#mapSong','map','studio'),
+ step('Jump to a lyric','Select a section, then click a lyric to hear that part.',sheet+'.partList','jump','map',sheet+'.lineList'),
  step('Compare formats','Open Outputs and choose a different shape. Use Compare to see it beside YouTube.','#outputs','board','studio'),
  records,
  step('Save this version','Click Save to download your practice project with its audio and edits.','#collect','saved','studio'),
@@ -120,14 +119,14 @@ export function installShowMe(api){
      const {anchor,panel}=destination(i)
      steps.querySelectorAll('button').forEach(el=>el.removeAttribute('aria-current'))
      b.setAttribute('aria-current','step')
-     api.locate({panel,anchor})
+     api.locate({panel,anchor,press:r.press})
      if(['records','projects','map'].includes(panel)||innerWidth<820)hideMenu()
      else moveBox(menu,{left:12,top:Math.max(12,help.getBoundingClientRect().bottom+8)})
     })
     if(resumeGuide?.r===r&&resumeGuide.i===i)b.setAttribute('aria-current','step')
     row.append(b);steps.append(row)
    })
-   const open=button('Open '+({projects:'Project Library',records:'Records',map:'Song Map'}[r.panel]||r.panel[0].toUpperCase()+r.panel.slice(1)),null,()=>{hideMenu();api.locate(r)})
+   const open=button(r.press?'Find in Examples':'Open '+({projects:'Project Library',records:'Records',map:'Song Map'}[r.panel]||r.panel[0].toUpperCase()+r.panel.slice(1)),null,()=>{hideMenu();api.locate(r)})
    open.className='locate'
    card.append(back,make('small','category',r.section),make('h3','',r.title),steps,make('p','check',r.tip),open)
    steps.insertAdjacentHTML('beforebegin',example(r))
@@ -193,7 +192,7 @@ export function installShowMe(api){
    for(const [key,name,section,glyph] of catalog){
     if(q&&!(name+' '+section).toLowerCase().includes(q))continue
     if(key!=='quick'&&group!==section){group=section;list.append(make('small','category',section))}
-    add(name,glyph,()=>key==='quick'?practice(key):start(key),key==='quick'?'Practice · Night Bloom':'')
+    add(name,glyph,()=>key==='quick'?practice(key):start(key),key==='quick'?'Practice · Last Stop, Nevada':'')
    }
    if(!q||'keyboard shortcuts'.includes(q))add('Keyboard Shortcuts','keyboard',()=>$('help').click(),'?')
    if(!q||'about studio'.includes(q))add('About Studio','tour',()=>$('information').click())
@@ -321,7 +320,7 @@ export function installShowMe(api){
   schedule()
  },true)
  document.addEventListener('change',e=>{
-  if(e.target.closest('#localRows,#bloomDials'))notify('art')
+  if(e.target.closest('#localRows,#bloomDials,#editionTools,#editionMotion'))notify('art')
   if(e.target.closest('#surface'))notify('stock')
   if(e.target.matches('#outputDock [data-axis]'))notify('framed')
  },true)

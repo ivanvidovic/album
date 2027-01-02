@@ -4,6 +4,19 @@
 <link rel="stylesheet" href="src/interface/vinyl.css">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio</title>
+<script type="importmap">
+{
+  "imports": {
+    "./src/interface/recipes.js": "./src/interface/recipes.js?v=4826-press",
+    "./src/interface/show-me.js": "./src/interface/show-me.js?v=4826-press",
+    "./src/interface/projects.js": "./src/interface/projects.js?v=4826-press",
+    "./src/interface/tide.js": "./src/interface/tide.js?v=4826-press",
+    "./src/modules/editions.js": "./src/modules/editions.js?v=4826-press",
+    "./src/engine/audio.js": "./src/engine/audio.js?v=4826-press",
+    "./albums/night-bloom/project.js": "./albums/night-bloom/project.js?v=4826-press"
+  }
+}
+</script>
 <script>if(location.pathname.split('/').includes('preview'))document.documentElement.setAttribute('data-studio-preview','')</script>
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./src/interface/style.css">
@@ -19,8 +32,8 @@
 body.bloom #inspectOpen,body.bloom #motionDials [data-key="sky"],body.bloom #wiggleDials,body.bloom #heldMotion,body.bloom #movement,body.bloom #motionDials,body.bloom #motionDials~hr,body.bloom #inspectOpen~.section,body.bloom #materials,body.bloom #typePlace{display:none!important}
 body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .pad .patch canvas{height:100%;object-fit:cover}
 #bloomPanel{margin-top:14px} #bloomPhrase{width:100%;margin:8px 0}
-</style><link rel="stylesheet" href="./src/interface/layout.css"><link rel="stylesheet" href="./src/interface/motion-review.css"><link rel="stylesheet" href="./src/interface/type-studio.css"><link rel="stylesheet" href="./src/interface/colors.css"></head>
-<body>
+</style><link rel="stylesheet" href="./src/interface/layout.css?v=4826-press"><link rel="stylesheet" href="./src/interface/motion-review.css"><link rel="stylesheet" href="./src/interface/type-studio.css"><link rel="stylesheet" href="./src/interface/colors.css"><link rel="stylesheet" href="./src/interface/start.css"></head>
+<body class="vacant">
 <div id="tour" hidden></div>
 <header class="bar">
   <div class="signature mono">
@@ -30,7 +43,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
       <i></i><button id="undo" data-icon="undo" title="Undo · Ctrl Z"></button><button id="redo" data-icon="redo" title="Redo · Ctrl Shift Z"></button>
     </div>
     <div id="songMeta">
-      <div class="identity"><b id="songTitle">Night Bloom</b><span id="projectTitle">Soft Relay</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
+      <div class="identity"><b id="songTitle">Album Visualizer Studio</b><span id="projectTitle"></span><small id="pending28" hidden>◷ Awaiting audio</small></div>
       <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.26</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
     </div>
   </div>
@@ -84,7 +97,16 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
       <button id="independentLocal">Edit Per Piece</button></div>
     </section>
     <button id="escape" data-icon="collapse" title="Exit full screen · Esc"></button>
-    <div id="busy" role="status">Loading artwork…</div>
+    <div id="busy" role="status" hidden></div>
+    <div id="startStudio" aria-label="Start a project">
+     <div><div class="startActions">
+      <button id="startFile" data-icon="folder" disabled>Open File</button>
+      <button id="startLibrary" data-icon="grid36" disabled>Browse Library</button>
+     </div>
+     <p>Drop audio or a Studio project here.</p>
+     <button id="startExamples" disabled>Explore Examples <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 3 5 5-5 5"/></svg></button></div>
+     <output id="startMessage" aria-live="polite"></output>
+    </div>
   </section>
   <aside aria-label="Inspector">
     <div class="inspectorHead">
@@ -105,7 +127,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
     <div class="rack">
       <section id="looks" role="tabpanel">
         <div id="editionTools" hidden></div>
-        <div class="section"><b id="albumName">Night Bloom</b><span class="subtle mono">1–6</span></div>
+        <div class="section"><b id="albumName"></b><span class="subtle mono">1–6</span></div>
         <div class="shelfSwitch"><div id="lookGroups"></div><button id="saveLook" data-icon="add" title="Save current arrangement · Custom"></button></div>
         <div class="pads" id="pads"></div><div id="otherPads" class="pads" hidden></div>
         <div class="padHint" id="padHint">Drag to Looks · Click to apply</div>
@@ -229,13 +251,12 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
       <div class="track bandHead"><button class="trackName" data-icon="structure" id="newSection" title="New section · Shift M">Sections</button><button class="mini" data-icon="add" id="addSection" title="Define a song section"></button></div>
       <div class="track bandHead"><button class="trackName" data-icon="markCue" id="addMarker" title="Mark this moment · M">Markers</button><button class="mini" data-icon="noteCue" id="addNote" title="Client Note"></button></div>
       <div class="track">
-        <button id="audioOpen"  title="Open audio or drop it anywhere" class="trackName" data-icon="wave"><span><b id="audioName">Night Bloom</b><small id="audioInfo">Demo</small></span></button>
-        <button class="mini" id="demo" data-icon="reset" title="Open Night Bloom (00:40)" hidden></button>
+        <button id="audioOpen"  title="Open audio or drop it anywhere" class="trackName" data-icon="wave"><span><b id="audioName"></b><small id="audioInfo">Demo</small></span></button>
         <button class="mini" id="browse" data-icon="folder" title="Import Audio"></button>
       </div>
       <div class="track">
         <button id="looksOpen" class="trackName" data-icon="layers" title="Open Looks"><span><b>Looks</b><small id="count"></small></span></button>
-        <button class="mini" id="restore" data-icon="reset" title="Restore Night Bloom Looks · Undo to reverse" hidden></button>
+        <button class="mini" id="restore" data-icon="reset" title="Restore Looks · Undo to reverse" hidden></button>
         <button class="mini" id="clear" data-icon="clear" title="Clear changes and keep first look · Undo to restore"></button>
       </div>
       <div class="track"><button class="trackName" id="lyricsOpen" data-icon="lyrics">Lyrics</button><button class="mini" id="quickLyrics" title="Show Lyrics on Artwork"></button><button data-icon="add" class="mini" id="plusLyric" title="Add lyric here"></button></div>
@@ -256,7 +277,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
     </div></div>
   </div>
 </section>
-<input id="projectFile" type="file" accept=".avs,.zip" hidden><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<input id="projectFile" type="file" accept="audio/*,.wav,.flac,.mp3,.aiff,.m4a,.ogg,.opus,.avs,.zip" hidden><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
 <input id="sheetFile" type="file" accept=".txt,.lrc,.srt,.vtt,.pdf,.docx,.md" hidden>
 <input id="audioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" hidden>
 <input id="fontFile" type="file" accept=".woff2,.ttf,.otf,.woff" hidden>
@@ -268,6 +289,6 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
 if(location.protocol==='file:') document.getElementById('busy').textContent='Double-click Launch Studio.bat in the extracted folder to open Studio.';
 </script>
 <dialog id="sheetDialog" aria-labelledby="sheetTitle"><div class="section"><h2 id="sheetTitle"></h2><button id="sheetClose" data-icon="close" title="Close"></button></div><div id="sheetContent"></div></dialog>
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/main.js?v=4826-press"></script>
 </body>
 </html>

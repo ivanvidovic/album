@@ -123,5 +123,50 @@ export function memory() {
       tx.onabort=tx.onerror=()=>reject(tx.error);
     });
   }
-  return {get:k=>access(k,null,false),put:(k,v)=>access(k,v,true)};
+  // Some WebKit stores accept typed bytes but abort a transaction with
+  // a File, including Files in version entries. Keep native storage where
+  // possible. The fallback is local to this database, never the AVS format.
+  let bytesOnly=false
+  function unpack(record){
+    if(record?.studioBinary!==1||!Array.isArray(record.files))return record
+    const files=record.files.map(({bytes,name,type,lastModified})=>name==null?
+      new Blob([bytes],{type}):new File([bytes],name,{type,lastModified}))
+    for(const [path,index] of record.paths){
+      if(!path.length)return files[index]
+      let dst=record.value
+      for(const field of path.slice(0,-1))dst=dst[field]
+      dst[path.at(-1)]=files[index]
+    }
+    return record.value
+  }
+  async function put(key,value){
+    let error
+    if(!bytesOnly){
+      try{return await access(key,value,true)}
+      catch(e){if(e?.name==='QuotaExceededError')throw e;error=e}
+    }
+    const items=[],paths=[]
+    function collect(v,path){
+      if(v instanceof Blob){
+        let i=items.indexOf(v)
+        if(i<0)i=items.push(v)-1
+        paths.push([path,i])
+        return null
+      }
+      if(Array.isArray(v))return v.map((x,i)=>collect(x,[...path,i]))
+      if(v&&Object.getPrototypeOf(v)===Object.prototype)
+        return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,collect(x,[...path,k])]))
+      return v
+    }
+    const shell=collect(value,[])
+    if(!items.length){
+      if(!bytesOnly)throw error
+      return access(key,value,true)
+    }
+    const files=await Promise.all(items.map(async f=>({bytes:await f.arrayBuffer(),type:f.type,name:f.name,lastModified:f.lastModified})))
+    const result=await access(key,{studioBinary:1,value:shell,paths,files},true)
+    bytesOnly=true
+    return result
+  }
+  return {get:async k=>unpack(await access(k,null,false)),put}
 }
