@@ -68,6 +68,11 @@ function weightRange(face){
 }
 async function loadUIFace(i){
  const [file,name,,family]=faces[i]
+ // Studio and Records get both faces in their first stylesheet. Reuse that
+ // exact face for controls, previews, glyph measurement and canvas output.
+ const declared=[...document.fonts].find(face=>face.family===family)
+ if(declared)return declared.load()
+ // Standalone renderers and older shells may not have the shared sheet.
  const url=new URL('./'+file+'.woff2',import.meta.url)
  const face=new FontFace(family,'url("'+url.href+'") format("woff2")',{weight:weightRange(faces[i])})
  let timer

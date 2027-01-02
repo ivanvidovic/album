@@ -18,7 +18,9 @@ const output=document.querySelector('.bar .outputCommands')
 const bar=output.closest('.bar')
 const align=()=>bar.style.setProperty('--out-width',output.offsetWidth+'px')
 new ResizeObserver(align).observe(output)
-uiFaces.finally(()=>{
+// Let the browser finish matching the actual page text before measuring
+// the toolbar. This does not wait for album media or optional design faces.
+uiFaces.then(()=>document.fonts.ready).then(()=>{
  align()
  root.removeAttribute('data-typesetting')
 })

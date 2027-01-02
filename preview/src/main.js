@@ -5946,7 +5946,7 @@ document.addEventListener('fullscreenchange',()=>{icon($('window36'),document.fu
 station36(0,false)
 let recordsPage
 function loadPage34(){
- return recordsPage??=fetch(new URL('./records.html?v=4826-press',import.meta.url)).then(r=>{if(!r.ok)throw Error('Records unavailable');return r.text()}).catch(()=>{recordsPage=null;return null})
+ return recordsPage??=fetch(new URL('./records.html?v=4826-ui2',import.meta.url)).then(r=>{if(!r.ok)throw Error('Records unavailable');return r.text()}).catch(()=>{recordsPage=null;return null})
 }
 function warmRecords(){
  if(!ready||document.hidden)return

@@ -1,6 +1,7 @@
-<!doctype html><html lang="en" data-theme="data-initial-tone"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Studio · Records</title><style>*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+<!doctype html><html lang="en" data-theme="data-initial-tone"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Studio · Records</title>
+<link rel="stylesheet" href="assets/fonts/studio-ui.css?v=4826-ui2"><style>*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-:root{--night:100%;color-scheme:dark}:root[data-theme=light]{--night:0%;color-scheme:light}html,body{background:transparent}body{margin:0;overflow:hidden;font:14px Inter,"Segoe UI",Arial;touch-action:none;overscroll-behavior:none}
+:root{--night:100%;color-scheme:dark}:root[data-theme=light]{--night:0%;color-scheme:light}html,body{background:transparent}body{margin:0;overflow:hidden;font:14px Albert,Arial,sans-serif;touch-action:none;overscroll-behavior:none}
 main{--key:#ff501f;--pad:clamp(14px,4vw,90px);--edge:color-mix(in srgb,var(--fg) 15%,transparent);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--rot));display:flex;flex-direction:column;padding:0 var(--pad);color:var(--fg);background:var(--bg);overflow:hidden;container-type:size;transition:none}
 main.turn{transition:transform .54s cubic-bezier(.35,0,.15,1),width .54s,height .54s}
 main.turn[data-mode=immerse]{transition-property:transform}
@@ -38,7 +39,7 @@ footer{border-top:1px solid var(--edge);padding:clamp(8px,1.8cqh,24px) 0 clamp(1
 section{position:relative;height:clamp(60px,9cqh,96px)}
 #info{display:grid;gap:4px;max-width:35%;min-width:0}
 #song,#album{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:2px;margin-block:-2px}
-#song{font:bold clamp(21px,2.1cqw,39px) Inter;letter-spacing:-.045em}
+#song{font:bold clamp(21px,2.1cqw,39px) Albert,Arial,sans-serif;letter-spacing:-.045em}
 #album{font-size:clamp(12px,1.04cqw,16px);color:var(--sub)}
 .transport{gap:10px}
 #play,#load{background:var(--fg);color:var(--bg);border-radius:50%}
@@ -63,7 +64,7 @@ input[type=checkbox]{width:19px;height:19px}
 #shelves{width:100%;height:70%;position:relative}
 #shelves button{height:auto;aspect-ratio:1;width:min(52cqw,53cqh);position:absolute;top:50%;left:50%;border-radius:1px;overflow:hidden;will-change:transform}
 #shelves canvas{width:100%;height:100%}
-#selection{font-family:Inter;font-weight:700;font-size:clamp(16px,2.2cqw,30px);color:var(--fg);margin:6px 0 20px}
+#selection{font-family:Albert,Arial,sans-serif;font-weight:700;font-size:clamp(16px,2.2cqw,30px);color:var(--fg);margin:6px 0 20px}
 #load{border-radius:30px;padding:0 23px}
 #cinema{z-index:6;overflow:hidden;cursor:pointer;touch-action:none}
 @keyframes reveal{from{clip-path:inset(24% 30%)}to{clip-path:inset(0)}}
@@ -107,7 +108,7 @@ body{touch-action:manipulation} #table,#shelves,#wave,#cinema{touch-action:none}
 main{--bg:color-mix(in srgb,#f1f0eb,#131414 var(--night));--fg:color-mix(in srgb,#201f1c,#f6f4ee var(--night));--sub:color-mix(in srgb,#62615c,#bbbcb9 var(--night))}
 
 
-#song,#selection{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.035em}
+#song,#selection{font-family:Albert,Arial,sans-serif;font-weight:400;letter-spacing:-.035em}
 #song{font-size:clamp(19px,2.45vw,44px)}
 #number{display:none}#switchMode{font-size:13px;padding:0 6px}
 #crate{overflow:visible;pointer-events:none}#crate>*{pointer-events:auto}
@@ -254,11 +255,11 @@ footer button{transition:scale .12s,box-shadow .15s}
 #labelTools{display:flex;justify-content:center;border-top:1px solid var(--edge);margin-top:10px;padding-top:9px;gap:4px}
 #labelTools button{font:inherit;font-size:13px;padding-inline:10px;height:35px;border-radius:6px}
 #labelTools [aria-pressed=true]{color:var(--key)}
-#pressMessage{text-align:center;font:12px/1.4 Inter,Arial,sans-serif}
+#pressMessage{text-align:center;font:12px/1.4 Albert,Arial,sans-serif}
 #cinema{inset:0;outline:0}
 #song,#album,#selection{padding-block:.15em;margin-block:0;line-height:1.15}
 #selection{margin-block:6px}
-#subtitles{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:500 15px/1.2 Albert;background:var(--bg);padding:5px 11px;border-radius:6px;pointer-events:none}
+#subtitles{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:500 15px/1.2 Albert,Arial,sans-serif;background:var(--bg);padding:5px 11px;border-radius:6px;pointer-events:none}
 #subtitles:empty{display:none}
 #jacket:focus-visible,#shelves button:focus-visible,#disc:focus-visible,#cinema:focus-visible{outline:none}
 .keys :is(#jacket,#disc,#shelves button):focus-visible{outline:2px solid var(--fg);outline-offset:4px}
@@ -288,7 +289,6 @@ header{visibility:hidden!important;pointer-events:none}
 <style>
 /* Compact, Player Study 05. Keep the same nodes for the shared passage tracks.
    The 20px lift is inside the footer bounds so it clears the screen on exit. */
-@font-face{font-family:PlayerAlbert;src:url("assets/fonts/albertsans.woff2") format("woff2");font-weight:100 900;font-display:swap}
 #stage footer,#stage #browseStrip{
  --unit:clamp(15px,calc(1.23cqw + .0246 * var(--pad)),22px);
  --side-room:calc(96px + clamp(72px,8.28vw,145px))
@@ -308,7 +308,7 @@ header{visibility:hidden!important;pointer-events:none}
  align-items:center;inset-inline:var(--side-room);max-width:none;pointer-events:none
 }
 #stage footer :is(#song,#album),#stage #browseStrip :is(#selection,#shelfArtist){
- font:630 calc(.92 * var(--unit))/1.24 PlayerAlbert,Albert,Arial,sans-serif;letter-spacing:-.038em;
+ font:630 calc(.92 * var(--unit))/1.24 Albert,Arial,sans-serif;letter-spacing:-.038em;
  min-width:0;max-width:100%;padding:0 .075em;margin:0
 }
 #stage footer #song{justify-self:end;text-align:right}
@@ -417,6 +417,11 @@ html[data-theme=light] #stage aside :is(#moods,#swaps,#designs,#stockChoices,#qu
 <script>
 'use strict';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),FPS=24;
+// The iframe has its own FontFaceSet. Resolve both families before the
+// first Player or Browse layout, including initially closed settings.
+const recordType=Promise.allSettled([
+ document.fonts.load('630 16px Albert'),document.fonts.load('400 12px DM')
+]).then(()=>document.fonts.ready)
 const host=parent.recordsBridge,albums=[]
 host.installWheel(document)
 let revision=0
@@ -4096,13 +4101,14 @@ on('exit26',()=>{
 
 const alignBar=()=>stage.style.setProperty('--head36',parent.document.querySelector('.bar').offsetHeight+'px')
 alignBar();addEventListener('resize',alignBar)
-resize();configure();details();$('wax').replaceWith(host.wax());mode(s.mode==='immerse'?'play':s.mode);
-document.fonts.ready.then(()=>{sticker(s.index);waveform()
-
+recordType.then(()=>{
+ if(!window.frameElement)return
+ resize();configure();details();$('wax').replaceWith(host.wax());mode(s.mode==='immerse'?'play':s.mode)
+ sticker(s.index);waveform()
+ if(s.auto)motion();wake()
  requestAnimationFrame(()=>{
   ready=true;host.travel()
   lastDraw=host.clock.frame;dirty=false
  })
 });
-
-if(s.auto)motion();wake();</script></html>
+</script></html>
