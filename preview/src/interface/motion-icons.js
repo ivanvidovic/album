@@ -173,9 +173,73 @@ const svgs={sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1
 function glyph(key,w=17){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width',w);s.setAttribute('height',w);s.setAttribute('viewBox','0 0 24 24');s.innerHTML='<path d="'+svgs[key]+'" fill="'+(key==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(key==='pause'?3:1.65)+'" stroke-linecap="round" stroke-linejoin="round"/>';return s}
 function ico(key,name,run){let b=btn('',run,'ico');b.title=name;b.setAttribute('aria-label',name);b.append(glyph(key));return b}
 const rest=[[.665,.467,.581,.17],[.72,.72,.72,.72],[0,.47,.44,.44,.44,.44,.44,.44,.44,.36,.45,.44],[.28,.23,.18,.54,.4,.765]]
+// Daylight specimens are drawn at device-independent resolution. Each
+// process exposes the same three paper bars through a printed disc.
+function daylightCut(i,u){
+ const c=canvas(192,192),g=c.getContext('2d'),kind=cuts[i]
+ const ink='#424540',paper='#faf9f5'
+ g.scale(4,4)
+ g.fillStyle=paper;g.fillRect(2,2,44,44)
+ g.fillStyle=ink;g.beginPath();g.arc(24,24,12,0,T);g.fill()
+ const seed=(x,y)=>{const t=Math.sin(x*135.7+y*32.9)*428.21;return t-Math.floor(t)}
+ const line=(x,y,w,h)=>g.rect(x,y,w,h)
+ const dot=(x,y,r)=>{g.moveTo(x+r,y);g.arc(x,y,r,0,T)}
+ g.save();g.beginPath();line(2,2,44,44);g.clip()
+ g.beginPath()
+ const edge=-16+u*82
+ if(kind==='cut'){
+  if(u>.49)line(0,0,48,48)
+ }else if(kind==='pixel'){
+  for(let x=0;x<9;x++)for(let y=0;y<9;y++)if(x*5+seed(x,y)*16-7<edge)line(2+x*5,2+y*5,5.1,5.1)
+ }else if(kind==='step'){
+  for(let j=0;j<4;j++)line(0,2+j*11,Math.max(0,edge+12-7*j),11)
+ }else if(kind==='ink'||kind==='spatter'||kind==='burn'){
+  const burn=kind==='burn',spray=kind==='spatter',x=burn?23:9,y=burn?25:20
+  dot(x,y,u*(burn?39:spray?53:43))
+  for(let j=0;j<(spray?47:16);j++){
+   const a=j*2.4,r=(burn?37:spray?74:42)*u*(.75+.46*seed(1,j))
+   dot(x+r*Math.cos(a),y+r*Math.sin(a),(.6+seed(2,j)*(spray?2.1:4))*Math.min(1,u*6))
+  }
+ }else{
+  for(let j=0;j<96;j++){
+   const y=j/2,n=seed(j,1),ridge=seed(Math.floor(y/4),2)
+   let x=edge
+   if(kind==='tear')x+=(24-y)*.34+6*(ridge-.5)+3*(n-.5)
+   if(kind==='brush')x+=14*(n-.5)+9*(ridge-.5)
+   if(kind==='loaded')x+=4*Math.sin(y*.58)+2*n
+   if(kind==='roller')x+=4*(n-.5)+Math.sin(y*.2)
+   if(kind==='print')x+=((y/4|0)%2?7:-3)
+   if(kind==='etch')x+=(24-y)*.58+(j%6<3?6:-4)
+   line(0,y,Math.max(0,x),.55)
+   if(kind==='roller'&&n>.5)line(x+2,y,1+3*ridge,.7)
+  }
+ }
+ g.clip();g.fillStyle=kind==='burn'?'#865238':ink;g.fillRect(0,0,48,48)
+ g.fillStyle=paper
+ for(let j=0;j<3;j++)g.fillRect(10,14+j*8,28,4)
+ g.restore()
+ g.lineWidth=1.65;g.strokeStyle=ink;g.strokeRect(2,2,44,44)
+ return c
+}
+const daylightFrames=new Map()
+const themeObserver=new MutationObserver(()=>{
+ for(const b of document.querySelectorAll('.motionTile.group2')){
+  const i=cuts.indexOf(b.dataset.value)
+  if(i>=0)showFrame([b],2,i,rest[2][i])
+ }
+})
+themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
+
 const cache=new Map()
 function iconFrame(k,i,u,idle=true){
  const key=k+'-'+i+'-'+u+'-'+idle
+ if(k===2&&document.documentElement.dataset.theme==='light'){
+  if(!daylightFrames.has(key)){
+   if(daylightFrames.size>=52)daylightFrames.delete(daylightFrames.keys().next().value)
+   daylightFrames.set(key,daylightCut(i,u))
+  }
+  return daylightFrames.get(key)
+ }
  if(cache.has(key))return cache.get(key)
  let y=[0,35,0,25][k],can=canvas(k===0?320:192,Math.round(192*(1-y/100))),g=can.getContext('2d')
 

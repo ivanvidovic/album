@@ -25,6 +25,7 @@ export function playerTracks(doc,sample){
  add('footer .opts',.46,.93,21)
  add('#rail',.48,.96,11)
 }
+export const railProgress=t=>travelCurve(t*.68,.065,.68)
 const ease=travelCurve
 const cx=r=>r.left+r.width/2,cy=r=>r.top+r.height/2
 const px=n=>n+'px'
@@ -143,7 +144,7 @@ export function passage(frame,origin,finish,station,prepare){
   const pr=rect(panel)
   const exit=narrow?innerHeight-pr.top+12:innerWidth-pr.left+12
   sample(panel,t=>{
-   const offset=exit*ease(t,.065,.68)
+   const offset=exit*railProgress(t/.68)
    return {translate:narrow?shift(0,offset):shift(offset,0)}
   })
   for(const node of editor.querySelectorAll('#viewportTools,#formats,.boardTitle,#scopeLine')){

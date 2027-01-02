@@ -905,6 +905,7 @@ function keyMenu(forceLook){
 }
 import {raster,previewSize} from './interface/pixels.js'
 function displayPixels(){
+ if(railRide)return
  if(!ready||exporting||take||window.recordsBridge||!wideOutput||!tallOutput)return
  let changed=false
  for(const [engine,right] of [[wideOutput,false],[tallOutput,true]]){
@@ -1136,6 +1137,13 @@ function renderInit(){
  deviceLevel=({auto:mobile||modeCPU?2:0,full:0,medium:1,low:3})[config]??1;
  buildOutputs();
 }
+// Retain at most one alternate scene while browsing. Reuse the original
+// canvases and GPU programs on reversal, never the previous track state.
+let outputScene,standby
+function releaseStandby(){
+ if(!standby)return
+ standby.wide.release();standby.tall.release();standby=null
+}
 function buildOutputs(onlyRight=false){
  window.recordsBridge?.release()
  const level=detail?0:storage('quality','auto')==='auto'?Math.min(2,deviceLevel):deviceLevel;
@@ -1147,10 +1155,26 @@ function buildOutputs(onlyRight=false){
   const c=canvas(w,h);c.id=id;$(id).replaceWith(c);
   return output(c,scene,tall&&board(right).tall,modeCPU)
  };
+ const swap=window.recordsBridge&&!onlyRight&&wideOutput&&tallOutput&&scene!==outputScene
+ const reuse=swap&&standby?.scene===scene&&standby.key===boardSignature()&&standby.cpu===modeCPU&&standby.level===level&&
+  ![standby.wide,standby.tall].some(o=>o.mode!=='Canvas 2D'&&o.canvas.getContext('webgl2')?.isContextLost())
+ const saved=reuse?standby:null
+ if(reuse)standby=null
+ else if(!onlyRight)releaseStandby()
+ if(swap&&[wideOutput,tallOutput].reduce((n,o)=>n+o.canvas.width*o.canvas.height,0)<=3000000){
+  standby={wide:wideOutput,tall:tallOutput,scene:outputScene,key:boardKey,cpu:modeCPU,level}
+  wideOutput=tallOutput=null
+ }
+ outputScene=scene
  boardKey=boardSignature();
  if(!onlyRight){wideOutput?.release();wideOutput=null}
  tallOutput?.release();tallOutput=null;
- try{wideOutput??=build('art',false);tallOutput=build('vertical',true)}
+ try{
+  if(saved){
+   wideOutput=saved.wide;tallOutput=saved.tall
+   $('art').replaceWith(wideOutput.canvas);$('vertical').replaceWith(tallOutput.canvas)
+  }else{wideOutput??=build('art',false);tallOutput=build('vertical',true)}
+ }
  catch(e){if(modeCPU)throw e;modeCPU=true;deviceLevel=3;return buildOutputs()}
  mode=wideOutput.mode;device=wideOutput.device;
  if(!detail&&storage('quality','auto')==='auto'&&deviceLevel<2&&(mode==='Canvas 2D'||/swiftshader|llvmpipe|software/i.test(device))){deviceLevel=2;return buildOutputs()}
@@ -3527,6 +3551,7 @@ function syncScope(){
 }
 const modeScroll={compose:0,outputs:0};
 function workspace(show,forceOpen=true){
+ finishRail()
  if(take||exporting||!ready)return;
  const main=document.querySelector('main'),rack=document.querySelector('.rack');
  const mobile=matchMedia('(max-width:780px)').matches,wasHidden=document.body.classList.contains('hideSide');
@@ -4965,7 +4990,67 @@ function setupMotionReview(){
  return {refresh,stop,select(key){const i=buttons.findIndex(x=>x.id===key+'Open');if(i>=0)chooseLayer(i)}}
 }
 
+// Use the Records rail curve for inspector-only travel as well. Resize
+// the viewport continuously, keeping the inspector at its native width.
+let railRide
+function finishRail(){
+ if(!railRide)return
+ const {motion,closed,panel,main}=railRide
+ railRide=null
+ document.body.classList.toggle('hideSide',closed)
+ panel.style.removeProperty('width')
+ main.classList.remove('railRide')
+ motion.cancel()
+ pressed($('sideToggle'),closed)
+ queuePixels();mark()
+}
+function toggleRail(){
+ if(railRide){
+  railRide.closed=!railRide.closed
+  pressed($('sideToggle'),railRide.closed)
+  railRide.motion.reverse()
+  return
+ }
+ const panel=document.querySelector('main>aside'),main=panel.parentElement
+ const closed=!document.body.classList.contains('hideSide')
+ pressed($('sideToggle'),closed)
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+ const stacked=getComputedStyle(main).display!=='grid'
+ const stage=$('stage')
+ const before=stage.getBoundingClientRect().height
+ document.body.classList.remove('hideSide')
+ if(!closed&&outputMode)outputPanel()
+ if(reduced||!panel.offsetWidth){
+  document.body.classList.toggle('hideSide',closed);mark();return
+ }
+ const width=panel.getBoundingClientRect().width
+ const h=stage.getBoundingClientRect().height
+ const end=closed?main.clientHeight:before
+ if(!stacked)panel.style.width=width+'px'
+ main.classList.add('railRide')
+ const frames=Array.from({length:41},(_,i)=>{
+  const u=railProgress(i/40)
+  return stacked?{height:(h+(end-h)*u)+'px'}:
+   {gridTemplateColumns:'minmax(0,1fr) '+width*(1-u)+'px'}
+ })
+ const motion=(stacked?stage:main).animate(frames,{duration:travelDuration*.68,direction:closed?'normal':'reverse',fill:'both'})
+ railRide={motion,closed,panel,main}
+ motion.onfinish=()=>{if(railRide?.motion===motion)finishRail()}
+}
+window.addEventListener('resize',finishRail)
 function setupBeta(){
+ const nav=$('sideToggle').closest('nav'),side=$('sideToggle').parentNode
+ const help=$('help').parentNode
+ nav.insertBefore(side.previousElementSibling,help)
+ nav.insertBefore(side,help.previousElementSibling)
+ side.prepend($('mapSong'))
+ side.setAttribute('aria-label','Workspace')
+ const output=$('exportOpen').parentNode
+ output.classList.add('outputCommands')
+ const bar=nav.parentNode
+ const align=()=>bar.style.setProperty('--out-width',output.offsetWidth+'px')
+ new ResizeObserver(align).observe(output);align()
+
  settlePanels()
  flowPanel=makeFlow({activate,state:()=>state,clock,activeId,slider,before,save,mark,sync,seek,loop:passage47,finish:stopPreview,reviewing:()=>audition?.kind==='flow',status,outputs})
 
@@ -5018,7 +5103,7 @@ function setupBeta(){
  handle.ondblclick=e=>{if(!e.target.closest('button,summary'))nearby.reset()};
  installDock();
  for(const [id,css] of [['sideToggle','hideSide'],['deckToggle','hideDeck']]){
-  $(id).onclick=()=>{const on=document.body.classList.toggle(css);pressed($(id),on);if(id==='sideToggle'&&!on&&outputMode)outputPanel();mark()}
+  $(id).onclick=id==='sideToggle'?toggleRail:()=>{finishRail();const on=document.body.classList.toggle(css);pressed($(id),on);mark()}
  }
  $('pin').onclick=togglePin;$('auto').onclick=()=>generate(false);$('range').onclick=()=>generate(true);
  $('edit').onclick=()=>{stopPreview(false);pause()};$('perform').onclick=arm;
@@ -5634,7 +5719,7 @@ function packageBar(parent){
  }
 }
 document.body.classList.toggle('outline26',storage('outline',false));$('mapSong').onclick=mapSong
-import {mountSleeve,copySleeve,passage,travelCurve,travelDuration,gridDuration,playerTracks} from './interface/passage.js'
+import {railProgress,mountSleeve,copySleeve,passage,travelCurve,travelDuration,gridDuration,playerTracks} from './interface/passage.js'
 import {wax} from './interface/vinyl.js'
 // The overlay never participates in stage sizing or the shared sleeve transform.
 const playerBar=document.querySelector('body>.bar'),grip=E('button')
@@ -5721,11 +5806,12 @@ function loadPage34(){
 }
 function warmRecords(){
  loadPage34()
- if(!window.recordsBridge&&!clock.playing&&!exporting)wax()
+ if(!window.recordsBridge&&!clock.playing&&!exporting){wax();if(ready)warmEditions().catch(()=>{})}
 }
 if(window.requestIdleCallback)requestIdleCallback(warmRecords,{timeout:1700})
 else setTimeout(warmRecords,500)
 $('recordsOpen').onclick=async()=>{
+ finishRail()
  stylings.close();guides?.dismiss()
  if($('recFrame')){
   if(window.recordsBridge?.loading)return
@@ -5785,7 +5871,7 @@ $('recordsOpen').onclick=async()=>{
    clock.setLoop(false);clock.range=state.range
    if(clock.source){const {a,b}=clock.region();clock.source.loopStart=a;clock.source.loopEnd=b}
   }
-  clock.setLoop(editLoop);pressed($('loop'),editLoop);delete window.recordsBridge
+  clock.setLoop(editLoop);pressed($('loop'),editLoop);releaseStandby();delete window.recordsBridge
   pendingDesk?.();resumeCards?.();resumeCards=null
   if(deferredPreview===trackId)queuePreview()
   nextRecordings.clear()
@@ -5939,6 +6025,7 @@ $('recordsOpen').onclick=async()=>{
   // setting the type. Keep the native plate for stills and all travel.
   const recordQuality=frame.contentWindow.recordQuality?.()??0
   if(square&&clock.playing&&!journey?.active&&recordQuality!==1){
+   cfg.skyAhead=true
    cfg.previewSky=recordQuality===2?3:2
   }
   if(!square&&cfg.immersion===1&&clock.playing&&!journey?.active){
@@ -5966,7 +6053,7 @@ $('recordsOpen').onclick=async()=>{
  }
  timeout=setTimeout(()=>{if(!journey){cleanup();warn(new Error('Records did not load'))}},20000)
  put('stage26','records');frame.srcdoc=playerHTML.replace('data-initial-tone',document.documentElement.dataset.theme);document.body.append(frame)
- }catch(e){nextRecordings.clear();delete window.recordsBridge;warn(e)}finally{$('recordsOpen').disabled=false}
+ }catch(e){nextRecordings.clear();releaseStandby();delete window.recordsBridge;warn(e)}finally{$('recordsOpen').disabled=false}
 }
 
 // Decode UI faces through the same buffer path as design fonts.

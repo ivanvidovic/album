@@ -36,6 +36,32 @@ export function sleeveCamera(s,width,height){
 // A single live sky sample can feed both apertures in Compare. Offscreen
 // renders use their own plate so thumbnail clocks never evict the live sky.
 const liveSkies=new WeakMap()
+// Warm the same immutable plate cache used by the print pass. Even a
+// straight cut needs decoded pixels. Yield after each new mask.
+const pendingPlates=new WeakMap()
+function warmPlates(scene,cues,index,at){
+ const next=cues[index+1]
+ if(!next||!scene.plate)return
+ const key=[index,next.values,scene.photos?.revision].join('/')
+ if(pendingPlates.get(scene)===key)return
+ pendingPlates.set(scene,key)
+ const jobs=[]
+ for(let i=index+1;i<=index+3&&cues[i]&&cues[i].frame-at<=288;i++){
+  const values=cues[i].values
+  values.forEach((value,j)=>{if(value!==cues[i-1].values[j])jobs.push([j,value])})
+ }
+ function run(){
+  if(pendingPlates.get(scene)!==key||!jobs.length)return
+  const [i,n]=jobs.shift()
+  scene.plate(i,n)
+  if(jobs.length)schedule()
+ }
+ function schedule(){
+  if(globalThis.requestIdleCallback)requestIdleCallback(run,{timeout:120})
+  else setTimeout(run,24)
+ }
+ schedule()
+}
 export function output(dest,scene,nativeTall,forceCPU=false){
  let tall=nativeTall
  const {art,grain}=scene,drive=art.createDrive?.(art),imprintBrand=art.imprintBrand;let W=dest.width,H=dest.height;
@@ -126,7 +152,8 @@ export function output(dest,scene,nativeTall,forceCPU=false){
  }
  let imprint=null,under=null,over=null,refresh=null,inkKey=''
  function releaseType(){under=over=refresh=null}
- function endTravel(){imprint=null;inkKey='';releaseType();strokes.release()}
+ let inkJob=null,inkMix=1
+ function endTravel(){inkJob=null;inkMix=1;imprint=null;inkKey='';releaseType();strokes.release()}
  // Artwork stays on the edit clock. Between its frames only update the
  // lettering, retaining the original sky clip and the foreground occlusion.
  function updateType(frame){
@@ -137,7 +164,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   if(ctx?.canvas.width===W&&ctx.canvas.height===H)return ctx
   return canvas(W,H).getContext('2d',{alpha,willReadFrequently:!gpu})
  }
- function surface(s,f,values,view,enabled,length,hold){
+ function surface(s,f,values,view,enabled,length,hold,job=null){
   const exp=mapping(exposure(f,s,24,length),s,px*view.z,left+px*view.dx,top+px*view.dy,tall);
   const key=imageKey(values,album.panelIds);
   exp.material.on=!!(enabled&&s.independent);
@@ -152,7 +179,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    gpu.present(base,stock,press,film,exp,mask)
   }else if(gpu){
    gpu.begin(mask);gpu.changed(base);gpu.drawImage(base,0,0,W,H);gpu.end(stock,press,film,exp,mask);
-  }else cpu(g,exp,exp.material.on?mask:null,display,hold);
+  }else cpu(g,exp,exp.material.on?mask:null,display,hold,job);
  }
  function draw(f,state,clock,provided=null,local=null,overrideText=null){
   if(lost)throw Error('Graphics context lost');
@@ -202,7 +229,10 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   const head=tail&&(tail.mix||dest.isConnected&&phase>=duration-tail.span-48)?sample(state.cues,start,clock.frames,layout,null,duration-phase):null;
   if(!flower&&state.edition==null&&dest.isConnected&&!provided&&!s.signal&&!state.cover&&(!loop||s.cycleLooks)){
    const next=state.cues[idx+1];
-   if(next&&next.frame-at<=(state.skyAhead?216:96))warmTransition(scene,cue,next,undefined,1)
+   if(next&&next.frame-at<=(live?216:96)){
+    warmTransition(scene,cue,next,undefined,1)
+    if(live)warmPlates(scene,state.cues,idx,at)
+   }
   }
   const values=tail?.mix===1?head.values:now.values;
   const span=Math.max(1,hi-lo)
@@ -361,7 +391,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    g.save()
 
    let ready
-   if(ahead&&!provided&&!loop&&!opening&&!tail)ready=strokes.read(state.cues,now,at,clock.frames)
+   if(livePlate&&live&&clock.playing&&!provided&&!loop&&!opening&&!tail)ready=strokes.read(state.cues,now,at,clock.frames)
    else strokes.release()
    const patches=ready||(opening?paint(opening,now,join,false):paint(now,head,tail,dest.isConnected))
    print.draw(g,values,patches,physical,s,period)
@@ -423,12 +453,34 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   const rolling=state.travelPrint==='rolling'||interpolate&&state.fastPrint||proof&&state.fastPrint
   if(display&&(proof||interpolate&&state.fastPrint)){
    const id=[idx,px,z,dx,dy,left,top,tall,tone.texture,tone.fiber,tone.grain,tone.flecks,tone.print,tone.inkSize,tone.paperSize,tone.fleckSize,tone.grainSize,tone.independent?JSON.stringify(tone.parts):'',values].join('/')
-   if(id!==inkKey){imprint=null;inkKey=id}
+   if(id!==inkKey){imprint=null;inkJob=null;inkKey=id}
   }
-  if(display&&imprint&&(state.travelPrint==='use'||rolling)){
+  // Leave the audio clock and the moving jacket free while a software
+  // renderer prepares a fresh plate. No partial rows reach the display.
+  const split=display&&rolling&&clock.playing&&!state.thumbnail&&
+   (state.travelPrint==='rolling'||proof&&state.fastPrint)
+  if(!split)inkJob=null
+  if(split&&!imprint&&!inkJob){
+   const pending=canvas(W,H)
+   const job=inkJob={current:()=>inkJob===job,publish(){
+    if(inkJob!==job)return
+    inkJob=null;imprint=pending;inkMix=0
+   }}
+   surface(tone,physical,values,view,!special,period,pending.getContext('2d'),job)
+  }
+  function addPaper(partial=false){
+   if(!imprint)return
+   display.save();display.globalAlpha=inkMix
+   if(partial)copyInk(display,imprint)
+   else display.drawImage(imprint,0,0)
+   display.restore()
+  }
+  if(display&&(inkJob||imprint&&(state.travelPrint==='use'||rolling))){
    display.drawImage(g.canvas,0,0)
-   display.drawImage(imprint,0,0)
+   inkMix=split?Math.min(1,inkMix+.25):1
+   addPaper()
   }else{
+   inkMix=1
    if(!state.travelPrint&&!rolling&&!proof)imprint=null
    const hold=display&&(state.travelPrint==='press'||rolling||interpolate||proof)
    if(hold){
@@ -449,7 +501,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    if(behind)copyInk(g,over.canvas)
    if(display){
     copyInk(display,g.canvas)
-    if(imprint)copyInk(display,imprint)
+    addPaper(true)
    }else surface(tone,physical,values,view,!special,period,null)
   }
  }
@@ -457,8 +509,8 @@ export function output(dest,scene,nativeTall,forceCPU=false){
  // Warm that path once before delivering frame zero.
  let warmed=false;
  function present(...args){
-  if(!warmed){draw(...args);warmed=true}
+  if(!warmed){if(!livePlate&&!args[1].thumbnail)draw(...args);warmed=true}
   draw(...args)
  }
- return {resize,endTravel,updateType,releaseType,get hasPrint(){return !!imprint},draw:present,labels,mode,device,canvas:dest,release(){strokes.release();if(gpu)dest.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();base.width=1;mask.width=1}}
+ return {resize,endTravel,updateType,releaseType,get hasPrint(){return !!imprint},draw:present,labels,mode,device,canvas:dest,release(){inkJob=null;strokes.release();if(gpu)dest.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();base.width=1;mask.width=1}}
 }

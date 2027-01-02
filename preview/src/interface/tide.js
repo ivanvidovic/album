@@ -105,8 +105,11 @@ export function createTide(layer,head){
  }
  function step(now,canvas,w,h,dark,color,at,position){
   const r=run
-  r.start??=now
-  const t=limit((now-r.start)/r.length)
+  // A texture upload or decode must not consume the entire reveal while
+  // no bars are presented. Audio and the playhead keep their own clock.
+  r.elapsed=(r.elapsed||0)+limit(now-(r.last??now),0,64)
+  r.last=now
+  const t=limit(r.elapsed/r.length)
   if(t>=1){stop();return 1}
   r.incoming.t=t
   if(r.plain){

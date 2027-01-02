@@ -357,7 +357,10 @@ body.keys #wave:focus-visible #head{width:3px}
 #stage aside .motionTile canvas{height:36px;width:auto;position:static}
 #stage aside #moods canvas{height:32px}
 #stage aside .motionTile span{color:inherit}
-html[data-theme=light] .motionTile canvas{filter:invert(1)}
+html[data-theme=light] .motionTile canvas{filter:invert(1) contrast(.74)}
+html[data-theme=light] #stage aside :is(#moods,#swaps,#designs,#stockChoices,#quality,#labelTabs) button:is(.on,[aria-pressed=true]){
+ background:#d9dad4;color:#30332f;box-shadow:inset 0 0 0 1px #898d84,inset 0 2px 3px #3c413509
+}
 @container (width >= 620px) and (height < 910px){
 #stage aside{width:min(756px,100% - 16px)}
 #stage aside #playbackPanel{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -465,11 +468,11 @@ function ensureCovers(){
    const k=wrap(s.index+(i%2?1:-1)*Math.ceil(i/2)),a=albums[k]
    if(token!==revision||!window.frameElement||parent.recordsBridge!==host)return
    if(a.id===host.id()){
-    if(!a.image)a.image=await a.proof(Math.min(960,edge))
+    if(!a.image)a.image=await prepareCover(a)
     continue
    }
    const n=touchShelf&&styleB===7?tileEdge(edge):i<=4||!a.example?edge:styleB===7?Math.min(base,Math.ceil(290*(devicePixelRatio||1))):base
-   if(!a.image||a.image.width<n)a.image=await a.proof(n)
+   if(!a.image||a.image.width<n)a.image=await (a.example?a.proof(n):prepareCover(a))
    if(performance.now()-stamp>(touchShelf?4:7)){await nextPaint();stamp=performance.now()}
   }
   if(token!==revision||!window.frameElement||parent.recordsBridge!==host)return
@@ -712,6 +715,7 @@ function covers(){
 // A cached envelope is shared by drag, playback and the reveal. Only draw
 // the thin strip as it grows. Its time scale never moves under the pointer.
 const tide=host.createTide($('tideOut'),$('head'))
+let arrivalTide=null
 function holdTide(){
  if(!ready||s.mode!=='play'||reduced.matches||document.hidden||portalRunning||shuttle||host.moving||drag)return null
  return tide.capture(host.clock,host.timelineState(),host.appearance())
@@ -760,7 +764,7 @@ function fadeInk(canvas){
  step(start)
 }
 function drawBand(force=false,at=host.clock.time){
- if(!waveW||!host.timelineState())return
+ if(!waveW||!host.timelineState()||busy&&tide.active)return
  const v=host.appearance(),song=host.timelineState()
  const canvas=$('bars'),dark=Number(document.documentElement.dataset.theme==='dark'),moving=tide.active
  if(moving||previousSong!==song||switching||host.moving||shuttle||drag||s.mode!=='play')endInk()
@@ -2914,8 +2918,9 @@ function trip(toPlayer){
  const between=(start,end,u)=>start.map((x,i)=>mix(x,end[i],u))
  const view=grid?shelfView():null
  const held=grid&&card&&toPlayer&&captureLift(card)
- // Refresh the destination before the lighting pass samples its texture.
- publishSleeve(true)
+ // Reuse the presented frame, including its lettering, during handoff.
+ if(host.surface&&ready&&!dirty&&lastDraw===host.clock.frame)publishSleeve()
+ else publishSleeve(true)
  const layer=grid&&gridLight.bridge(!toPlayer)
  if(card){
   const badge=host.playbackBadge(j,null,true)
@@ -3016,6 +3021,8 @@ function trip(toPlayer){
  $('table').inert=document.querySelector('footer').inert=!final;
  j.querySelector(':scope > .nowVinyl')?.remove()
  if(card)card.style.visibility='';stage.classList.remove('riding');group.forEach(a=>a.cancel());shuttle=null;gridLight.restore(!final&&grid);refreshNav()
+ if(final&&arrivalTide){beginTide(arrivalTide);drawBand(true)}
+ arrivalTide=null
  if(playOnArrival){playOnArrival=false;if(final)start()}
  showPlaying();wake();save();if(queued)drain();if(!final){placeCollection();arrange(!seen);}
  if(pendingStation){const next=pendingStation;pendingStation=null;mode(next)}}
@@ -3089,7 +3096,7 @@ function keepOriginal(a,img){
 function prepareCover(a){
  const edge=Math.min(1600,sleeveEdge())
  const old=originals.get(a)
- if(!old&&a.example&&a.image?.width>=edge&&a.image!==pool[albums.indexOf(a)]){keepOriginal(a,a.image);return a.image}
+ if(!old&&a.image?.width>=edge&&a.image!==pool[albums.indexOf(a)]){keepOriginal(a,a.image);return a.image}
  if(old?.width>=edge)return old
  if(pendingPrints.has(a))return pendingPrints.get(a)
  if(a.example){
@@ -3097,7 +3104,7 @@ function prepareCover(a){
   keepOriginal(a,img);a.image=img
   return img
  }
- const job=Promise.resolve(a.proof(edge)).then(img=>{
+ const job=Promise.resolve().then(()=>a.proof(edge)).then(img=>{
   if(img?.width){keepOriginal(a,img);a.image=img}
   return img||old
  }).catch(()=>old).finally(()=>pendingPrints.delete(a))
@@ -3403,9 +3410,9 @@ function details(){
  clearTimeout(cueTimer)
  cueTimer=setTimeout(function warmNeighbors(){
   if(!window.frameElement||!s.count||s.mode!=='play')return
-  if(busy||switching){cueTimer=setTimeout(warmNeighbors,140);return}
+  if(busy||switching||tide.active){cueTimer=setTimeout(warmNeighbors,140);return}
   const playing=albums[s.index]
-  if(playing&&!originals.has(playing))prepareCover(playing)
+  if(playing&&!originals.has(playing)&&!pool[s.index])prepareCover(playing)
   warmTrack(s.index+1)
   requestAnimationFrame(()=>{if(!switching&&!busy&&window.frameElement)warmTrack(s.index-1)})
  },100)
@@ -3442,6 +3449,11 @@ async function commit(index,run,swipe=0,boarding=false){
  if(switching||!s.count)return
  switching=true;const k=wrap(index),old=s.index
  const previous=k!==old?holdTide():null
+ if(boarding&&k!==old&&s.mode==='browse'&&!reduced.matches)
+  arrivalTide=tide.capture(host.clock,host.timelineState(),host.appearance())
+ // A concealed transport handoff can take several frames. Hold the last
+ // painted bars until the incoming recording can also be presented.
+ if(previous){cancelAnimationFrame(waveFrame);sweep=1}
  try{
   const next=albums[k]
   if(k!==old){

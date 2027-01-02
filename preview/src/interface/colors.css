@@ -74,3 +74,71 @@ body.sampling20 *{cursor:crosshair!important}
 #help36 .recipe li{margin:0 0 4px}
 #help36 .recipe li button{font:inherit;line-height:1.42;display:block;padding:6px 8px}
 #help36 .recipe li button[aria-current]{background:var(--hover);outline:1px solid var(--muted)}
+
+/* Reserve space for the shared display switches immediately before Export.
+   They stay in the parent document through both Records journeys. */
+body>.bar>nav{grid-column:3/5;gap:9px}
+body>.bar>nav .outputCommands{margin-left:calc(var(--command)*2 + 13px)}
+body>.bar>#shared36{position:relative;z-index:2;right:calc(var(--out-width,100px) + 10px)}
+body.records36>.bar>#shared36{right:0}
+@media(prefers-reduced-motion:no-preference){body.passing34>.bar>#shared36{transition:right .38s ease}}
+body>.bar nav .cluster[aria-label=Workspace]{gap:5px}
+body>.bar nav>i{height:15px;background:var(--edge);width:1px;margin:0 1px}
+@media(max-width:1120px){
+ body>.bar>nav{gap:4px}
+ body>.bar nav .cluster[aria-label=Workspace]{gap:1px}
+ body>.bar>nav .outputCommands{margin-left:calc(var(--command)*2 + 10px)}
+ body>.bar>#shared36{right:calc(var(--out-width,90px) + 6px)}
+}
+@media(max-width:780px){
+ body>.bar>nav{gap:1px}
+ body>.bar nav .cluster[aria-label=Workspace]{gap:0}
+ body>.bar nav #exportOpen span{display:none}
+}
+@media(max-width:490px){
+ body>.bar>nav .outputCommands{margin-left:calc(var(--command) + 6px)}
+}
+body>main.railRide{overflow:clip;overflow-anchor:none}
+body>main.railRide>aside{box-sizing:border-box;flex:none;min-width:0}
+body>main.railRide>#stage{min-width:0;flex-shrink:0;transition:none}
+
+/* Light controls share a warm keyline and a shallow paper seat. */
+html[data-theme=light]{
+ --paper-selected:#d9dad4;--paper-line:#898d84;--paper-text:#30332f;
+ --paper-seat:inset 0 0 0 1px var(--paper-line),inset 0 2px 3px #3c413509
+}
+html[data-theme=light] #composeTools .motionTile.group2 canvas{filter:none}
+html[data-theme=light] :is(#composeTools,#outputDock,#sheetContent,#palette,#quickMenu,#appearance44,#stage) :is(
+ .choices button[aria-pressed=true],.boardChoice button.artboard[aria-pressed=true],.artboard[aria-pressed=true],
+ .motionTile[aria-pressed=true],.materialSamples button.focused,.pad.active,.pad.picked28,
+ #bank button:is(.active,.on,[aria-pressed=true]),.typeRow:has([data-face][aria-pressed=true]),
+ .segments button[aria-pressed=true],.switch button[aria-pressed=true],
+ #fillControls button[aria-pressed=true],.mapSwatches button[aria-pressed=true],#qualityBar button[aria-pressed=true]
+){
+ color:var(--paper-text)!important;background-color:var(--paper-selected)!important;
+ box-shadow:var(--paper-seat)!important;border-color:transparent
+}
+html[data-theme=light] #outputDock.outputSetup .boardChoice .include[aria-checked=true] svg{
+ color:#fff;border-color:#61675f;background:#61675f;box-shadow:0 0 0 1px #f4f4ed
+}
+html[data-theme=light] #outputDock.outputSetup .boardChoice:has(.artboard[aria-pressed=true]) .include[aria-checked=true] svg{
+ background:#f8f8f3;color:#454b42;border-color:#85897f;box-shadow:none
+}
+html[data-theme=light] #outputDock.outputSetup .boardChoice:has(.artboard[aria-pressed=true]) .include[aria-checked=false] svg{color:#757b72}
+html[data-theme=light] .songIndex .mapSwatches button[aria-pressed=true] canvas{outline:1px solid #74796f}
+html[data-theme=light] .songIndex .mapSwatches button[aria-pressed=true]:after{background:#565d55;color:white}
+@media(hover:hover){
+ html[data-theme=light] :is(.choices,.segments,.boardChoice,.materialSamples,.switch) button[aria-pressed=true]:hover{background-color:#d1d3cb!important}
+}
+html[data-theme=light] :is(.choices,.segments,.boardChoice,.materialSamples,.switch) button:enabled:active{background-color:#c9ccc3!important}
+
+html[data-theme=light] #outputDock.outputSetup .boardChoice .include[aria-checked=false] svg{background:#f3f3eecc;border-color:#989b92}
+html[data-theme=light] :is(#appearance44,#sheetDialog,#palette,#quickMenu) :is(.segments,.tabs,.choices,.samples) button:is(.on,[aria-pressed=true],[aria-selected=true]){background:var(--paper-selected);color:var(--paper-text);box-shadow:var(--paper-seat)}
+html[data-theme=light] #type #faces .typeRow:has([data-face][aria-pressed=true]) button[data-face]{color:var(--paper-text)}
+body>.bar>nav .outputCommands{margin-left:calc(var(--command)*2 + 16px)}
+@media(max-width:490px){body>.bar>nav .outputCommands{margin-left:calc(var(--command) + 7px)}}
+html[data-theme=light] :is(#appearance44.pick83,#flowTiles,#sheetContent .tagChips,#sheetContent .targetList,.projects .browserTools) button[aria-pressed=true],
+html[data-theme=light] :is(#timelineLooks,#rangeLooks,#followWords,.lineLoop,.projects .tilePin)[aria-pressed=true]{
+ background:var(--paper-selected)!important;color:var(--paper-text)!important;box-shadow:var(--paper-seat)!important
+}
+html[data-theme=light] #fillControls button[aria-pressed=true]{outline:1px solid #777d72;outline-offset:1px}
