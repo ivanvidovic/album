@@ -58,22 +58,49 @@ for(const item of catalog){
   })
  }
 }
+// The same two catalog entries are used in the chrome and on canvas.
+// Keep their first result even on failure so editor startup cannot trigger
+// a second download and replace the fallback after the controls are visible.
+const uiFaces=new Set([10,11]) // Albert Sans, DM Mono
+function weightRange(face){
+ const wt=face[6]?.find(a=>a[0]==='wght')
+ return wt?wt[2]+' '+wt[3]:String(face[4])
+}
+async function loadUIFace(i){
+ const [file,name,,family]=faces[i]
+ const url=new URL('./'+file+'.woff2',import.meta.url)
+ const face=new FontFace(family,'url("'+url.href+'") format("woff2")',{weight:weightRange(faces[i])})
+ let timer
+ try{
+  // Don't install a late response after a stalled request has timed out.
+  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(name+' is unavailable')),4000)})
+  await Promise.race([face.load(),timeout])
+  document.fonts.add(face)
+ }finally{clearTimeout(timer)}
+}
+export const initFacesForUI=()=>Promise.allSettled([...uiFaces].map(ensureFace))
 export function ensureFace(i){
  const f=faces[i];if(!f)return Promise.resolve()
  if(i===lowdragIndex)return loadDisplayFace()
+ if(uiFaces.has(i)){
+  if(!loading.has(i))loading.set(i,loadUIFace(i))
+  return loading.get(i)
+ }
  if(fonts.has(f[0]))return Promise.resolve()
  if(!loading.has(i))loading.set(i,(async()=>{
   const response=await fetch(new URL('./'+f[0]+'.woff2',import.meta.url))
   if(!response.ok)throw Error(f[1]+' is unavailable')
-  const buf=await response.arrayBuffer(),wt=f[6]?.find(a=>a[0]==='wght')
-  const face=await new FontFace(f[3],buf,{weight:wt?wt[2]+' '+wt[3]:String(f[4])}).load()
+  const buf=await response.arrayBuffer()
+  const face=await new FontFace(f[3],buf,{weight:weightRange(f)}).load()
   if(needsInstance(f[6]))await prepareInstance(buf)
   document.fonts.add(face);fonts.set(f[0],buf)
  })().finally(()=>loading.delete(i)))
  return loading.get(i)
 }
 export async function initFaces({deferDisplay=false}={}){
- await Promise.all(faces.map((f,i)=>i<localIndex||!deferDisplay&&i!==localIndex?ensureFace(i):null))
+ const results=await Promise.allSettled(faces.map((f,i)=>i<localIndex||!deferDisplay&&i!==localIndex?ensureFace(i):null))
+ const missing=results.find(result=>result.status==='rejected')
+ if(missing)throw missing.reason
 }
 export async function localFont(file){
  const buf=await file.arrayBuffer()

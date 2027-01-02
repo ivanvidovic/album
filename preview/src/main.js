@@ -128,7 +128,8 @@ import {axisKey,variation,ensureFace,faces,initFaces,loadDisplayFace,localFont,l
 import {clamp,canvas,levelAt,poseAt,insertAt,same} from './engine/scene.js';
 import {Transport,memory} from './engine/audio.js';
 import {timeline} from './interface/timeline.js';
-import {initIcons,icon,label} from './interface/icons.js';
+import {icon,label} from './interface/icons.js';
+import {connectShortcuts,enableProjectControls} from './interface/first-paint.js'
 
 const $=id=>document.getElementById(id),all=selector=>[...document.querySelectorAll(selector)];
 import {retiredFactory} from './modules/recovery.js'
@@ -2316,6 +2317,7 @@ function bind(){
   let keyboardFocus=false;
   const held=new Map();
   keys=shortcuts({issue,run:command});
+  connectShortcuts(keys)
   $('help').onclick=()=>keys.open();
   document.addEventListener('pointerdown',()=>keyboardFocus=false);
   // A floating lyric editor can stay open while auditioning a block.
@@ -2439,7 +2441,7 @@ function bind(){
 
 }
 async function init(){
-  initIcons(el=>keys?.hint(el));theme(false);document.title='Studio'+(preview?' · Preview':'');
+  theme(false);document.title='Studio'+(preview?' · Preview':'');
   clock.loop=storage('loop',true);
   await initFaces({deferDisplay:true}).catch(()=>issue('A font is unavailable.'))
   scene={thumb(){},photos:{use(){},revision:0}}
@@ -5096,18 +5098,6 @@ function toggleRail(){
 }
 window.addEventListener('resize',finishRail)
 function setupBeta(){
- const nav=$('sideToggle').closest('nav'),side=$('sideToggle').parentNode
- const help=$('help').parentNode
- nav.insertBefore(side.previousElementSibling,help)
- nav.insertBefore(side,help.previousElementSibling)
- side.prepend($('mapSong'))
- side.setAttribute('aria-label','Workspace')
- const output=$('exportOpen').parentNode
- output.classList.add('outputCommands')
- const bar=nav.parentNode
- const align=()=>bar.style.setProperty('--out-width',output.offsetWidth+'px')
- new ResizeObserver(align).observe(output);align()
-
  settlePanels()
  flowPanel=makeFlow({activate,state:()=>state,clock,activeId,slider,before,save,mark,sync,seek,loop:passage47,finish:stopPreview,reviewing:()=>audition?.kind==='flow',status,outputs})
 
@@ -5476,7 +5466,7 @@ function upgradeLibrary481(){
 function workspaceReady(on){
  document.body.classList.toggle('vacant',!on)
  $('startStudio').hidden=on
- for(const el of document.querySelectorAll('main>aside,#deck,#stage>:not(#startStudio),#collect,#undo,#redo,#recordsOpen,#mapSong,#exportOpen,#information,#sideToggle'))el.inert=!on
+ enableProjectControls(on)
  if(!on){clock.duration=0;$('busy').hidden=true}
 }
 function bindStart(){
@@ -6212,11 +6202,6 @@ $('recordsOpen').onclick=async()=>{
  timeout=setTimeout(()=>{if(!journey){cleanup();warn(new Error('Records did not load'))}},20000)
  put('stage26','records');frame.srcdoc=playerHTML.replace('data-initial-tone',document.documentElement.dataset.theme);document.body.append(frame)
  }catch(e){nextRecordings.clear();releaseStandby();delete window.recordsBridge;warn(e)}finally{$('recordsOpen').disabled=false}
-}
-
-// Decode UI faces through the same buffer path as design fonts.
-for(const [name,file,weight] of [['Albert','albertsans','100 900'],['DM','dm-mono','400']]){
- fetch(new URL('../assets/fonts/'+file+'.woff2',import.meta.url)).then(r=>r.arrayBuffer()).then(bytes=>new FontFace(name,bytes,{weight}).load()).then(face=>document.fonts.add(face)).catch(()=>{})
 }
 
 import {area} from './interface/select28.js'

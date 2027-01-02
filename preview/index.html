@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<link rel="stylesheet" href="src/interface/vinyl.css">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio</title>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/albertsans.woff2" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/dm-mono.woff2" fetchpriority="high">
 <script type="importmap">
 {
   "imports": {
+    "./assets/fonts/library.js": "./assets/fonts/library.js?v=4826-type",
     "./src/interface/recipes.js": "./src/interface/recipes.js?v=4826-press",
     "./src/interface/show-me.js": "./src/interface/show-me.js?v=4826-press",
     "./src/interface/projects.js": "./src/interface/projects.js?v=4826-press",
@@ -17,12 +19,26 @@
   }
 }
 </script>
-<script>if(location.pathname.split('/').includes('preview'))document.documentElement.setAttribute('data-studio-preview','')</script>
+<script>
+{
+ const root=document.documentElement,preview=location.pathname.split('/').includes('preview')
+ if(preview)root.setAttribute('data-studio-preview','')
+ try{root.dataset.theme=localStorage.getItem(preview?'studio.preview.theme':'studio.theme')==='light'?'light':'dark'}catch{}
+ if(location.protocol!=='file:')root.setAttribute('data-typesetting','')
+}
+</script>
+<style>
+/* The themed surfaces can paint immediately. Keep the controls together
+   until they have their final text metrics and icons. */
+html[data-typesetting] :is(body>.bar>*,#startStudio>*,main>aside>*,#deck>*){visibility:hidden!important}
+</style>
+<script type="module" src="./src/interface/first-paint.js" onerror="document.documentElement.removeAttribute('data-typesetting')"></script>
+<script type="module" src="./src/main.js?v=4826-type"></script>
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="src/interface/vinyl.css">
 <link rel="stylesheet" href="./src/interface/style.css">
 <link rel="stylesheet" href="./src/interface/workspace.css">
 <link rel="stylesheet" href="./src/interface/outputs.css">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem(document.documentElement.hasAttribute('data-studio-preview')?'studio.preview.theme':'studio.theme')==='light'?'light':'dark'}catch(e){}</script>
 <link rel="stylesheet" href="./src/interface/studio.css">
 <link rel="stylesheet" href="./src/interface/direction.css">
 <link rel="stylesheet" href="./src/interface/shortcuts.css">
@@ -32,7 +48,7 @@
 body.bloom #inspectOpen,body.bloom #motionDials [data-key="sky"],body.bloom #wiggleDials,body.bloom #heldMotion,body.bloom #movement,body.bloom #motionDials,body.bloom #motionDials~hr,body.bloom #inspectOpen~.section,body.bloom #materials,body.bloom #typePlace{display:none!important}
 body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .pad .patch canvas{height:100%;object-fit:cover}
 #bloomPanel{margin-top:14px} #bloomPhrase{width:100%;margin:8px 0}
-</style><link rel="stylesheet" href="./src/interface/layout.css?v=4826-press"><link rel="stylesheet" href="./src/interface/motion-review.css"><link rel="stylesheet" href="./src/interface/type-studio.css"><link rel="stylesheet" href="./src/interface/colors.css"><link rel="stylesheet" href="./src/interface/start.css"></head>
+</style><link rel="stylesheet" href="./src/interface/layout.css?v=4826-press"><link rel="stylesheet" href="./src/interface/motion-review.css"><link rel="stylesheet" href="./src/interface/type-studio.css"><link rel="stylesheet" href="./src/interface/colors.css"><link rel="stylesheet" href="./src/interface/start.css?v=4826-type"></head>
 <body class="vacant">
 <div id="tour" hidden></div>
 <header class="bar">
@@ -56,10 +72,10 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
   <div id="recRight"><button id="recPrefs" data-icon="controls" title="Record Settings"></button><button id="recRotate" data-icon="rotate36" title="Rotate display · 90° clockwise · R"></button></div>
   <div id="shared36"><button id="theme" data-icon="sun" title="Switch theme"></button><button id="window36" data-icon="expand" title="Fullscreen"></button></div>
   <nav aria-label="Workspace">
-    <button id="mapSong" title="Song Map" data-icon="structure">Song Map</button><button id="issues" class="signal" aria-label="Review" hidden></button>
+    <button id="issues" class="signal" aria-label="Review" hidden></button>
+    <div class="cluster" role="group" aria-label="Workspace"><button id="mapSong" title="Song Map" data-icon="structure">Song Map</button><button id="sideToggle" data-icon="side" title="Toggle inspector"></button></div><i></i>
     <div class="cluster" role="group" aria-label="Help"><button data-icon="tour" id="tourOpen" title="Help · Show me"></button><button id="help" data-icon="keyboard" title="Keyboard shortcuts · ?"></button></div>
-    <i></i><div class="cluster" role="group" aria-label="Workspace view"><button id="sideToggle" data-icon="side" title="Toggle inspector"></button></div>
-    <i></i><div class="cluster" role="group" aria-label="Output"><button id="exportOpen" data-icon="upload" title="Export movie or frames"><span>Export</span><b id="exportCount" class="mono">1</b></button></div>
+    <i></i><div class="cluster outputCommands" role="group" aria-label="Output"><button id="exportOpen" data-icon="upload" title="Export movie or frames"><span>Export</span><b id="exportCount" class="mono">1</b></button></div>
   </nav>
 </header>
 <main>
@@ -289,6 +305,5 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
 if(location.protocol==='file:') document.getElementById('busy').textContent='Double-click Launch Studio.bat in the extracted folder to open Studio.';
 </script>
 <dialog id="sheetDialog" aria-labelledby="sheetTitle"><div class="section"><h2 id="sheetTitle"></h2><button id="sheetClose" data-icon="close" title="Close"></button></div><div id="sheetContent"></div></dialog>
-<script type="module" src="./src/main.js?v=4826-press"></script>
 </body>
 </html>
