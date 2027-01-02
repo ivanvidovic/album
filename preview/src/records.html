@@ -639,9 +639,11 @@ function prepareShelf(){
  },125)
 }
 function syncMirrors(k,includeHidden=false){
+ if(pool[k]&&k!==s.index)inks.delete(pool[k])
  gridLight?.refresh(k)
  for(const card of $('shelves').children){
   const c=card.querySelector("canvas")
+  if(+card.dataset.index===k&&!card.hidden)card.style.setProperty('--ink',pigmentOf(pool[k]))
   if(+card.dataset.index!==k||c===pool[k]||(!includeHidden&&card.hidden))continue
   const n=pool[k].width
   if(c.width!==n)c.width=c.height=n
@@ -667,6 +669,7 @@ function covers(){
  }
  b.setAttribute('aria-label',a.title);b.dataset.index=k;
  if(i<s.count)b.append(pool[k]);else{const copy=document.createElement('canvas');copy.width=copy.height=pool[k].width;copy.getContext('2d').drawImage(pool[k],0,0,copy.width,copy.height);b.append(copy)}
+ b.style.setProperty('--ink',pigmentOf(pool[k]))
  const face=document.createElement('span');face.className='sleeveFace';face.append(b.firstChild);b.append(face)
  root.append(b)
  }
@@ -756,6 +759,12 @@ function animateBars(open,duration){
 }
 let sweepClock=0,sweepPeak=1
 window.sweepPosition=p=>{
+ if($('stage').classList.contains('direct')){
+  const layer=stage.querySelector(':scope > .crossing')
+  if(layer)layer.style.opacity=host.travelCurve(p,.91,1)
+  const mark=$('jacket').querySelector(':scope > .nowVinyl')
+  if(mark)mark.style.opacity=host.travelCurve(p,.51,.89)
+ }
  settleTide()
  if(!host.appearance().styled||reduced.matches){sweepTo(1);return}
  cancelAnimationFrame(waveFrame)
@@ -966,10 +975,33 @@ document.addEventListener('pointerdown',e=>{if(e.target!==removeButton)removeBut
 on('theme',host.toggleTheme)
 document.documentElement.dataset.grain='Fine'
 let gridLight
+const inks=new WeakMap()
+function pigmentOf(image){
+ if(!image?.width)return 'transparent'
+ const cached=inks.get(image)
+ if(cached&&cached.width===image.width)return cached.value
+ const probe=document.createElement('canvas');probe.width=probe.height=8
+ const ctx=probe.getContext('2d',{willReadFrequently:true})
+ try{
+  ctx.drawImage(image,0,0,8,8)
+  const pixels=ctx.getImageData(0,0,8,8).data
+  let r=0,g=0,b=0,total=0
+  for(let i=0;i<256;i+=4){
+   const x=i/4%8,y=i>>5
+   if(x>0&&x<7&&y>0&&y<7)continue
+   const [a,c,d]=[pixels[i],pixels[i+1],pixels[i+2]]
+   const w=10+Math.max(a,c,d)-Math.min(a,c,d)
+   r+=a*w;g+=c*w;b+=d*w;total+=w
+  }
+  const value='rgb('+[r,g,b].map(v=>Math.round(v/total)).join(' ')+')'
+  inks.set(image,{width:image.width,value});return value
+ }catch{return 'transparent'}
+}
 host.connectTheme((night,dark,running)=>{
  gridLight?.tone(night,dark)
  const root=document.documentElement
  root.style.setProperty('--night',night)
+ root.style.setProperty('--shadeMix',parseFloat(night)/100)
  root.classList.toggle('toning',running)
  root.dataset.theme=dark?'dark':'light'
  if(!running||!$('stage').classList.contains('gridView')||$('stage').dataset.mode!=='browse')waveform()
@@ -1240,7 +1272,7 @@ const darkModes=['Fixed','Traveling','Hybrid'],dayModes=['Gallery Daylight','Sun
 const bank=[{"cfg":{"design":2,"led":2,"tier":0,"sun":34,"az":-42,"windowSize":124,"windowAngle":-15,"windowSoft":80,"windowShade":27,"sky":160,"diffuse":85,"boxW":160,"boxH":82,"rotation":-28,"field":34,"fieldR":160,"fieldSat":84,"fieldFall":100,"glass":48,"pattern":120,"refract":62,"flow":-25,"spectral":0,"wind":22,"intensity":66.7,"height":330,"x":0,"y":-239,"spread":80,"feather":200,"haze":60,"kelvin":4500,"focus":280,"evPhoto":0,"recover":76,"white":97,"shoulder":80,"lift":50,"tilt":10,"lag":140.9,"drift":260,"travel":50,"damp":83,"rise":87.8,"fall":92,"aperture":22,"density":92,"contact":85,"ambient":25,"soft":100,"penumbra":100,"shadowFall":60,"rough":0,"texture":37,"fiber":100,"ink":157.7,"thick":1.4,"edges":47,"sensitivity":65,"edgeWidth":1.25,"edgeSoft":72,"edgeTint":48,"grazing":80,"bounce":85,"shadowTint":28,"bounceRadius":92,"bounceFall":122,"saturation":79,"influence":36,"idleBounce":79,"absorb":28,"ediff":90,"neighbors":78,"persistence":100,"reflect":85,"pigment":105,"indirect":100,"bloom":54,"radius":62.5,"threshold":37.1,"trail":0,"bloomSpeed":0,"split":0,"envBloom":36,"size":65,"altitude":80,"core":100,"marker":150,"emission":100,"glow":100,"reflection":90,"grooves":0,"response":200,"recordShadow":50,"lens":66,"inner":200,"ledRad":110,"spill":200,"expose":100,"adapt":102,"rpm":33.333333333333336,"scale":100,"inTime":640,"outTime":1450,"delay":42,"ambientTime":460,"paperDelay":95,"glowDelay":156,"inertia":108,"fadeTheme":1020,"dusk":82,"dawn":72,"variety":100},"state":{"Isolate":false,"Lighting":true,"Shadows":true,"Paper":true,"Bloom":true,"Edges":true,"Reflections":true,"Vinyl":true,"Field":false,"Window":true},"mode":"Hybrid","preset":"Studio Refined","modified":false,"quality":16},{"cfg":{"design":2,"led":2,"tier":0,"sun":34,"az":-42,"windowSize":124,"windowAngle":-15,"windowSoft":80,"windowShade":27,"sky":207,"diffuse":96,"boxW":160,"boxH":82,"rotation":-28,"field":99,"fieldR":204,"fieldSat":84,"fieldFall":100,"glass":48,"pattern":120,"refract":62,"flow":-25,"spectral":0,"wind":22,"intensity":69,"height":330,"x":0,"y":-239,"spread":122.5,"feather":200,"haze":47.1,"kelvin":5430,"focus":94,"evPhoto":0.1,"recover":76,"white":100,"shoulder":80,"lift":50,"tilt":10,"lag":140.9,"drift":260,"travel":50,"damp":83,"rise":87.8,"fall":92,"aperture":36,"density":79,"contact":70,"ambient":91,"soft":110,"penumbra":100,"shadowFall":60,"rough":86,"texture":33,"fiber":100,"ink":78,"thick":1.4,"edges":34,"sensitivity":58,"edgeWidth":1.25,"edgeSoft":72,"edgeTint":48,"grazing":74,"bounce":96,"shadowTint":47,"bounceRadius":92,"bounceFall":122,"saturation":79,"influence":36,"idleBounce":79,"absorb":28,"ediff":90,"neighbors":78,"persistence":100,"reflect":85,"pigment":105,"indirect":100,"bloom":40,"radius":62.5,"threshold":40,"trail":0,"bloomSpeed":0,"split":0,"envBloom":40,"size":65,"altitude":80,"core":100,"marker":150,"emission":100,"glow":100,"reflection":90,"grooves":0,"response":200,"recordShadow":50,"lens":66,"inner":200,"ledRad":110,"spill":200,"expose":100,"adapt":102,"rpm":33.333333333333336,"scale":100,"inTime":640,"outTime":1450,"delay":42,"ambientTime":460,"paperDelay":95,"glowDelay":156,"inertia":108,"fadeTheme":1020,"dusk":82,"dawn":72,"variety":100},"state":{"Isolate":false,"Lighting":true,"Shadows":true,"Paper":true,"Bloom":true,"Edges":true,"Reflections":true,"Vinyl":true,"Field":true,"Window":true},"mode":"Color Field","preset":"Color Field Refined","modified":false,"quality":16}]
 
  let {cfg,state,mode}=bank[day()]
-let paused=false,phase=0,phaseTime=performance.now(),deckRate=0,rotors=[],themePhase=0,dayMix=0
+let paused=false,phase=0,deckRate=0,themePhase=0,dayMix=0
 let pathStart=0,pathEnd=0,pathTime=1,pathSpan=1,pathSpeed=0,pathSlope=0,nightWeight=0,oldWeight=0,passEnergy=0
 let audition='',amount=0,auditionUntil=0,replayTimer=0,pressedPreview=false
 function advanceTheme(dt){
@@ -1337,6 +1369,10 @@ function maskVinyl({C,U,V,oc}){
  }
  for(;used<vinylMasks.length;used++)vinylMasks[used].style.clipPath=''
 }
+function syncDisc(){
+ const rotor=disc.querySelector('.rotor')
+ if(rotor)host.syncMarker(rotor)
+}
 function vinyl(s,dt=.016){
  maskVinyl(s)
  disc.hidden=!state.Vinyl||state.Isolate
@@ -1357,16 +1393,9 @@ function vinyl(s,dt=.016){
   disc.innerHTML=html
  }
  const spin=60
- const now=performance.now()
- phase=(phase+(now-phaseTime)*deckRate)%60000;phaseTime=now
  const rate=paused||reduced.matches?0:c.rpm
  if(key!==disc.key||rate!==deckRate){
-  disc.key=key;deckRate=rate
-  for(const a of rotors)a.cancel()
-  rotors=[disc].map(el=>{
-   const a=el.querySelector('.rotor').animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:60000,iterations:Infinity})
-   a.currentTime=phase;a.playbackRate=rate;return a
-  })
+  disc.key=key;deckRate=rate;syncDisc()
  }
  // Project a disc parallel to the sleeve onto its local tangent plane.
  let U=s.U,V=s.V,dx=s.lamp[0]-x,dy=s.lamp[1]-y,dz=s.lamp[2]-z
@@ -1464,6 +1493,8 @@ const fs=`#version 300 es
 precision highp float;precision highp sampler2DArray;
 in vec3 pos;in vec2 uv;flat in vec3 normal;flat in int id;flat in int side;out vec4 col;
 uniform sampler2DArray covers;
+uniform highp sampler2D livePrint;
+uniform int liveId;
 uniform vec2 board;uniform vec4 C[48];uniform vec3 U[48],V[48],lamp,tint,target;
 uniform vec4 beam,shade,mat,env,fx,extra;
 uniform vec2 prior;
@@ -1498,7 +1529,7 @@ void main(){
   float phase=env.z+clamp(bias*changeLight.w,-.44,.44)*4.*env.z*(1.-env.z);
   daylightMix=smoothstep(0.,1.,phase);
  }
- vec3 alb=wall?mix(vec3(.043,.047,.047),vec3(.855,.85,.83),daylightMix):texture(covers,vec3(uv,float(id))).rgb;
+ vec3 alb=wall?mix(vec3(.043,.047,.047),vec3(.855,.85,.83),daylightMix):(id==liveId?texture(livePrint,uv):texture(covers,vec3(uv,float(id)))).rgb;
  float pixel=max(.00001,max(fwidth(uv.x),fwidth(uv.y)));
  vec3 nearInk=alb;
  vec2 wp=pos.xy/board+.5;
@@ -1510,7 +1541,7 @@ void main(){
    int j=int(nearest.y*grid.z+nearest.x);
    float raised=j<total?max(0.,C[j].z):0.;
    if(daylightMix<=0.||j>=total){
-     ambientShadow=map.a*exp(-raised*12.)*shade.z;
+     ambientShadow=map.a*exp(-raised*12.)*shade.z*(1.-daylightMix);
    }else{
      // Evaluate the thin paper contact at native resolution. A broad upper-left
      // skylight clears the illuminated edges and opens into a softer far edge.
@@ -1634,7 +1665,8 @@ void main(){
     cover/=float(rays);}
    }
    cover=1.-(1.-cover)*coverage*exp(-max(.0,indirect.w)*t*.23);
-   vec3 local=textureLod(covers,vec3(clamp(vec2(dot(offset,u),dot(offset,v))+.5,.05,.95),float(j)),6.).rgb;
+   vec2 lookup=clamp(vec2(dot(offset,u),dot(offset,v))+.5,.05,.95);
+   vec3 local=(j==liveId?textureLod(livePrint,lookup,6.):textureLod(covers,vec3(lookup,float(j)),6.)).rgb;
    reflected+=(1.-cover)*mix(local,accent.rgb,.38);
  }
  vis=min(vis,cover);
@@ -1707,7 +1739,8 @@ void main(){
  rgb=mix(alb,lightcurve(max(vec3(0.),lit)),env.x);
  }
  rgb+=env.x*refl*(wall?.16:.115)*(1.-rgb);}
- rgb=sqrt(max(vec3(0.),mix(rgb*rgb,dayRGB*dayRGB,daylightMix)));
+ if(daylightMix==1.)rgb=dayRGB;
+ else if(daylightMix>0.)rgb=sqrt(max(vec3(0.),mix(rgb*rgb,dayRGB*dayRGB,daylightMix)));
  if(!wall&&side==0&&edge.x!=0.){
   vec2 q=uv-.5;float d=(.5-max(abs(q.x),abs(q.y)))/pixel;
   vec2 n=abs(q.x)>abs(q.y)?vec2(sign(q.x),0.):vec2(0.,sign(q.y));
@@ -1767,7 +1800,7 @@ function makeGPU(images){
  .replace(' col=vec4(rgb,1.);',`
  if(env.x>.0001&&room.y<.5){
    if(!wall&&glowParams.x>0.){
-    vec3 blurred=textureLod(covers,vec3(uv,float(id)),glowParams.y).rgb;
+    vec3 blurred=(id==liveId?textureLod(livePrint,uv,glowParams.y):textureLod(covers,vec3(uv,float(id)),glowParams.y)).rgb;
     vec3 printLight=blurred*(.25+.75*rgb/max(alb,vec3(.24)));
     rgb+=(1.-rgb)*env.x*(1.-.82*env.z*smoothstep(.56,.88,luma(rgb)))*(max(vec3(0.),printLight-glowParams.z)*glowParams.x+printLight*printLight*glowParams.w);
    }
@@ -1797,7 +1830,14 @@ function makeGPU(images){
  const A=g.getExtension('EXT_texture_filter_anisotropic')
  const changed=new Set()
  upload=i=>changed.add(i)
- let loaded=-1
+ // The playing print changes at the film rate. Rebuild only its mip chain.
+ let liveId=-1,loaded=-1
+ const livePrint=g.createTexture()
+ g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,livePrint)
+ g.texStorage2D(g.TEXTURE_2D,10,g.RGBA8,640,640);filtering(g.TEXTURE_2D)
+ if(A)g.texParameterf(g.TEXTURE_2D,A.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,g.getParameter(A.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+ for(const shader of [direct,rich]){g.useProgram(shader);g.uniform1i(g.getUniformLocation(shader,'livePrint'),3)}
+ g.activeTexture(g.TEXTURE0)
  function update(){
   if(loaded===revision&&!changed.size)return
   g.activeTexture(g.TEXTURE0)
@@ -1807,6 +1847,16 @@ function makeGPU(images){
    g.texStorage3D(T,10,g.RGBA8,640,640,capacity);filtering(T)
    if(A)g.texParameterf(T,A.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,g.getParameter(A.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
   }
+  if(loaded===revision&&changed.size===1&&changed.has(s.index-first)){
+   const id=s.index-first
+   if(liveId===-1||liveId===id){
+    liveId=id
+    ctx.clearRect(0,0,640,640);ctx.drawImage(images[id],0,0,640,640)
+    g.activeTexture(g.TEXTURE3);g.texSubImage2D(g.TEXTURE_2D,0,0,0,g.RGBA,g.UNSIGNED_BYTE,tile)
+    g.generateMipmap(g.TEXTURE_2D);g.activeTexture(g.TEXTURE0);changed.clear();return
+   }
+  }
+  if(liveId>=0){changed.add(liveId);liveId=-1}
   if(loaded!==revision){changed.clear();images.forEach((_,i)=>changed.add(i))}
   for(const i of changed){
    ctx.clearRect(0,0,640,640);ctx.drawImage(images[i],0,0,640,640)
@@ -1833,7 +1883,7 @@ function makeGPU(images){
  }
  const uniform=(p,k)=>{p.loc??={};return Object.hasOwn(p.loc,k)?p.loc[k]:(p.loc[k]=g.getUniformLocation(p,k))}
  return function render(s){
- update();const fast=directMode(),main=fast?direct:rich
+ update();const fast=directMode()||s.idle&&s.mix===0&&!s.oc.length&&pathTime===1,main=fast?direct:rich
  const w=stageW,h=stageH,dpr=Math.min(Math.max(.01,devicePixelRatio*Math.abs(cfg.scale)/100),Math.sqrt(12500000/(w*h)),maxSize/Math.max(w,h))
  if(width!==Math.round(w*dpr)||height!==Math.round(h*dpr)||(!fast&&(width!==richW||height!==richH)))resize(Math.max(1,Math.round(w*dpr)),Math.max(1,Math.round(h*dpr)),fast)
  g.bindFramebuffer(B,fast?null:frame);g.enable(g.DEPTH_TEST);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.useProgram(main)
@@ -1841,6 +1891,7 @@ function makeGPU(images){
  function shared(p){for(const k of ['lamp','target','tint'])g.uniform3fv(uniform(p,k),s[k])}
  shared(main)
  g.uniform2f(uniform(main,'board'),W,H)
+ g.uniform1i(uniform(main,'liveId'),liveId)
  g.uniform1i(uniform(main,'total'),images.length)
  g.uniform4f(uniform(main,'grid'),-X/pitch,-Y/pitch,cols,Math.ceil(images.length/cols))
  const span=mh*.01
@@ -1888,6 +1939,7 @@ function makeGPU(images){
  if(fast)return true
  g.bindFramebuffer(g.READ_FRAMEBUFFER,frame);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,resolve)
  g.blitFramebuffer(0,0,width,height,0,0,width,height,g.COLOR_BUFFER_BIT,g.NEAREST)
+ g.invalidateFramebuffer(g.READ_FRAMEBUFFER,[g.COLOR_ATTACHMENT0,g.DEPTH_ATTACHMENT])
  if(s.mix>.0001&&!state.Isolate&&(state.Bloom||state.Reflections)){
   g.bindFramebuffer(g.READ_FRAMEBUFFER,resolve);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,small)
   g.blitFramebuffer(0,0,width,height,0,0,sw,sh,g.COLOR_BUFFER_BIT,g.LINEAR)
@@ -2061,6 +2113,12 @@ function scene(dt){
  for(const [i,s] of sleeves.entries()){
   const enabled=go&&i===active,t=enabled?1:0
   const release=!go&&i===active,rate=Math.abs(t?c.rise:c.fall)*(release?.068:.131),d=Math.abs(c.damp)*.01
+  if(!t&&!s.lift&&!s.v&&!s.u&&!s.w){
+   const j=i*4,k=i*3
+   C[j]=s.x;C[j+1]=s.y;C[j+2]=C[j+3]=0
+   U[k]=V[k+1]=1;U[k+1]=U[k+2]=V[k]=V[k+2]=0
+   continue
+  }
   if(rate>0){
    const delta=s.lift-t,vel=s.v,rt=rate*dt
    if(d<.99999){
@@ -2135,7 +2193,7 @@ function tick(ms){
  palette=colors[active]
 
  }
- function visible(){return !broken&&!disposed&&!document.hidden&&styleB===7&&s.mode==='browse'&&!shuttle&&!formation}
+ function visible(){return !surface.classList.contains('crossing')&&!broken&&!disposed&&!document.hidden&&styleB===7&&s.mode==='browse'&&!shuttle&&!formation}
  reduced.addEventListener('change',()=>{reset();wake()})
  let lastInput=0
  function wake(){lastInput=performance.now();if(!raf&&redraw&&visible())raf=requestAnimationFrame(tick)}
@@ -2188,6 +2246,18 @@ function tick(ms){
  function tone(night,dark){
   if(lightTheme===!dark)return
   lightTheme=!dark;({cfg,state,mode}=bank[day()])
+  if(surface.classList.contains('crossing')){
+   cancelAnimationFrame(raf)
+   const follow=ms=>{
+    raf=0
+    if(!surface.classList.contains('crossing')||disposed||broken)return
+    const dt=last?clamp((ms-last)/1000,.001,.12):1/60
+    last=ms;advanceTheme(dt)
+    if(lastScene){redraw(lastScene);indicator(lastScene,dt)}
+    if(pathTime<1)raf=requestAnimationFrame(follow)
+   }
+   raf=requestAnimationFrame(follow);return
+  }
   if(!visible())reset()
   wake()
  }
@@ -2200,17 +2270,71 @@ function tick(ms){
   const i=Number(b.dataset.index)-first,k=i*3
   if(!hitReady||!sleeves[i]||hitFrame.C[i*4+2]<.00001)return
   const {C,U,V}=hitFrame,z=C[i*4+2],u=stageW/W
-  const rotation=new DOMMatrix('perspective('+(6.6*$('jacket').offsetWidth)+'px)')
+  const side=$('jacket').offsetWidth
+  const x=C[i*4]*side,y=C[i*4+1]*side
+  const rotation=new DOMMatrix().translate(-x,-y).multiply(new DOMMatrix('perspective('+((6.6-z)*side)+'px)')).translate(x,y)
   return {y:-z*.163*u/(1-z/6.6),z:1/(1-z/6.6),rotation:rotation.rotateAxisAngleSelf(0,1,0,-Math.asin(U[k+2])*180/Math.PI).rotateAxisAngleSelf(1,0,0,Math.atan2(V[k+2],V[k+1]*U[k])*180/Math.PI).toFloat64Array()}
  }
  function refresh(i){
   if(i>=first&&i<first+images.length){upload?.(i-first);wake()}
  }
+ // Express the Grid eye in sleeve coordinates. The badge has its own
+ // projection because its receiver sits on the print and its face above it.
+ function markerPose(width){
+  const i=s.index-first
+  if(!hitReady||!sleeves[i]||!width)return
+  const {C,U,V}=hitFrame,j=i*4,k=i*3
+  const x=-C[j],y=-C[j+1],z=6.6-C[j+2]
+  const u=x*U[k]+z*U[k+2],v=x*V[k]+y*V[k+1]+z*V[k+2]
+  const d=-x*U[k+2]*V[k+1]+y*(U[k+2]*V[k]-U[k]*V[k+2])+z*U[k]*V[k+1]
+  const diameter=width*parseFloat(disc.style.fontSize)/(stageW/W)
+  if(!diameter)return
+  return {fontSize:diameter+'px',perspective:d*width+'px',
+   perspectiveOrigin:((u-.46)*width+diameter)+'px '+((v-.46)*width+diameter)+'px'}
+ }
+ function bridge(arriving){
+  if(!redraw||broken||!sleeves.length||reduced.matches)return
+  cancelAnimationFrame(raf);raf=0;last=0
+  if(arriving||!wall.classList.contains('rendered')){
+   reset()
+   lastScene=scene(0);lastScene.idle=true
+   redraw(lastScene);rememberGrid(lastScene);indicator(lastScene,1)
+  }
+  if(playing!==s.index-first&&lastScene)indicator(lastScene,.016)
+  surface.classList.add('crossing')
+  stage.append(surface)
+  wall.classList.remove('rendered')
+  syncDisc()
+  return surface
+ }
+ function restore(grid){
+  if(!surface.classList.contains('crossing'))return
+  cancelAnimationFrame(raf);raf=0
+  shelf.before(surface);surface.classList.remove('crossing');surface.style.opacity=''
+  if(!grid){suspend();return}
+  wall.classList.add('rendered');aimOn=false;last=0;syncDisc();wake()
+ }
  function suspend(){wall.classList.remove('rendered');reset();cancelAnimationFrame(raf);raf=0}
  document.addEventListener('visibilitychange',()=>{last=0;wake()})
- return {layout,target,leave,tone,pick,pose,refresh,suspend,wake,stop(){suspend();if(redraw&&backend==='WebGL 2')canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()}}
+ return {layout,target,leave,tone,pick,pose,refresh,suspend,wake,bridge,restore,markerPose,stop(){suspend();if(redraw&&backend==='WebGL 2')canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()}}
 }
 const shelf=$('shelves');gridLight=collectionLight()
+// Reserve a short light release on the same reversible timeline. Nothing
+// translates under the dissolving frame, including on a mid-trip reversal.
+function exposeGrid(layer,tracks,arriving,duration,reverse=false,initial){
+ if(!layer)return
+ const part=.155
+ for(const a of tracks){
+  const frames=a.effect.getKeyframes().map(({computedOffset,composite,...frame})=>({...frame,offset:computedOffset*(1-part)+(arriving?0:part)}))
+  if(arriving)frames.push({...frames.at(-1),offset:1})
+  else frames.unshift({...frames[0],offset:0})
+  a.effect.setKeyframes(frames)
+ }
+ const keys=arriving?[{opacity:initial??0},{opacity:0,offset:1-part,easing:'ease-in-out'},{opacity:1}]:
+  [{opacity:initial??1,easing:'ease-in-out'},{opacity:0,offset:part},{opacity:0}]
+ tracks.push(layer.animate(keys,{duration,fill:'both',direction:reverse?'reverse':'normal'}))
+}
+
 function lower(){
  cancelAnimationFrame(leanFrame);leanFrame=0;contact=null
  if(!raised)return
@@ -2267,9 +2391,12 @@ function shelfView(fullStage=false){
   const css=getComputedStyle(b),opacity=Number(css.opacity)
   if(opacity<.001)continue
   const face=fullStage?getComputedStyle(b.firstChild):null
+  const held=fullStage&&styleB===7&&!formation&&gridLight.pose(b)
+  const factor=held?box[2]/$('jacket').offsetWidth:1
+  const local=held&&new DOMMatrix().scale(factor,factor,factor).multiply(new DOMMatrix(held.rotation)).scale(1/factor,1/factor,1/factor)
   cards.set(b,{box,opacity,depth:parseInt(css.zIndex)||0,filter:css.filter,
    front:Math.abs(+b.dataset.slot-selection+offset)<.501,shadow:css.boxShadow,
-   surface:face&&{translate:face.translate,scale:face.scale,transform:face.transform,boxShadow:face.boxShadow}})
+   surface:held?{translate:'0px '+held.y+'px',scale:String(held.z),transform:local.toString(),boxShadow:face.boxShadow}:face&&{translate:face.translate,scale:face.scale,transform:face.transform,boxShadow:face.boxShadow}})
  }
  return cards
 }
@@ -2281,6 +2408,7 @@ function finishFormation(){
  for(const b of extra)b.hidden=true
  shelf.parentElement.classList.remove('spreading');shelf.classList.remove('arranging')
  shelf.style.removeProperty('--scrolled')
+ gridLight.restore(styleB===7)
  if(styleB===7){shelf.scrollTop=gridY;gridLight.wake()}
  wake()
 }
@@ -2298,6 +2426,9 @@ function shapeWall(i){
  cancelAnimationFrame(anim);settling=free=false;vel=0
  const animated=!reduced.matches&&s.mode==='browse'&&s.count&&!shuttle&&shelf.clientWidth
  // Freeze what is actually visible, including an interrupted morph or lift.
+ const interrupted=formation&&stage.querySelector(':scope > .crossing')
+ const remaining=interrupted?Number(getComputedStyle(interrupted).opacity):1
+ const departing=animated&&styleB===7&&!formation?gridLight.bridge(false):null
  const previous=animated?shelfView(true):null
  const strip=$('browseStrip'),stripStyle=getComputedStyle(strip)
  const stripFrom={opacity:stripStyle.display==='none'?0:+stripStyle.opacity,
@@ -2311,13 +2442,13 @@ function shapeWall(i){
  if(oldWall)gridY=shelf.scrollTop
  weights=names.map((_,k)=>+(k===i))
  styleB=s.layout=i;motionFor(s.byLayout[i]);save();arrange(true)
- if(!previous?.size)return
+ if(!previous?.size){gridLight.restore(false);return}
  const after=shelfView(true)
- if(!after.size)return
+ if(!after.size){gridLight.restore(false);return}
  const toGrid=i===7
  const front=map=>[...map.entries()].find(([b,v])=>v.front&&+b.dataset.index===selection)
  const goal=front(after)
- if(!goal)return
+ if(!goal){gridLight.restore(false);return}
  const [target,next]=goal
  const old=front(previous)?.[1]||{box:entry||next.box}
  // Match by record rather than by DOM slot. A short rack contains mirror
@@ -2402,6 +2533,16 @@ function shapeWall(i){
  if(toGrid)strip.classList.add('departing')
  const stripEnd={opacity:toGrid?0:1,translate:toGrid?'0 12px':'0 0'}
  move(strip,[stripFrom,{...stripFrom,offset:toGrid?0:.48},{...stripEnd,offset:toGrid?.36:1},stripEnd])
+ const layer=toGrid?gridLight.bridge(true):departing||(remaining>0&&interrupted&&gridLight.bridge(false))
+ if(layer&&vinyl?.isConnected){
+  const target=gridLight.markerPose(vinyl.parentElement.offsetWidth)
+  if(target){
+   const style=getComputedStyle(vinyl)
+   const rack={fontSize:style.fontSize,perspective:style.perspective,perspectiveOrigin:style.perspectiveOrigin}
+   move(vinyl,toGrid?[rack,target]:[target,rack])
+  }
+ }
+ exposeGrid(layer,tracks,toGrid,duration,false,interrupted?remaining:undefined)
  formation={tracks,extra,width:shelf.clientWidth,height:shelf.clientHeight}
  tracks[0].onfinish=()=>{if(formation?.tracks===tracks)finishFormation()}
 }
@@ -2514,6 +2655,7 @@ function wall(root,L,C,follow){
   if(b.dataset.grid!==key){
    b.dataset.grid=key
    b.style.cssText='left:'+(x+(i%cols)*step)+'px;top:'+top+'px;width:'+size+'px;height:'+size+'px'
+   b.style.setProperty('--ink',pigmentOf(pool[i]))
    b.firstChild.style.transform=''
   }
  }
@@ -2530,7 +2672,12 @@ function showPlaying(){
    if(distance<best){best=distance;target=card}
   }
  }
- vinyl=host.playbackBadge(target?.firstChild,vinyl)
+ if(shuttle){
+  host.syncMarker($('jacket').querySelector('.nowVinyl .rotor'))
+  host.syncMarker($('idleVinyl').querySelector('.rotor'))
+  return
+ }
+ vinyl=host.playbackBadge(target?.firstChild,vinyl,true)
  if(styleB===7)gridLight?.wake()
 }
 $('shelves').addEventListener('scroll' ,()=>{
@@ -2558,9 +2705,10 @@ function arrange(follow=false){
  stage.classList.toggle('gridView',grid)
  $('browseStrip').inert=grid
  const L=root.clientWidth,C=root.clientHeight
- if(!L||!root.children.length||!s.count)return
+ if(!s.count){gridLight.suspend();return}
+ if(!L||!root.children.length)return
  if(root.classList.contains('wall')!==grid){
-  root.classList.toggle('wall',grid);if(!grid&&touchShelf&&pool[s.index])syncMirrors(s.index,true)
+  root.classList.toggle('wall',grid);if(!grid&&pool[s.index])syncMirrors(s.index,true)
   root.style.clipPath='';root.scrollTop=0
   for(const b of root.children){b.style.cssText='';delete b.dataset.grid;b.removeAttribute('aria-pressed');b.classList.remove('playing')}
   follow=true
@@ -2586,6 +2734,7 @@ function arrange(follow=false){
  if(hidden)continue
  if(b.tabIndex!==(a<.5?0:-1))b.tabIndex=a<.5?0:-1
  if(b.dataset.slot!==String(n))b.dataset.slot=n
+ b.style.setProperty('--ink',pigmentOf(pool[+b.dataset.index]))
  const bleed=2.5*edge/px;
  Object.assign(b.style,{width:S+'px',height:S+'px',opacity,zIndex:Math.round(280-30*a),transform:'translate(-50%,-50%) translate('+x+'px,'+(y+(S-C)/2)+'px) scale('+z+')',filter:'brightness('+light+')'});
  b.firstChild.style.transform='scaleY('+(1+2*bleed/(S*z))+')'
@@ -2706,6 +2855,21 @@ function trip(toPlayer){
  const between=(start,end,u)=>start.map((x,i)=>mix(x,end[i],u))
  const view=grid?shelfView():null
  const held=grid&&card&&toPlayer&&captureLift(card)
+ const layer=grid&&gridLight.bridge(!toPlayer)
+ if(card){
+  const badge=host.playbackBadge(j,null,true)
+  const diameter=clamp(src[2]*.15,22,39)*.65*j.offsetWidth/src[2]
+  badge.style.fontSize=diameter+'px'
+  if(grid){
+   Object.assign(badge.style,gridLight.markerPose(j.offsetWidth))
+   const led=$('idleVinyl').style
+   for(const prop of ['--angle','--e','--halo','--drop','--dx','--dy','--spread','--pen','--rr'])
+    badge.style.setProperty(prop,led.getPropertyValue(prop))
+  }
+  move(badge,keys(t=>({opacity:1-curve(t,.12,.59)})))
+  j.style.setProperty('--ink',pigmentOf(pool[s.index]))
+  move(j,[{boxShadow:getComputedStyle(card).boxShadow,easing:flow},{boxShadow:getComputedStyle(j).boxShadow}])
+ }
  lower()
  if(grid){
   // Coordinates run from the wall to Player. The return is this exact path
@@ -2775,10 +2939,13 @@ function trip(toPlayer){
   if(node!==transport&&node!==$('song')&&node!==$('album'))move(node,keys(fn))
  })
  }
+ if(grid)exposeGrid(layer,group,false,duration,!toPlayer)
  // Lock all tracks to one clock even if preparing a large wall spans frames.
+ const leader=group.findIndex(a=>a.effect.target===j&&a.effect.getKeyframes()[0].transform)
+ if(leader>0)group.unshift(group.splice(leader,1)[0])
  const begin=document.timeline.currentTime
  if(begin!=null)for(const a of group)a.startTime=begin
- if(grid)gridLight.suspend();stage.classList.add('riding');shuttle=group[0];shuttle.group=group;shuttle.destination=toPlayer;
+ stage.classList.add('riding');shuttle=group[0];shuttle.group=group;shuttle.destination=toPlayer;
  shuttle.onfinish=()=>{const final=shuttle.destination;crate.hidden=final;
  window.sweepPosition(+final)
  if(!final&&pool[s.index]){
@@ -2787,11 +2954,10 @@ function trip(toPlayer){
  }
  active();s.mode=final?'play':'browse';host.mode36(s.mode);dirty=true;if(!final)prepareShelf();stage.dataset.mode=s.mode;tabs();
  $('table').inert=document.querySelector('footer').inert=!final;
- if(card)card.style.visibility='';stage.classList.remove('riding');group.forEach(a=>a.cancel());shuttle=null;refreshNav()
+ j.querySelector(':scope > .nowVinyl')?.remove()
+ if(card)card.style.visibility='';stage.classList.remove('riding');group.forEach(a=>a.cancel());shuttle=null;gridLight.restore(!final&&grid);refreshNav()
  if(playOnArrival){playOnArrival=false;if(final)start()}
- showPlaying();wake();save();if(queued)drain();if(!final){placeCollection();arrange(!seen);if(held&&card&&!reduced.matches){
-  card.firstChild.animate([{transform:easeLift(held,1),translate:'0 '+held.y+'px',scale:held.z},{transform:'none',translate:'0 0',scale:1}],{duration:360,easing:'ease-out'})
- }}
+ showPlaying();wake();save();if(queued)drain();if(!final){placeCollection();arrange(!seen);}
  if(pendingStation){const next=pendingStation;pendingStation=null;mode(next)}}
 }
 let handFold=null,preRoll=false,pull=0,rebound=0,busy=false,queued=null;
@@ -3727,8 +3893,8 @@ function tick(t){
  }else if(ready&&s.mode!=='browse'&&!track.paused&&host.lyrics&&!host.moving&&!portalRunning&&!shuttle&&!preRoll&&!switching&&!busy){
   host.updateType(stamp.time)
  }
- if(ready&&s.mode==='browse'&&!host.moving&&!shuttle&&!settling&&!drag&&pool[s.index]&&!formation&&(styleB===7?gridVisible:wrap(Math.round(selection-offset))===s.index)&&t-lastPaint34>28&&(dirty||lastDraw!==f)){const tile=styleB===7&&touchShelf?shelf.children[s.index]:null
- const n=tile?.offsetWidth?Math.min(sleeveEdge(),Math.max(384,Math.ceil(tile.offsetWidth*Math.min(2,devicePixelRatio||1)*1.25))):sleeveEdge();lastPaint34=t;draw(pool[s.index],s.index,f,n,n,true);if(styleB!==7||!touchShelf)syncMirrors(s.index);else gridLight.refresh(s.index);dirty=false;lastDraw=f}
+ if(ready&&s.mode==='browse'&&!host.moving&&!shuttle&&!settling&&!drag&&pool[s.index]&&!formation&&(styleB===7?gridVisible:wrap(Math.round(selection-offset))===s.index)&&t-lastPaint34>28&&(dirty||lastDraw!==f)){const tile=styleB===7?shelf.children[s.index]:null
+ const n=tile?.offsetWidth?Math.min(sleeveEdge(),Math.max(384,Math.ceil(tile.offsetWidth*Math.min(2,devicePixelRatio||1)*1.25))):sleeveEdge();lastPaint34=t;draw(pool[s.index],s.index,f,n,n,true);if(styleB!==7)syncMirrors(s.index);else gridLight.refresh(s.index);dirty=false;lastDraw=f}
  if(!host.moving&&!portalRunning&&!shuttle&&!busy&&!coast&&!track.paused&&!drag&&s.mode==='play'&&settings.hidden&&s.idle&&t-lastActive>times[s.idle]*1000){
   if(parent.document.getElementById('appearance44'))lastActive=t
   else mode('immerse')
@@ -3755,6 +3921,12 @@ function directReturn(){
  const center=rectLocal($('table')),j=$('jacket')
  const from=card?rectLocal(card):[-stage.clientWidth*.55,center[1],stage.clientWidth*.45]
  if(card)card.style.visibility='hidden'
+ if(styleB===7)gridLight.bridge(false)
+ if(card){
+  const badge=host.playbackBadge(j,null,true)
+  badge.style.fontSize=clamp(from[2]*.15,22,39)*.65*j.offsetWidth/from[2]+'px'
+  if(styleB===7)Object.assign(badge.style,gridLight.markerPose(j.offsetWidth))
+ }
  stage.classList.add('direct')
  j.style.transform='translate(-50%,-50%) translate('+(from[0]-center[0])+'px,'+(from[1]-center[1])+'px) scale('+from[2]/j.offsetWidth+')'
 }
@@ -3780,6 +3952,8 @@ window.refreshSleeve=()=>{
  cueTimer=setTimeout(()=>{if(s.count&&window.frameElement&&s.mode==='play'&&!busy){prepareCover(albums[s.index]);warmTrack(s.index+1);warmTrack(s.index-1)}},140)
  if(window.requestIdleCallback)requestIdleCallback(warmExamples)
  if(stage.classList.contains('direct')){
+  gridLight.restore(styleB===7)
+  $('jacket').querySelector(':scope > .nowVinyl')?.remove()
   stage.classList.remove('direct');$('jacket').style.transform=''
   for(const b of $('shelves').children)b.style.visibility=''
   host.mode36('browse');arrange();dirty=true

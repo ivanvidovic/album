@@ -30,7 +30,7 @@
 @container(width<=616px) and (height<496px){#stage #browseStrip{height:73px;margin-top:5px}}
 #stage #shelves.wall{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;overflow-anchor:none}
 #stage #shelves.wall:after{content:'';display:block;height:var(--extent);width:1px}
-#stage #shelves.wall button{will-change:auto;box-shadow:none;touch-action:pan-y}
+#stage #shelves.wall button{will-change:auto;touch-action:pan-y}
 #stage.gridView[data-mode] #crate{inset:0!important;padding:0!important}
 #stage.gridView #browseStrip{display:none!important}
 #stage.gridView #browseStrip.departing{display:flex!important;position:absolute;bottom:var(--strip-end);pointer-events:none}
@@ -153,23 +153,16 @@
 #stage #shelves.wall button.raised{z-index:4}
 #stage #shelves.wall button:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 .lightStage>canvas{display:block;width:100%;height:100%}
-#idleVinyl{position:absolute;will-change:transform;aspect-ratio:1;left:0;top:0;box-sizing:border-box}
-#idleVinyl[hidden]{display:none}
-#idleVinyl .record,.face,.rotor,.jewel{position:absolute;inset:0;border-radius:50%;pointer-events:none}
-#idleVinyl .record{background:#100f0f;box-shadow:0 .05em .12em rgb(0 0 0/var(--shadow)),0 0 0 .026em #fff4,0 0 calc(var(--radius)*1.9) color-mix(in srgb,var(--led) calc(100% * var(--halo)*var(--spill)*var(--power)),transparent)}
-#idleVinyl .face{inset:4%;background:conic-gradient(from var(--angle),#b9afa0,#202023 19%,#080809 32%,#6b6259 52%,#131316 73%,#161516 87%,#b9afa0);opacity:var(--e)}
-#idleVinyl .rotor{animation:vinylSpin var(--spin) linear infinite var(--dir);animation-play-state:var(--run);will-change:transform;color:#a19b92}
-#idleVinyl .rotor svg{display:block;width:100%;height:100%}
-#idleVinyl .jewel{margin:auto;width:var(--core);aspect-ratio:1;background:radial-gradient(circle at 45% 45%,color-mix(in srgb,var(--led),#fff2 15%) 10%,var(--led) 48%,color-mix(in srgb,var(--led),#470603 48%) 80%);box-shadow:0 0 0 .033em #090707,0 0 calc(var(--radius)*.46) color-mix(in srgb,var(--led) calc(90% * var(--inner)),transparent),0 0 var(--radius) .056em color-mix(in srgb,var(--led) calc(99% * var(--halo)),transparent);opacity:var(--power)}
-#idleVinyl .jewel:after{content:'';position:absolute;inset:37%;border-radius:50%;background:#1a0f0c}
-#idleVinyl .jewel:before{content:'';position:absolute;inset:4%;border-radius:50%;background:radial-gradient(ellipse at 35% 16%,#ffefd4a8,transparent 33%);opacity:var(--lens)}
-#idleVinyl .d1 .jewel{outline:.022em solid #ffcc8666}
-#idleVinyl .d2 .jewel:before{display:none}
-#idleVinyl .rotor{animation:none!important}
-#idleVinyl .receiver{position:absolute;inset:0;pointer-events:none;clip-path:inset(-20em calc(-1 * var(--rr)) calc(-1 * var(--rr)) -20em)}
-#idleVinyl .receiver b{display:block;position:absolute;inset:0;border-radius:50%;transform:translate(var(--dx),var(--dy)) scale(var(--spread));background:#160f09;opacity:var(--drop);filter:blur(var(--pen))}
-#idleVinyl .record{--shadow:var(--foot)}
-#idleVinyl{transform-origin:0 0;transform-style:preserve-3d;display:block;pointer-events:none;border-radius:0}
-#idleVinyl>.record,#idleVinyl>.receiver{inset:auto 4% 4% auto;width:1em;height:1em}
-#idleVinyl>.record{transform:translateZ(var(--height))}
-#idleVinyl>.receiver{clip-path:inset(var(--near) calc(-1 * var(--rr)) calc(-1 * var(--rr)) var(--near))}
+
+#stage>.lightStage.crossing{display:block;position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none;will-change:opacity}
+#stage>.lightStage.crossing *{pointer-events:none}
+#stage #shelves button{
+ --contact:color-mix(in srgb,rgb(24 19 14/.12),rgb(0 0 0/.43) var(--night));
+ --cast:color-mix(in srgb,rgb(31 23 17/.095),rgb(0 0 0/.34) var(--night));
+ --bounce:color-mix(in srgb,var(--ink,transparent) 13%,transparent);
+ --unit-shadow:clamp(.65px,.14vmin,1.8px);
+ box-shadow:0 var(--unit-shadow) calc(2 * var(--unit-shadow)) var(--contact),
+ var(--unit-shadow) calc(2.5 * var(--unit-shadow)) calc(5 * var(--unit-shadow)) var(--cast),
+ 0 calc(3 * var(--unit-shadow)) calc(24 * var(--unit-shadow)) var(--bounce)
+}
+#stage.gridView:not(.direct):not(.riding) #stackShadow.rendered:not(.spreading) #shelves.wall button{box-shadow:none}

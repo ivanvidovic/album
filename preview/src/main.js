@@ -935,22 +935,41 @@ function updateDetail(){
   if(want!==detail){detail=want;displayPixels()}
  },90)
 }
-function playbackBadge(target,previous){
+// The sleeve marker keeps its place when a view is hidden or reparented.
+let markerTime=0,markerStamp=performance.now(),markerPlaying=false
+function syncMarker(node){
+ const now=performance.now(),run=clock.playing&&!matchMedia('(prefers-reduced-motion:reduce)').matches
+ if(markerPlaying)markerTime=(markerTime+now-markerStamp)%1800
+ markerStamp=now;markerPlaying=run
+ if(!node)return
+ let anim=node.marker
+ if(!anim||anim.playState==='idle'){
+  anim=node.marker=node.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:1800,iterations:Infinity})
+ }
+ anim.currentTime=markerTime;anim.playbackRate=run?1:0
+}
+function playbackBadge(target,previous,attached=false){
  const active=clock.playing,paused=!active&&(clock.frame>0||!!previous?.isConnected)&&clock.frame<clock.frames-1
- if(!target||!active&&!paused){previous?.remove();return null}
+ if(!target||!attached&&!active&&!paused){previous?.remove();return null}
  const badge=previous||target.ownerDocument.createElement('span')
  if(!previous){
   badge.className='nowVinyl'
+  badge.innerHTML='<span class="receiver"><i></i></span><span class="record d2"><span class="face"></span><span class="rotor"><svg viewBox="0 0 100 100"><path d="M50 9V25" stroke="#39ff86" stroke-width="9.9" stroke-linecap="round"/></svg></span><i class="jewel"></i></span>'
   badge.setAttribute('role','img')
  }
- if(badge.parentNode!==target)target.append(badge)
- if(badge.hasAttribute('data-rest')!==paused||!previous){
-  badge.toggleAttribute('data-rest',paused)
-  badge.setAttribute('aria-label',paused?'Paused':'Playing')
+ const moved=badge.parentNode!==target
+ if(moved)target.append(badge)
+ if(moved||badge.running!==active){
+  badge.running=active;syncMarker(badge.querySelector('.rotor'))
+ }
+ if(badge.hasAttribute('data-rest')===active||!previous){
+  badge.toggleAttribute('data-rest',!active)
+  badge.setAttribute('aria-label',!active?'Paused':'Playing')
  }
  return badge
 }
 function buttonStatus(){
+ syncMarker()
  for(const target of document.querySelectorAll('.mapSourceMenu summary,.isCurrent .openTile b'))
   playbackBadge(target,target.querySelector('.nowVinyl'))
  // Auto adjusts background work, never the size of a running canvas.
@@ -5819,7 +5838,7 @@ $('recordsOpen').onclick=async()=>{
  const needsReframe=()=>isBloom(state)||sourceId()!==coverId(state)
  const progress=()=>journey?.active?travelCurve(journey.progress,.045,.81):1
  let painted=-1
- window.recordsBridge={gridActive:()=>!!frame.contentDocument?.querySelector("#stage.gridView[data-mode=browse]"),copySleeve,colorField,installWheel,playbackBadge,previewGlyph,recordPreferences,recordPointer,portalBusy(on){
+ window.recordsBridge={gridActive:()=>!!frame.contentDocument?.querySelector("#stage.gridView[data-mode=browse]"),copySleeve,colorField,installWheel,playbackBadge,syncMarker,previewGlyph,recordPreferences,recordPointer,portalBusy(on){
   document.body.classList.toggle('portalTravel',on)
   if(!on)waitingForMove=true
  },showBar,pointBox,createTide,band:createBand(),appearance:()=>stylings.sync(),timelineState:()=>state,needle:playhead(),gallery:b=>stylings.gallery(b),bindLooks:b=>stylings.bind(b),closeLooks:()=>stylings.close(),glidePose,travel,mode36,turnGlyph,bindContextRange,press,pick,wax,listed,include,prepareEdition,examples,travelCurve,travelDuration,gridDuration,playerTracks,
