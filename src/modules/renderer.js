@@ -1,3 +1,4 @@
+import {withTitleStyle} from './brand.js'
 import {beginLayer} from './layers.js'
 import {isBloom} from '../../albums/night-bloom/project.js'
 import {aspectPose} from '../../albums/night-bloom/lettering.js'
@@ -35,6 +36,32 @@ export function sleeveCamera(s,width,height){
 // A single live sky sample can feed both apertures in Compare. Offscreen
 // renders use their own plate so thumbnail clocks never evict the live sky.
 const liveSkies=new WeakMap()
+// Warm the same immutable plate cache used by the print pass. Even a
+// straight cut needs decoded pixels. Yield after each new mask.
+const pendingPlates=new WeakMap()
+function warmPlates(scene,cues,index,at){
+ const next=cues[index+1]
+ if(!next||!scene.plate)return
+ const key=[index,next.values,scene.photos?.revision].join('/')
+ if(pendingPlates.get(scene)===key)return
+ pendingPlates.set(scene,key)
+ const jobs=[]
+ for(let i=index+1;i<=index+3&&cues[i]&&cues[i].frame-at<=288;i++){
+  const values=cues[i].values
+  values.forEach((value,j)=>{if(value!==cues[i-1].values[j])jobs.push([j,value])})
+ }
+ function run(){
+  if(pendingPlates.get(scene)!==key||!jobs.length)return
+  const [i,n]=jobs.shift()
+  scene.plate(i,n)
+  if(jobs.length)schedule()
+ }
+ function schedule(){
+  if(globalThis.requestIdleCallback)requestIdleCallback(run,{timeout:120})
+  else setTimeout(run,24)
+ }
+ schedule()
+}
 export function output(dest,scene,nativeTall,forceCPU=false){
  let tall=nativeTall
  const {art,grain}=scene,drive=art.createDrive?.(art),imprintBrand=art.imprintBrand;let W=dest.width,H=dest.height;
@@ -125,7 +152,8 @@ export function output(dest,scene,nativeTall,forceCPU=false){
  }
  let imprint=null,under=null,over=null,refresh=null,inkKey=''
  function releaseType(){under=over=refresh=null}
- function endTravel(){imprint=null;inkKey='';releaseType();strokes.release()}
+ let inkJob=null,inkMix=1
+ function endTravel(){inkJob=null;inkMix=1;imprint=null;inkKey='';releaseType();strokes.release()}
  // Artwork stays on the edit clock. Between its frames only update the
  // lettering, retaining the original sky clip and the foreground occlusion.
  function updateType(frame){
@@ -136,7 +164,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   if(ctx?.canvas.width===W&&ctx.canvas.height===H)return ctx
   return canvas(W,H).getContext('2d',{alpha,willReadFrequently:!gpu})
  }
- function surface(s,f,values,view,enabled,length,hold){
+ function surface(s,f,values,view,enabled,length,hold,job=null){
   const exp=mapping(exposure(f,s,24,length),s,px*view.z,left+px*view.dx,top+px*view.dy,tall);
   const key=imageKey(values,album.panelIds);
   exp.material.on=!!(enabled&&s.independent);
@@ -151,7 +179,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    gpu.present(base,stock,press,film,exp,mask)
   }else if(gpu){
    gpu.begin(mask);gpu.changed(base);gpu.drawImage(base,0,0,W,H);gpu.end(stock,press,film,exp,mask);
-  }else cpu(g,exp,exp.material.on?mask:null,display,hold);
+  }else cpu(g,exp,exp.material.on?mask:null,display,hold,job);
  }
  function draw(f,state,clock,provided=null,local=null,overrideText=null){
   if(lost)throw Error('Graphics context lost');
@@ -182,8 +210,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   if(lens!=null){
    // A square expands from exactly the jacket crop, including its binding.
    // Keep a uniform world scale and extend the paper beyond the print edges.
-   const factor=(1.012-.012*lens)
-   let scale=factor
+   let scale=1
    if(state.cover||s.signal)scale*=1+lens*(Math.max(W/board.width,H/board.height)/Math.min(W/board.width,H/board.height)-1)
    px*=scale;left=W/2+(left-W/2)*scale;top=H/2+(top-H/2)*scale
   }
@@ -202,7 +229,10 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   const head=tail&&(tail.mix||dest.isConnected&&phase>=duration-tail.span-48)?sample(state.cues,start,clock.frames,layout,null,duration-phase):null;
   if(!flower&&state.edition==null&&dest.isConnected&&!provided&&!s.signal&&!state.cover&&(!loop||s.cycleLooks)){
    const next=state.cues[idx+1];
-   if(next&&next.frame-at<=(state.skyAhead?216:96))warmTransition(scene,cue,next,undefined,1)
+   if(next&&next.frame-at<=(live?216:96)){
+    warmTransition(scene,cue,next,undefined,1)
+    if(live)warmPlates(scene,state.cues,idx,at)
+   }
   }
   const values=tail?.mix===1?head.values:now.values;
   const span=Math.max(1,hi-lo)
@@ -238,7 +268,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    if(region)ctx.drawImage(pic,...region)
    else ctx.drawImage(pic,0,0)
   }
-  const interpolate=livePlate&&state.liveLetters&&state.subframes!==false&&s.caption&&s.lyricMode&&
+  const interpolate=!(s.surfaceInk>=0&&behind)&&livePlate&&state.liveLetters&&state.subframes!==false&&s.caption&&s.lyricMode&&
    (behind||!loop||state.listening)&&!between&&!overrideText&&W*H<=6400000
   refresh=null
   if(!interpolate)releaseType()
@@ -278,14 +308,11 @@ export function output(dest,scene,nativeTall,forceCPU=false){
     const width=bloomBox?.w??(inset?Math.min(board.width,board.height):board.width),height=bloomBox?.h??(inset?width:board.height)
     const left=bloomBox?bloomBox.x-width/2:inset?ox+960-width/2:board.x,top=bloomBox?bloomBox.y-height/2:inset?oy+540-height/2:board.y
     g.translate(left,top)
-    if(state.lyricReveal<1){
-     const v=state.lyricReveal
-     g.beginPath();g.rect(width*.5*(1-v),0,width*v,height);g.clip()
-     g.translate(0,(1-v)*s.size*.48)
-    }
     const from=labels?.length;
     drawType(g,state,when,width,height,special,lineAt(state,when),arc,overrideText,labels,scene,range);
-    if(labels)for(let i=from;i<labels.length;i++){labels[i].left+=left;labels[i].right+=left;labels[i].y+=top}
+    if(labels)for(let i=from;i<labels.length;i++){const r=labels[i];r.y+=top
+     if(r.circle){r.circle.x+=left;r.circle.y+=top}
+     else{r.left+=left;r.right+=left;if(r.center!=null)r.center+=left;for(const stop of r.stops||[])stop.x+=left}}
     g.restore()
    }else drawType(g,state,when,w,h,special,lineAt(state,when),arc,overrideText,labels,scene,range)
   }
@@ -300,11 +327,22 @@ export function output(dest,scene,nativeTall,forceCPU=false){
     beat+=(features.levels[5*k+1]||0)*(5-j)/15
    }
    const closingNow=tail?.mix>0
+   const last=closingNow?state.cues[levelAt(state.cues,Math.min(start+duration,clock.frames)-1)]:cue
+   const effect=closingNow?{...last,cut:last.cut||tail.kind,seed:tail.seed,variants:null}:cue
+   let bloomTo=closingNow?head.values:values
+   if(closingNow&&effect.cut==='cut'&&tail.mix<1)bloomTo=now.values
+   if(closingNow&&effect.cut==='step'){
+    const span=tail.span
+    bloomTo=poseAt([{frame:0,values:now.values},{...effect,values:head.values,placement:'start',frame:span,span}],span+phase-(duration-span),layout.order,3*span)
+   }
+   // Stagger resolves the layer indices in poseAt without a mask. Keep
+   // the cue interval available for the corolla's independent movement.
+   const bloomFrom=closingNow?now.values:!provided&&idx>0&&effect.cut==='step'?state.cues[idx-1].values:now.before
    const period=loop&&!live?1:Math.max(1,Math.round(clock.frames/480))
    g.save();g.translate(dim.x,dim.y)
    drawBloom(g,{dim,s,layout:dim.layout,phase:loop&&!live?p:mod(live?physical:f,clock.frames)*period/clock.frames,
     features,index,beat:Math.min(1.5,beat*gain*1.65),title:state.name||'Night Bloom',artist:state.artist||'Soft Relay',
-    from:closingNow?now.values:now.before,to:closingNow?head.values:values,mix:closingNow?tail.mix:now.progress,kind:closingNow?tail.kind:cue.cut})
+    from:bloomFrom,to:bloomTo,mix:closingNow?tail.mix:now.progress,kind:effect.cut,transition:effect})
    g.restore()
   }else if(state.edition!=null&&!s.signal&&!state.cover){
    const scale=Math.min(board?.width??w,board?.height??h)/1000
@@ -353,7 +391,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    g.save()
 
    let ready
-   if(ahead&&!provided&&!loop&&!opening&&!tail)ready=strokes.read(state.cues,now,at,clock.frames)
+   if(livePlate&&live&&clock.playing&&!provided&&!loop&&!opening&&!tail)ready=strokes.read(state.cues,now,at,clock.frames)
    else strokes.release()
    const patches=ready||(opening?paint(opening,now,join,false):paint(now,head,tail,dest.isConnected))
    print.draw(g,values,patches,physical,s,period)
@@ -367,10 +405,12 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    if(s.brand??!tall){
     const brandPose=layer('brand',960,540)
     const area=board?{...board,x:board.x-ox,y:board.y-oy}:{x:0,y:0,width:w,height:h}
-    if(lens!=null&&W/H>=1.34){
-     const width=W/(px*z),height=H/(px*z)
-     imprintBrand(g,{x:960-width/2,y:540-height/2,width,height},art.paper.seal,lens,true)
-    }else if(lens==null)imprintBrand(g,area,art.paper.seal,board&&board.id!=='youtube'?(pose?1-pose.progress:1):0)
+    withTitleStyle(g,s,()=>{
+     if(lens!=null&&W/H>=1.34){
+      const width=W/(px*z),height=H/(px*z)
+      imprintBrand(g,{x:960-width/2,y:540-height/2,width,height},art.paper.seal,lens,true)
+     }else if(lens==null)imprintBrand(g,area,art.paper.seal,board&&board.id!=='youtube'?(pose?1-pose.progress:1):0)
+    })
     if(brandPose)g.restore()
    }
    if(g!==back){
@@ -381,7 +421,12 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   if(s.signal){
    g.save();g.translate(board?.x||0,board?.y||0);
    const features=loop?loopFeatures(clock.features,start,duration):clock.features;
-   plot(g,board?.width||w,board?.height||h,s.signal,features,loop?phase:f,s.gain,s.lightInk,flower);g.restore()
+   plot(g,board?.width||w,board?.height||h,s.signal,features,loop?phase:f,s.gain,s.lightInk,flower,s);g.restore()
+  }
+  if(s.surfaceInk>=0){
+   g.save();g.resetTransform();g.globalCompositeOperation='soft-light'
+   g.fillStyle='#'+s.surfaceInk.toString(16).padStart(6,'0')
+   g.globalAlpha=(s.surfaceAlpha??25)/100;g.fillRect(0,0,W,H);g.restore()
   }
   if((!loop||state.listening)&&s.caption&&!behind)lettering();
   g.restore();
@@ -408,12 +453,34 @@ export function output(dest,scene,nativeTall,forceCPU=false){
   const rolling=state.travelPrint==='rolling'||interpolate&&state.fastPrint||proof&&state.fastPrint
   if(display&&(proof||interpolate&&state.fastPrint)){
    const id=[idx,px,z,dx,dy,left,top,tall,tone.texture,tone.fiber,tone.grain,tone.flecks,tone.print,tone.inkSize,tone.paperSize,tone.fleckSize,tone.grainSize,tone.independent?JSON.stringify(tone.parts):'',values].join('/')
-   if(id!==inkKey){imprint=null;inkKey=id}
+   if(id!==inkKey){imprint=null;inkJob=null;inkKey=id}
   }
-  if(display&&imprint&&(state.travelPrint==='use'||rolling)){
+  // Leave the audio clock and the moving jacket free while a software
+  // renderer prepares a fresh plate. No partial rows reach the display.
+  const split=display&&rolling&&clock.playing&&!state.thumbnail&&
+   (state.travelPrint==='rolling'||proof&&state.fastPrint)
+  if(!split)inkJob=null
+  if(split&&!imprint&&!inkJob){
+   const pending=canvas(W,H)
+   const job=inkJob={current:()=>inkJob===job,publish(){
+    if(inkJob!==job)return
+    inkJob=null;imprint=pending;inkMix=0
+   }}
+   surface(tone,physical,values,view,!special,period,pending.getContext('2d'),job)
+  }
+  function addPaper(partial=false){
+   if(!imprint)return
+   display.save();display.globalAlpha=inkMix
+   if(partial)copyInk(display,imprint)
+   else display.drawImage(imprint,0,0)
+   display.restore()
+  }
+  if(display&&(inkJob||imprint&&(state.travelPrint==='use'||rolling))){
    display.drawImage(g.canvas,0,0)
-   display.drawImage(imprint,0,0)
+   inkMix=split?Math.min(1,inkMix+.25):1
+   addPaper()
   }else{
+   inkMix=1
    if(!state.travelPrint&&!rolling&&!proof)imprint=null
    const hold=display&&(state.travelPrint==='press'||rolling||interpolate||proof)
    if(hold){
@@ -434,7 +501,7 @@ export function output(dest,scene,nativeTall,forceCPU=false){
    if(behind)copyInk(g,over.canvas)
    if(display){
     copyInk(display,g.canvas)
-    if(imprint)copyInk(display,imprint)
+    addPaper(true)
    }else surface(tone,physical,values,view,!special,period,null)
   }
  }
@@ -442,8 +509,8 @@ export function output(dest,scene,nativeTall,forceCPU=false){
  // Warm that path once before delivering frame zero.
  let warmed=false;
  function present(...args){
-  if(!warmed){draw(...args);warmed=true}
+  if(!warmed){if(!livePlate&&!args[1].thumbnail)draw(...args);warmed=true}
   draw(...args)
  }
- return {resize,endTravel,updateType,releaseType,get hasPrint(){return !!imprint},draw:present,labels,mode,device,canvas:dest,release(){strokes.release();if(gpu)dest.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();base.width=1;mask.width=1}}
+ return {resize,endTravel,updateType,releaseType,get hasPrint(){return !!imprint},draw:present,labels,mode,device,canvas:dest,release(){inkJob=null;strokes.release();if(gpu)dest.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();base.width=1;mask.width=1}}
 }

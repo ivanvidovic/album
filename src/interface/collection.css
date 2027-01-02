@@ -30,36 +30,17 @@
 @container(width<=616px) and (height<496px){#stage #browseStrip{height:73px;margin-top:5px}}
 #stage #shelves.wall{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;overflow-anchor:none}
 #stage #shelves.wall:after{content:'';display:block;height:var(--extent);width:1px}
-#stage #shelves.wall button{will-change:auto;box-shadow:none;touch-action:pan-y}
-#stage #shelves.wall button.playing:before{content:'';position:absolute;z-index:1;bottom:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--key);box-shadow:0 0 0 2px #151515a8;pointer-events:none}
+#stage #shelves.wall button{will-change:auto;touch-action:pan-y}
 #stage.gridView[data-mode] #crate{inset:0!important;padding:0!important}
 #stage.gridView #browseStrip{display:none!important}
 #stage.gridView #browseStrip.departing{display:flex!important;position:absolute;bottom:var(--strip-end);pointer-events:none}
 #stage.gridView #crate.empty:after{content:'No records yet';position:absolute;color:var(--sub)}
-#stage #shelves.wall button canvas{
- pointer-events:none;transform-origin:center;translate:0 0;scale:1;
- transform:perspective(1100px) rotateX(0deg) rotateY(0deg);
- transition:translate 520ms cubic-bezier(.2,.67,.17,1),scale 520ms cubic-bezier(.2,.67,.17,1),transform 520ms cubic-bezier(.2,.67,.17,1),box-shadow 520ms ease
-}
-#stage #shelves.wall button.raised canvas{
- translate:0 -12px;scale:1.05;
- transform:perspective(1100px) rotateX(var(--pitch,2deg)) rotateY(var(--yaw,0deg));
- box-shadow:0 4px 9px #0003,0 20px 30px -7px #0008;
- transition-duration:380ms;
- transition-timing-function:cubic-bezier(.17,.73,.22,1)
-}
-#stage #shelves.wall button.raised.following canvas{transition-duration:380ms,380ms,110ms,380ms}
-#stage #shelves.wall button.playing:before{transition:translate .52s ease}
-#stage #shelves.wall button.playing.raised:before{translate:0 -12px;transition-duration:.38s}
-#stage #shelves.wall button.byKey canvas{filter:brightness(1.08)}
-#stage #shelves.wall button.raised{z-index:4}
-#stage #shelves.wall button.lowering{z-index:3}
 #stage #shelves.arranging,#stage.riding #shelves{pointer-events:none}
 #stage #shelves.arranging{clip-path:none!important;overflow:visible;transform:translateY(var(--scrolled,0px))}
-#stage #shelves.arranging button canvas,#stage.riding #shelves button canvas{transition:none}
+#stage #shelves.arranging button .sleeveFace,#stage.riding #shelves button .sleeveFace{transition:none}
 #stage.riding #shelves button:before,#stage #shelves.arranging button:before{visibility:hidden}
-@media(prefers-reduced-motion:reduce){#stage #shelves.wall button canvas{transition:none!important}
- #stage #shelves.wall button[aria-pressed=true] canvas{filter:brightness(1.14)}}
+@media(prefers-reduced-motion:reduce){#stage #shelves.wall button .sleeveFace{transition:none!important}
+ #stage #shelves.wall button[aria-pressed=true] .sleeveFace{filter:brightness(1.14)}}
 #stage #shelves.measuring button{transform:none!important}
 
 /* Grid owns the artwork until the stack is formed. Keep the hidden table
@@ -152,3 +133,36 @@
  #stage aside label.measureRow{grid-template-columns:7em minmax(0,1fr) 34px;gap:5px}
  #stage aside .labelHead:has(#customStock[aria-pressed=true]) #proof{display:none}
 }
+#stage aside #labelColors{display:flex;gap:5px}
+#stage aside #labelColors button{width:16px;height:16px;border-radius:50%;padding:0;border:1px solid #8887}
+#stage aside #labelColors button:hover{border-color:currentColor}
+
+#shelves .sleeveFace{display:block;position:relative;width:100%;height:100%;flex:none;pointer-events:none}
+
+#stage aside #labelColors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#stage aside #labelColors label{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:4px;min-width:0;font-size:12px}
+#stage aside #labelColors button{background:var(--chip);color:var(--contrast);width:100%;max-width:none;height:31px;font:12px DM,monospace;border-radius:5px;cursor:pointer}
+
+
+/* During the existing rack and jacket transitions the original buttons
+   are visible. At rest their hit targets overlay the V3.7 surface. */
+#stage #stackShadow .lightStage{position:absolute;inset:0;pointer-events:none!important;overflow:hidden;display:none}
+#stage.gridView:not(.direct):not(.riding) #stackShadow:not(.spreading).rendered .lightStage{display:block}
+#stage.gridView:not(.direct):not(.riding) #stackShadow:not(.spreading).rendered #shelves.wall .sleeveFace{opacity:0;pointer-events:none;transition:none}
+#stage #shelves.wall button{background:transparent!important}
+#stage #shelves.wall button.raised{z-index:4}
+#stage #shelves.wall button:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+.lightStage>canvas{display:block;width:100%;height:100%}
+
+#stage>.lightStage.crossing{display:block;position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none;will-change:opacity}
+#stage>.lightStage.crossing *{pointer-events:none}
+#stage #shelves button{
+ --contact:color-mix(in srgb,rgb(24 19 14/.12),rgb(0 0 0/.43) var(--night));
+ --cast:color-mix(in srgb,rgb(31 23 17/.095),rgb(0 0 0/.34) var(--night));
+ --bounce:color-mix(in srgb,var(--ink,transparent) 13%,transparent);
+ --unit-shadow:clamp(.65px,.14vmin,1.8px);
+ box-shadow:0 var(--unit-shadow) calc(2 * var(--unit-shadow)) var(--contact),
+ var(--unit-shadow) calc(2.5 * var(--unit-shadow)) calc(5 * var(--unit-shadow)) var(--cast),
+ 0 calc(3 * var(--unit-shadow)) calc(24 * var(--unit-shadow)) var(--bounce)
+}
+#stage.gridView:not(.direct):not(.riding) #stackShadow.rendered:not(.spreading) #shelves.wall button{box-shadow:none}

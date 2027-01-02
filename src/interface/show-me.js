@@ -1,8 +1,10 @@
+import {frameTarget} from './focus.js'
+import {findRecipes,example,controls,findControls,destinations} from './recipes.js'
 import {beside,moveBox,fitBox} from './float.js'
 import {icon,label} from './icons.js'
 
 export const catalog=[
- ['quick','Quick Tour','Explore Night Bloom in a practice copy','record'],
+ ['quick','Quick Tour','Explore a working copy of Last Stop, Nevada','record'],
  ['import','Import audio and lyrics','Create','folder'],
  ['chorus','Assign artwork to a chorus','Create','layers'],
  ['auto','Auto-animate the timeline','Create','dice'],
@@ -30,18 +32,17 @@ export function guidePlan(id,s){
  const text=s.lines?[]:[words]
  const pad=step('Choose a Look','Click a thumbnail to see the artwork change at the playhead.','#pads','look','looks','#stage')
  const drop=step('Place it on the timeline','Drag a thumbnail to the Looks track. Release at the vertical guide.','#events','block','looks','#pads')
- const art=s.bloom?step('Shape the flower','Move Outer petals or Depth. Play a few seconds to see your change in motion.','#bloomDials','art','botanical'):step('Shape the artwork','Click the sky, road or car. Adjust a slider in the panel beside it.','#screens','art','visual','#inspectOpen')
+ const art=s.edition?step('Move the illustration','Adjust Scale or Horizontal to change the crop. The lettering stays in place.','#editionTools [data-edition-key="motifScale"]','art','looks'):s.bloom?step('Shape the flower','Move Outer petals or Depth. Play a few seconds to see your change in motion.','#bloomDials','art','botanical'):step('Shape the artwork','Click the sky, road or car. Adjust a slider in the panel beside it.','#screens','art','visual','#inspectOpen')
  const records=step('Play your record','Open Records, drag the vinyl to scrub, then use this same button to return to Studio.','#recordsOpen','returned','studio')
  const exportStep=step('Review the queue','Open Export to check the file names, ranges and formats. Nothing renders until you confirm.','#exportOpen','exportOpen','outputs')
  const plans={
- quick:[pad,drop,art,
- step('Change the paper','Adjust Master Intensity. Watch the grain and ink on the petals.','#masterDial','stock','surface'),
- step('Listen to the shape','Press Space to play, then choose a visualizer such as Contours.','#bank','signal','visualizers'),
- step('Return to the flower','Choose Night Bloom to bring back your arrangement.','#bank [data-signal="0"]','flower','visualizers'),
- step('Open Song Map','Open the map to inspect sections, lyrics and Looks side by side.','#mapSong','map','studio'),
- step('Jump to the chorus','Choose Chorus on the left, then click a lyric on the right to seek there.',sheet+'.partList','jump','map',sheet+'.lineList'),
- step('Compare Fixed and Motion','Play from the chorus. Switch Motion on chorus off to hold the complete line.','#bloomPhrase','fixed','type'),
- step('Bring back the movement','Turn Motion on chorus back on. Verses stay fixed while the chorus moves.','#bloomPhrase','motion','type'),
+ quick:[art,
+ step('Set the movement','Press Space to play. Adjust Motion, then listen for how Audio responds to the recording.','#editionMotion','art','motion'),
+ step('Change the paper','Adjust Master Amount to see the surface change.','#masterDial','stock','surface'),
+ step('Try a visualizer','Choose a visualizer such as Contours.','#bank','signal','visualizers'),
+ step('Return to the print','Choose the original illustration to see the cover again.','#bank [data-signal="0"]','flower','visualizers'),
+ step('Open Song Map','Inspect the sections and timed phrases together.','#mapSong','map','studio'),
+ step('Jump to a lyric','Select a section, then click a lyric to hear that part.',sheet+'.partList','jump','map',sheet+'.lineList'),
  step('Compare formats','Open Outputs and choose a different shape. Use Compare to see it beside YouTube.','#outputs','board','studio'),
  records,
  step('Save this version','Click Save to download your practice project with its audio and edits.','#collect','saved','studio'),
@@ -57,7 +58,7 @@ export function guidePlan(id,s){
  art:[art,step('Preview the movement','Play through the adjustment. A linked control updates the other formats too.','#play','play','timeline')],
  move:[...s.blocks?[]:[drop],step('Move a Look','Drag from the middle of an unlocked block. Release when its edge aligns with a nearby cut. Alt-drag copies.','#events','block','timeline','#snap')],
  cut:[...s.blocks>1?[]:[drop],step('Select a cut','Click a Look after the opening shot to select its incoming transition.','#events','selected','timeline'),
- step('Pick a transition','Choose a transition. Use Duration to set its length and the preview button to audition it.','#cutType','transition','motion','#listenCut')],
+ step('Pick a transition','Hover over a symbol to see its motion. Choose a transition and set its duration.','#cutType','transition','motion','#cutType button')],
  frame:[step('Choose a frame','Select an output thumbnail. This focuses the controls without changing the queue.','.artboards','board','outputs'),
  step('Frame the artwork','Increase Scale to unlock horizontal and vertical movement. Drag the preview to reposition it.','[data-axis="Zoom"]','framed','outputs','#screens')],
  canvas:[...s.canvas?[]:[step('Include Canvas','Check the corner of the Canvas tile to include it in your export.','[data-queue="canvas"]','queued','outputs')],
@@ -89,26 +90,109 @@ export function installShowMe(api){
   const r=help.getBoundingClientRect()
   moveBox(menu,fitBox(r.right-menu.offsetWidth,r.bottom+8,menu.offsetWidth,menu.offsetHeight))
  }
+ let resumeGuide
  function open(){
   if(!menu.hidden){hideMenu();return}
   if(id)close(true)
-  const input=make('input','');input.type='search';input.placeholder='Search guides…';input.setAttribute('aria-label','Search guides')
+  const input=make('input','');input.type='search';input.placeholder='Search guides or describe a look…';input.setAttribute('aria-label','Search guides')
   const list=make('section','guideList')
-  menu.replaceChildren(make('b','helpHeading','Show Me'),input,list)
+  const header=make('div','guideHeader')
+  header.append(make('b','helpHeading','Show Me'),button('Browse How-To Guides',null,()=>{
+   input.value='';list.replaceChildren();results('');list.scrollTop=0;input.focus()
+  }))
+  menu.replaceChildren(header,input,list)
+  function readGuide(r){
+   const back=button('‹  All Results',null,()=>{resumeGuide=null;filter();input.focus()})
+   const card=make('article','recipe'),steps=make('ol','')
+   const path=destinations[r.title]?.split(' ')||[]
+   const destination=(i)=>{
+    const anchor=path[i]||r.anchor,el=$(anchor)
+    const panel=['openProject','showVersions','saveProject','importMedia','projectMenu','duplicateProject'].includes(anchor)?'projects':
+      anchor==='mapSong'?'map':r.panel==='records'&&anchor!=='typeEye'?'records':
+      el?.closest('#deck')?'timeline':el?.closest('[role=tabpanel]')?.id||(['outputDock','auditionOutput'].includes(anchor)?'outputs':el?'studio':r.panel)
+    return {anchor,panel}
+   }
+   r.steps.forEach((text,i)=>{
+    const row=make('li','')
+    const b=button(text,null,()=>{
+     resumeGuide={r,i}
+     const {anchor,panel}=destination(i)
+     steps.querySelectorAll('button').forEach(el=>el.removeAttribute('aria-current'))
+     b.setAttribute('aria-current','step')
+     api.locate({panel,anchor,press:r.press})
+     if(['records','projects','map'].includes(panel)||innerWidth<820)hideMenu()
+     else moveBox(menu,{left:12,top:Math.max(12,help.getBoundingClientRect().bottom+8)})
+    })
+    if(resumeGuide?.r===r&&resumeGuide.i===i)b.setAttribute('aria-current','step')
+    row.append(b);steps.append(row)
+   })
+   const open=button(r.press?'Find in Examples':'Open '+({projects:'Project Library',records:'Records',map:'Song Map'}[r.panel]||r.panel[0].toUpperCase()+r.panel.slice(1)),null,()=>{hideMenu();api.locate(r)})
+   open.className='locate'
+   card.append(back,make('small','category',r.section),make('h3','',r.title),steps,make('p','check',r.tip),open)
+   steps.insertAdjacentHTML('beforebegin',example(r))
+   if(!['records','projects','map'].includes(r.panel)&&innerWidth>=820){
+    api.locate(r)
+    moveBox(menu,{left:12,top:Math.max(12,help.getBoundingClientRect().bottom+8)})
+   }
+   const related=findRecipes(r.section).filter(x=>x!==r&&r.section===x.section).slice(0,2)
+   if(related.length)card.append(make('small','category','Related Guides'))
+   for(const other of related)card.append(button(other.title,null,()=>readGuide(other)))
+   list.replaceChildren(card);list.scrollTop=0;back.focus({preventScroll:true})
+  }
+  function results(q){
+   const matches=findRecipes(q)
+   if(!matches.length)return
+   list.append(make('small','category','How-To Guides'))
+   for(const r of matches){
+    const b=button(r.title,null,()=>readGuide(r));b.className='recipeHit'
+    b.append(make('small','',r.section));list.append(b)
+   }
+  }
+  // Only inspect accessible labels, never user text, lyric lines or file values.
+  // Refresh on every opening so scope-specific controls match the current work.
+  const index=new Map(controls.map(c=>[c[0]+c[1],c]))
+  for(const section of ['looks','motion','surface','type','lyrics','outputDock','deck']){
+   const root=$(section)
+   const label=({outputDock:'Outputs',deck:'Timeline'})[section]||section[0].toUpperCase()+section.slice(1)
+   for(const el of root.querySelectorAll('button,input,select')){
+    if(el.closest('#lyricList,#events,#lineTrack,#parts,#moments,#pads,#otherPads,#faces'))continue
+    let text=(el.getAttribute('aria-label')||el.title||el.dataset.tip||'').trim()
+    if(!text||text.length>95||/^\d/.test(text))continue
+    const dial=el.closest('.dial'),key=dial?.dataset.key
+    const context=({keyAlpha:'Stroke',keyWidth:'Stroke',typeOpacity:'Text Fill',knockAlpha:'Knockout',knockPad:'Knockout',hitAmount:'Word Highlight'})[key]||
+     ({materialDials:'Amount',scaleDials:'Scale',carDials:'Car',skyDials:'Sky',roadDials:'Road',wiggleDials:'Mountains',signalColors:'Visualizer',printColors:'Artwork',petalColors:'Botanical'})[dial?.parentElement.id||el.closest('.colors20')?.id]
+    if(context&&!text.toLowerCase().includes(context.toLowerCase()))text=text.replace(/^(Reset |Unlink |Link )?(.*)$/,(m,p,n)=>(p||'')+context+' '+n)
+    index.set(label+text,[label,text,el.id,el])
+   }
+  }
+  for(const heading of document.querySelectorAll('#type18 h3')){
+   const name=heading.firstChild.textContent.trim()
+   index.set('Type'+name,['Type',name,heading.id,heading])
+  }
+  function references(q){
+   const matches=findControls(q,[...index.values()])
+   if(!matches.length)return
+   list.append(make('small','category','Control Reference'))
+   for(const [section,name,id,node] of matches){
+    const b=button(name,null,()=>{hideMenu();api.locate({panel:section.toLowerCase(),anchor:id,node})})
+    b.className='controlHit';b.append(make('small','',section));list.append(b)
+   }
+  }
   function filter(){
-   list.replaceChildren();const q=input.value.trim().toLowerCase()
+   list.replaceChildren();list.scrollTop=0;const q=input.value.trim().toLowerCase();if(q)results(q)
    const add=(title,glyph,fn,meta='')=>{
     const b=button(title,glyph,()=>{hideMenu();fn()})
     if(meta)b.append(make('small','',meta))
     list.append(b)
    }
+   if(!q&&resumeGuide)add('Resume · '+resumeGuide.r.title,null,()=>{menu.hidden=false;help.setAttribute('aria-expanded','true');readGuide(resumeGuide.r)})
    const saved=api.read()
    if(!q&&saved&&catalog.some(c=>c[0]===saved.id))add('Resume · '+saved.title,'play',()=>start(saved.id,saved),'')
    let group=''
    for(const [key,name,section,glyph] of catalog){
     if(q&&!(name+' '+section).toLowerCase().includes(q))continue
     if(key!=='quick'&&group!==section){group=section;list.append(make('small','category',section))}
-    add(name,glyph,()=>key==='quick'?practice(key):start(key),key==='quick'?'Practice · Night Bloom':'')
+    add(name,glyph,()=>key==='quick'?practice(key):start(key),key==='quick'?'Practice · Last Stop, Nevada':'')
    }
    if(!q||'keyboard shortcuts'.includes(q))add('Keyboard Shortcuts','keyboard',()=>$('help').click(),'?')
    if(!q||'about studio'.includes(q))add('About Studio','tour',()=>$('information').click())
@@ -116,6 +200,7 @@ export function installShowMe(api){
    for(const name of ['Report a Bug','Request a Feature']){
     if(!q||name.toLowerCase().includes(q))add(name,name.includes('Bug')?'tour':'add',()=>api.feedback(name))
    }
+   if(!q)results(q);else references(q)
    if(!list.childElementCount)list.append(make('p','','No matching guides'))
   }
   input.oninput=filter;input.onkeydown=e=>{if(e.key==='Enter')list.querySelector('button')?.click()}
@@ -183,7 +268,7 @@ export function installShowMe(api){
    const left=Math.max(6,r.left),right=Math.min(innerWidth-6,r.right),top=Math.max(6,r.top),bottom=Math.min(innerHeight-6,r.bottom)
    ring.hidden=right<=left||bottom<=top
    if(ring.hidden)return null
-   Object.assign(ring.style,{left:left-3+'px',top:top-3+'px',width:right-left+6+'px',height:bottom-top+6+'px'})
+   frameTarget(ring,el)
    return {left,right,top,bottom}
   })
   const w=panel.offsetWidth,h=panel.offsetHeight
@@ -235,7 +320,7 @@ export function installShowMe(api){
   schedule()
  },true)
  document.addEventListener('change',e=>{
-  if(e.target.closest('#localRows,#bloomDials'))notify('art')
+  if(e.target.closest('#localRows,#bloomDials,#editionTools,#editionMotion'))notify('art')
   if(e.target.closest('#surface'))notify('stock')
   if(e.target.matches('#outputDock [data-axis]'))notify('framed')
  },true)
@@ -243,7 +328,7 @@ export function installShowMe(api){
   if(e.key==='Escape'&&(!menu.hidden||id)&&!window.recordsBridge&&!query('dialog[open]')&&!hold){
    e.preventDefault();e.stopImmediatePropagation();if(!menu.hidden)hideMenu();else close(true)
   }else if(!menu.hidden&&e.target.closest('#help36')&&e.key==='Enter'&&e.target.matches('input')){
-   e.preventDefault();e.stopImmediatePropagation();menu.querySelector('button')?.click()
+   e.preventDefault();e.stopImmediatePropagation();menu.querySelector('.guideList button')?.click()
   }
  },true)
  document.addEventListener('scroll',schedule,true)

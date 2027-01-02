@@ -79,7 +79,8 @@ export function createTide(layer,head){
   return {clock:{peaks,duration,frames},song:{lines:song.lines,settings:{lyricMode:song.settings.lyricMode}},style:heldPalette(style),time}
  }
  function stop(){
-  if(!run)return false
+  if(!run&&!link)return false
+  link=null
   run=null;layer.hidden=true;head.style.removeProperty('opacity')
   oldBand=null
   return true
@@ -89,9 +90,14 @@ export function createTide(layer,head){
   stop()
   if(!previous)return
   if(!previous.style.styled&&!styled&&!theme){
-   // Neutral records change as a single envelope. No springs, travel or stagger.
-   const envelope=()=>({y:0,tip:0,mid:0,dx:0,bar(){return this}})
-   run={previous,plain:true,start:null,length:600,incoming:envelope(),out:envelope()}
+   // A broad crest passes from left to right through both envelopes.
+   const envelope=out=>({tip:0,mid:0,dx:0,bar(j,n){
+    const x=j/Math.max(1,n-1),local=this.t-.49*x
+    const u=limit((local-(out?0:.145))/(out?.34:.365))
+    this.y=(out?1-ease(u):ease(u))*(1+.045*Math.sin(Math.PI*u))
+    return this
+   }})
+   run={previous,plain:true,start:null,length:600,incoming:envelope(false),out:envelope(true)}
    return
   }
   const boost=limit(Math.abs(swipe)*swipeInfluence*.006,0,.78)
@@ -100,13 +106,16 @@ export function createTide(layer,head){
  }
  function step(now,canvas,w,h,dark,color,at,position){
   const r=run
-  r.start??=now
-  const t=limit((now-r.start)/r.length)
+  // A texture upload or decode must not consume the entire reveal while
+  // no bars are presented. Audio and the playhead keep their own clock.
+  r.elapsed=(r.elapsed||0)+limit(now-(r.last??now),0,64)
+  r.last=now
+  const t=limit(r.elapsed/r.length)
   if(t>=1){stop();return 1}
   r.incoming.t=t
   if(r.plain){
-   r.out.y=1-ease(t*2);r.incoming.y=ease(t*2-1);r.out.done=t>=.5
-   head.style.opacity=r.incoming.y
+   r.out.done=t>=.83
+   head.style.opacity=ease((t-.49*position-.145)/.365)
   }else if(!r.theme)head.style.opacity=ease((t-position*.57)/.2)
   if(!r.out.done){
    const {clock,song,style,time}=r.previous
@@ -124,5 +133,75 @@ export function createTide(layer,head){
   }
   return r.incoming
  }
- return {capture,begin,step,stop,get active(){return run!==null}}
+ // Scratch bands contain only envelope data. Time, play position and
+ // the selected recording still belong to the transport.
+ let link
+ function aim(id,direction,progress,makePrevious,prepare){
+  if(!link){
+   const previous=makePrevious()
+   if(!previous)return
+   stop()
+   link={previous,p:0,v:0,last:performance.now(),out:createBand(),into:createBand()}
+  }
+  const q=link
+  if(q.id!==id){
+   q.id=id;q.direction=direction;q.next=null;q.committed=false
+   Promise.resolve(prepare()).then(result=>{
+    if(link!==q||q.id!==id||q.committed||!result?.decoded)return
+    const {peaks,duration}=result.decoded
+    q.next={clock:{peaks,duration,frames:Math.ceil(duration*24)},song:{lines:[],settings:{}},time:0,style:q.previous.style}
+   }).catch(()=>{})
+  }
+  q.goal=limit(progress);q.cancel=false
+ }
+ function arrive(id,clock,song,style){
+  if(!link||link.id!==id)return false
+  link.committed=true
+  link.next=capture(clock,song,style)
+  return true
+ }
+ function release(cancel=false){
+  if(!link)return
+  link.cancel=cancel;link.goal=cancel?0:1;link.released=true
+ }
+ function linkedFrame(now,canvas,w,h,dark,color,time,clock){
+  const q=link
+  if(!q)return false
+  const goal=q.next?q.goal:0
+  // One damped follower for the whole crest. Substep at irregular refresh rates.
+  let dt=limit((now-q.last)*.001,0,.06);q.last=now
+  while(dt>0){
+   const h=Math.min(.005,dt)
+   q.v+=((goal-q.p)*1450-60*q.v)*h
+   q.p+=q.v*h;dt-=h
+  }
+  const p=limit(q.p)
+  if(q.released&&(q.committed||q.cancel)&&Math.abs(q.goal-p)<.0015&&Math.abs(q.v)<.12){
+   stop();return false
+  }
+  const env=out=>({dx:0,rx:0,ry:0,mid:0,tip:0,bar(j,n){
+   let x=j/Math.max(n-1,1)
+   if(q.direction<0)x=1-x
+   const t=limit((p-.51*x-(out?0:.068))/.42)
+   const y=ease(t),crest=Math.sin(t*Math.PI)
+   this.y=(out?1-y:y)*(1+.067*crest)
+   this.r=this.y;this.dx=crest*q.direction*(out?-1.1:1.1);this.tip=this.dx*1.55
+   return this
+  }})
+  if(layer.width!==canvas.width||layer.height!==canvas.height){
+   layer.width=canvas.width;layer.height=canvas.height
+  }
+  layer.hidden=false
+  const paint=(band,dest,data,out,at)=>{
+   const g=dest.getContext('2d')
+   g.setTransform(dest.width/w,0,0,dest.height/h,0,0)
+   if(!data){g.clearRect(0,0,w,h);return}
+   band.render(g,w,h,data.clock,data.song,data.style,dark,color,env(out),-1,null,null,true,at)
+  }
+  paint(q.out,layer,q.previous,true,q.committed?q.previous.time:time)
+  paint(q.into,canvas,q.next,false,q.committed?time:0)
+  head.style.opacity=String(q.committed?ease((p-.48)/.51):1-ease(p/.48))
+  return true
+ }
+ return {capture,begin,step,stop,aim,arrive,release,linkedFrame,get linked(){return !!link},get active(){return !!run||!!link}}
 }

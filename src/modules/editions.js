@@ -1,41 +1,51 @@
+import {collection,drawPrint,preparePress} from './press.js'
+import {artworkType} from './type-ink.js'
 import {jacket,direction,designs} from './prints.js'
 const names=['Phase Studies','Still Water','Relay','Soft Static','After Hours','Mirage','Fold','Vesper','Pollen','Northline','Transit','Ochre','Tides','Parallax','Chroma','Carrier','Eclipse','Solstice','Signal','Helix','Low Light','Westward','Halftone','Between','Contour','Gather','Evening','In Transit','Undertow','Fieldwork']
 const inks=['f45223 191a19 fdeabd','b2ccce 13375e e5512c','dedaca 181c1c 20539f','e99eba 51203c f6eed6','252426 eee6ca e55632','f3ce62 24261b b74223','c43f24 fbe9bf 222222','43345b edb29e fa6239','d2dc82 223922 ff7442','173998 f6efce 79bebc','1c6758 f1da98 f0472b','ba892e 291e23 f3d399']
 // Editable editions use the same vector plates at proof, playback and print sizes.
 const artists=['Offset Service','Lake Rooms','Blue Station','Eden Street','Colfax Trio','The Far Side','Hinge','June Atlas','Wild Orbits','Redwood Express','Margin','Tin Roof','Swell','Subframe','Teo Silva','Breakwater','Thorn Quartet','Alba','Lark Radio','System Ten','Winter Relay','Prairie Lines','Milk Glass','Distances','Outcrop','The Small Hours','Flor Azul','Exit 77','Basalt Choir','Branch Library']
 const writing={
- 0:'The wires bend / Under pale light / We turn again / A second behind',
- 2:'The lines are open / A city comes through / Send a spark / I’ll send it back to you',
- 3:'I keep a little weather / Inside the radio / It comes in pink / And leaves in snow',
- 5:'A river in the road / Dissolves beneath the wheels / A town of folded light / Just past the fields',
- 8:'At the edge of April / A thousand tiny suns / We carry home the morning / On our sleeves',
- 9:'Through the timber / Out beyond the rain / Every window holds / A different train',
- 11:'Where the clay runs deep / We leave our shoes / Gold on the soles / Of a quiet afternoon',
- 12:'Pull the moon closer / Draw me a line / I’ll meet you there / At the turn of the tide',
- 14:'Paint it blue / Paint it green / All the colors / We have never seen',
- 18:'Crossing the distance / A voice full of air / Turn up the silence / Tell me you’re there',
- 21:'Past the county line / A hill of rust / The valley opens / And waits for us',
- 22:'Dancing in the margins / Between the ink / You’re gone for a second / Every time I blink',
- 25:'Leave the garden open / Leave a little light / We will find each other / By the end of the night',
- 26:'We count the boats / In the cooling light / One slips away / To bring the night'
+ 0:'Vacancy in the daytime / A key with a number / All the way from Reno / We never turned it over',
+ 2:'They drain it in September / We walk the tiled floor / You stand in the deep end / Tall as me once more',
+ 3:'The chain was on the inside / The clock was running slow / A cup was on the table / Still warm when I let go',
+ 5:'A bruise beneath the skin / September in the cellar / A ladder at the window / The bees keep coming in',
+ 8:'A shoe upon the floorboard / A needle in the red / I heard my mother laughing / Before the band came in',
+ 9:'Two birds in the shallows / One leg in the glass / A single breath between us / The reeds begin to part',
+ 11:'I wrote the house number / And left off the street / If this ever finds you / The postage is on me',
+ 12:'One fork for a person / Two bowls for the rain / My name in the plaster / Your chair on the train',
+ 14:'Through the blue / A thread of yellow / Spread the morning / Thin as you can',
+ 18:'Cut stems in the hallway / The water has turned / A picture of summer / With all the edges burned',
+ 21:'The factory breathes / In the middle of the night / A room full of lungs / With nobody inside',
+ 22:'Hold the slide steady / Bring down the light / An entire ocean / In a pinprick of white',
+ 25:'Parking lot palm trees / A calendar in June / All the office windows / Return the same blue',
+ 26:'We leaned on the aerial / Your face came through / Snow on the carpet / A room full of blue'
 }
 const extra=['ece1cf 942722 18445d','242533 cabff4 ef6231','ffc1aa 383d85 04a68c','e9dbcc 1a2724 ed4032','1a1919 e4dbc7 f8b567','ffebba d94b34 11615e','133832 d3e9be f06843','cededc 244b84 d44b31','131826 758194 fbd1a1','e79752 622b40 ffcf8e','e1d7c7 182527 88a69b','efe0cd 132540 ba4431','302d25 f0e1be 97b896','b9ce9c 264738 db5831','113865 f3b4ac f6c956','f15729 201f22 fbf1e0','292538 e5d8ca ab7bd2','ece4ce 365239 f8572c']
-const palettes=inks.concat(extra)
+const palettes=inks.concat(extra,collection.map(a=>a.colors))
 export const colors=i=>palettes[i].split(' ').map(v=>'#'+v)
-export const editionId=i=>i===28?'edition-28-undertow':'edition-'+i
-export const isEdition=id=>id==='edition-28-undertow'||/^edition-([0-9]|[12][0-9])$/.test(id)
-export const defaultsFor=i=>({design:direction[i]||0,response:38,depth:55,plateX:0,plateY:0,motifScale:100,speed:i%3===0?2:1,amount:60,palette:i,showType:1,showMotif:1})
+export const editionId=i=>i>=30?collection[i-30]?.id:i===28?'edition-28-undertow':'edition-'+i
+export const isEdition=id=>collection.some(item=>item.id===id)
+export const defaultsFor=i=>({design:direction[i]||0,response:38,depth:55,plateX:0,plateY:0,motifScale:100,speed:i%3===0?2:1,amount:i<30?60:([0,5,8,13,23,28].includes(i-30)?22:68),palette:i,showType:1,showMotif:1})
 export function editions(){
- return names.map((title,i)=>({id:editionId(i),edition:i,title,name:title,song:title,by:artists[i],example:true,frames:24*(i?36+i*7%16:44),lines:writing[i]?.split(' / ')||[],proof:side=>print(i,side)}))
+ return collection.map((a,i)=>({...a,recording:i,name:a.title,song:a.title,example:true,frames:24*(i?36+i*7%16:44),lines:writing[i]?.split(' / ')||[],prepare:()=>preparePress(a.edition),proof:side=>print(a.edition,side)}))
 }
-export function print(i,side,s=defaultsFor(i),phase=0,title=names[i],artist=artists[i]){
+export function print(i,side,s=defaultsFor(i),phase=0,title=names[i]??collection[i-30]?.title,artist=artists[i]??collection[i-30]?.by){
  const c=document.createElement('canvas');c.width=c.height=side
  const g=c.getContext('2d');g.scale(side/1000,side/1000);plate(g,i,s,phase,title,artist);return c
 }
 let renderPattern
 export function installPattern(fn){renderPattern=fn}
-export function plate(g,i,s,phase,title,artist=artists[i],energy=0){
+export function editionPalette(i,s){
  const [paper,ink,accent]=s.design===17&&(s.palette??i)===28?['#09222a','#f1e7ce','#ff4f29']:colors(s.palette??i)
+ return [s.artPaper,s.artInk,s.artAccent].map((n,j)=>n>=0?'#'+n.toString(16).padStart(6,'0'):[paper,ink,accent][j])
+}
+export function plate(g,i,s,phase,title,artist=artists[i],energy=0){
+ const [paper,ink,accent]=editionPalette(i,s)
+ if(collection[i-30]&&!s.design&&!s.sleevePattern){
+  const a=collection[i-30]
+  return drawPrint(g,i,s,phase,title||a.title,artist??a.by,energy,[paper,ink,accent])
+ }
  const {sin,cos,PI}=Math,tau=2*PI,t=tau*phase*s.speed,wave=sin(t)*s.amount/100
  const disk=(x,y,r,c=ink)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,tau);g.fill()}
  const rect=(x,y,w,h,c=ink)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
@@ -44,11 +54,11 @@ export function plate(g,i,s,phase,title,artist=artists[i],energy=0){
  const path=(x,y)=>{g.beginPath();g.moveTo(x,y)}
  const polygon=(c,...points)=>{path(...points[0]);for(const p of points.slice(1))g.lineTo(...p);g.closePath();g.fillStyle=c;g.fill()}
  const text=(word,x,y,font,width,c=ink,align='left')=>{
-  g.fillStyle=c;g.font=font;g.textAlign=align;g.fillText(word,x,y,width)
+  g.fillStyle=c;g.font=font;g.textAlign=align;artworkType(g,s,word,x,y,width)
  }
  rect(-6000,-6000,13000,13000,paper)
  if(s.design&&designs[s.design]&&!s.sleevePattern){
-  jacket(g,s,t%tau,title||names[i],artist||artists[i],[paper,ink,accent],energy)
+  jacket(g,s,t%tau,title||names[i]||'',artist??artists[i]??'',[paper,ink,accent],energy)
   return
  }
  const tag=String(i+1).padStart(2,'0')

@@ -1,3 +1,4 @@
+import {artworkType} from '../../src/modules/type-ink.js'
 // One piece of type per grapheme, shared by the sleeve, stage and full screen.
 // The sign encodes direction from the square. Reversing the camera retraces
 // the very same curves, including the small delay along each line.
@@ -51,11 +52,11 @@ function line(items,first,end,size,spacing,limit,x,align){
  return {first,left,scale:em*fit,tracking:spacing*fit,x:x-w*fit*align}
 }
 const center=(l,item,i)=>l.x+(item.x-l.left+item.w/2)*l.scale+(i-l.first)*l.tracking
-function glyph(g,item,x,y,scale,angle){
+function glyph(g,s,item,x,y,scale,angle){
  g.save();g.translate(x,y);g.rotate(angle);g.scale(scale,scale)
- g.fillText(item.ch,-item.w/2,0);g.restore()
+ artworkType(g,s,item.ch,-item.w/2,0);g.restore()
 }
-export function letterpress(g,W,H,title,artist,pose,star){
+export function letterpress(g,W,H,title,artist,pose,star,s){
  const u=clamp(-pose),t=clamp(pose),edge=W/2-57,footer=H*(.453-.05*u)
  const name=title.trim().replace(/\s+/g,' '),by=artist.trim().toUpperCase()
  g.textAlign='left';g.textBaseline='middle';g.fillStyle='#fff6dc'
@@ -77,7 +78,7 @@ export function letterpress(g,W,H,title,artist,pose,star){
   const x=mix(center(flat,c,i),center(to,c,i),dx)
   const y=mix(-H*(.398-.05*u),-H/2+(second?231:100),dy)
   const lift=4*a*(1-a)
-  glyph(g,c,x,y+lift*(second?8:-8),mix(flat.scale,to.scale,a),lift*(.025*stride-.012))
+  glyph(g,s,c,x,y+lift*(second?8:-8),mix(flat.scale,to.scale,a),lift*(.025*stride-.012))
  }
  const credit=measure(g,mono,by),count=credit.length
  const base=line(credit,0,count,26+6*u,8,700,0,.5)
@@ -87,12 +88,12 @@ export function letterpress(g,W,H,title,artist,pose,star){
   const c=credit[i]
   if(!c.ch.trim())continue
   const a=smooth(clamp((t-.06*(1-i/Math.max(1,count-1)))/.94))
-  glyph(g,c,mix(center(base,c,i),center(right,c,i),a),mix(footer,H/2-65,a)-26*a*(1-a),mix(base.scale,right.scale,a),0)
+  glyph(g,s,c,mix(center(base,c,i),center(right,c,i),a),mix(footer,H/2-65,a)-26*a*(1-a),mix(base.scale,right.scale,a),0)
  }
  const mark=measure(g,mono,'SR   /   01')
  const stamp=line(mark,0,mark.length,17,2,Math.min(W*.16,176),-edge,0)
  for(const [i,c] of mark.entries())if(c.ch.trim())
-  glyph(g,c,center(stamp,c,i),mix(footer-58,H/2-64,t),stamp.scale,0)
+  glyph(g,s,c,center(stamp,c,i),mix(footer-58,H/2-64,t),stamp.scale,0)
  star(g,mix(-407,-edge+12,t),mix(footer,H/2-111,t),19-5*t,'#ff965c')
  star(g,mix(407,edge-22,t)+13*Math.sin(t*Math.PI),mix(footer,-H/2+82,t),19+9*t,'#ff965c')
 }

@@ -3,12 +3,44 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio</title>
-<script>if(location.pathname.split('/').includes('preview'))document.documentElement.setAttribute('data-studio-preview','')</script>
+<script type="importmap">
+{
+  "imports": {
+    "./assets/fonts/library.js": "./assets/fonts/library.js?v=4826-ui2",
+    "./src/interface/first-paint.js": "./src/interface/first-paint.js?v=4826-ui2",
+    "./src/interface/recipes.js": "./src/interface/recipes.js?v=4826-press",
+    "./src/interface/show-me.js": "./src/interface/show-me.js?v=4826-press",
+    "./src/interface/projects.js": "./src/interface/projects.js?v=4826-press",
+    "./src/interface/tide.js": "./src/interface/tide.js?v=4826-press",
+    "./src/modules/editions.js": "./src/modules/editions.js?v=4826-press",
+    "./src/engine/audio.js": "./src/engine/audio.js?v=4826-press",
+    "./albums/night-bloom/project.js": "./albums/night-bloom/project.js?v=4826-press"
+  }
+}
+</script>
+<script>
+{
+ const root=document.documentElement,preview=location.pathname.split('/').includes('preview')
+ if(preview)root.setAttribute('data-studio-preview','')
+ try{root.dataset.theme=localStorage.getItem(preview?'studio.preview.theme':'studio.theme')==='light'?'light':'dark'}catch{}
+ if(location.protocol!=='file:')root.setAttribute('data-typesetting','')
+}
+</script>
+<style>
+/* Cover the entire document, including newly mounted panels. Layout can
+   resolve normally while the first frame is being measured. */
+html[data-typesetting]{background:#131414}
+html[data-typesetting][data-theme=light]{background:#f1f0eb}
+html[data-typesetting] body{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+</style>
+<link rel="stylesheet" href="./assets/fonts/studio-ui.css?v=4826-ui2" fetchpriority="high">
+<script type="module" src="./src/interface/first-paint.js?v=4826-ui2" onerror="document.documentElement.removeAttribute('data-typesetting')"></script>
+<script type="module" src="./src/main.js?v=4826-ui2"></script>
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="src/interface/vinyl.css">
 <link rel="stylesheet" href="./src/interface/style.css">
 <link rel="stylesheet" href="./src/interface/workspace.css">
 <link rel="stylesheet" href="./src/interface/outputs.css">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem(document.documentElement.hasAttribute('data-studio-preview')?'studio.preview.theme':'studio.theme')==='light'?'light':'dark'}catch(e){}</script>
 <link rel="stylesheet" href="./src/interface/studio.css">
 <link rel="stylesheet" href="./src/interface/direction.css">
 <link rel="stylesheet" href="./src/interface/shortcuts.css">
@@ -18,8 +50,8 @@
 body.bloom #inspectOpen,body.bloom #motionDials [data-key="sky"],body.bloom #wiggleDials,body.bloom #heldMotion,body.bloom #movement,body.bloom #motionDials,body.bloom #motionDials~hr,body.bloom #inspectOpen~.section,body.bloom #materials,body.bloom #typePlace{display:none!important}
 body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .pad .patch canvas{height:100%;object-fit:cover}
 #bloomPanel{margin-top:14px} #bloomPhrase{width:100%;margin:8px 0}
-</style><link rel="stylesheet" href="./src/interface/layout.css"></head>
-<body>
+</style><link rel="stylesheet" href="./src/interface/layout.css?v=4826-press"><link rel="stylesheet" href="./src/interface/motion-review.css"><link rel="stylesheet" href="./src/interface/type-studio.css"><link rel="stylesheet" href="./src/interface/colors.css"><link rel="stylesheet" href="./src/interface/start.css?v=4826-type"></head>
+<body class="vacant">
 <div id="tour" hidden></div>
 <header class="bar">
   <div class="signature mono">
@@ -29,8 +61,8 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
       <i></i><button id="undo" data-icon="undo" title="Undo · Ctrl Z"></button><button id="redo" data-icon="redo" title="Redo · Ctrl Shift Z"></button>
     </div>
     <div id="songMeta">
-      <div class="identity"><b id="songTitle">Night Bloom</b><span id="projectTitle">Soft Relay</span><small id="pending28" hidden>◷ Awaiting audio</small></div>
-      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.15</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
+      <div class="identity"><b id="songTitle">Album Visualizer Studio</b><span id="projectTitle"></span><small id="pending28" hidden>◷ Awaiting audio</small></div>
+      <button id="information" class="mono" title="Playback and renderer details"><span class="version">v0.2.0-beta.48.26</span><span id="renderer"></span><span id="readout">1080p</span><span>24 fps</span></button>
     </div>
   </div>
   <span hidden id="title"></span><span hidden id="artist"></span>
@@ -42,10 +74,10 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
   <div id="recRight"><button id="recPrefs" data-icon="controls" title="Record Settings"></button><button id="recRotate" data-icon="rotate36" title="Rotate display · 90° clockwise · R"></button></div>
   <div id="shared36"><button id="theme" data-icon="sun" title="Switch theme"></button><button id="window36" data-icon="expand" title="Fullscreen"></button></div>
   <nav aria-label="Workspace">
-    <button id="mapSong" title="Song Map" data-icon="structure">Song Map</button><button id="issues" class="signal" aria-label="Review" hidden></button>
+    <button id="issues" class="signal" aria-label="Review" hidden></button>
+    <div class="cluster" role="group" aria-label="Workspace"><button id="mapSong" title="Song Map" data-icon="structure">Song Map</button><button id="sideToggle" data-icon="side" title="Toggle inspector"></button></div><i></i>
     <div class="cluster" role="group" aria-label="Help"><button data-icon="tour" id="tourOpen" title="Help · Show me"></button><button id="help" data-icon="keyboard" title="Keyboard shortcuts · ?"></button></div>
-    <i></i><div class="cluster" role="group" aria-label="Workspace view"><button id="sideToggle" data-icon="side" title="Toggle inspector"></button></div>
-    <i></i><div class="cluster" role="group" aria-label="Output"><button id="exportOpen" data-icon="upload" title="Export movie or frames"><span>Export</span><b id="exportCount" class="mono">1</b></button></div>
+    <i></i><div class="cluster outputCommands" role="group" aria-label="Output"><button id="exportOpen" data-icon="upload" title="Export movie or frames"><span>Export</span><b id="exportCount" class="mono">1</b></button></div>
   </nav>
 </header>
 <main>
@@ -80,10 +112,19 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
       </div>
       <div id="artChoices"></div><details id="fillControls" hidden></details>
       <div id="seedLine" hidden></div><div class="localBank"><div id="localRows"></div>
-      <button id="independentLocal">Edit Independently</button></div>
+      <button id="independentLocal">Edit Per Piece</button></div>
     </section>
     <button id="escape" data-icon="collapse" title="Exit full screen · Esc"></button>
-    <div id="busy" role="status">Loading artwork…</div>
+    <div id="busy" role="status" hidden></div>
+    <div id="startStudio" aria-label="Start a project">
+     <div><div class="startActions">
+      <button id="startFile" data-icon="folder" disabled>Open File</button>
+      <button id="startLibrary" data-icon="grid36" disabled>Browse Library</button>
+     </div>
+     <p>Drop audio or a Studio project here.</p>
+     <button id="startExamples" disabled>Explore Examples <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 3 5 5-5 5"/></svg></button></div>
+     <output id="startMessage" aria-live="polite"></output>
+    </div>
   </section>
   <aside aria-label="Inspector">
     <div class="inspectorHead">
@@ -104,7 +145,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
     <div class="rack">
       <section id="looks" role="tabpanel">
         <div id="editionTools" hidden></div>
-        <div class="section"><b id="albumName">Night Bloom</b><span class="subtle mono">1–6</span></div>
+        <div class="section"><b id="albumName"></b><span class="subtle mono">1–6</span></div>
         <div class="shelfSwitch"><div id="lookGroups"></div><button id="saveLook" data-icon="add" title="Save current arrangement · Custom"></button></div>
         <div class="pads" id="pads"></div><div id="otherPads" class="pads" hidden></div>
         <div class="padHint" id="padHint">Drag to Looks · Click to apply</div>
@@ -114,26 +155,30 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
         <div id="bank"></div>
       </section>
       <section id="motion" role="tabpanel" hidden>
-        <div id="editionMotion"></div>
-        <section id="bloomPanel" hidden><div class="section"><b>Botanical Motion</b><button class="mini" id="resetBloom" data-icon="reset" title="Reset botanical controls"></button></div><div id="bloomDials"></div></section>
         <div id="spanDial"><section id="cuts">
-         <div class="toolRow"><b id="cutHeading">Transitions</b><span id="cutName"></span><button id="listenCut" data-icon="audition" class="mini" title="Audition transition · A"></button></div>
+         <div class="toolRow"><b id="cutHeading">Transitions</b><span id="cutName"></span><button id="setTransition">Set as Default</button></div>
          <div id="cutType"></div>
         </section>
-        <div id="durationPanel"></div></div>
-        <div id="cutAlignment"><small id="spanRead"></small><details id="newAlignment"><summary>New Transition Default</summary></details></div>
+        
+        <div id="cutAlignment"><small id="spanRead"></small></div><div id="durationPanel"></div></div>
         <hr>
+        <div id="editionMotion"></div>
+        <section id="bloomPanel" hidden><div class="section"><b>Botanical Motion</b><button class="mini" id="resetBloom" data-icon="reset" title="Reset botanical controls"></button></div><div id="bloomDials"></div></section>
         <div class="section" id="movement"><b>Scene Movement</b><button class="mini" id="resetMotion" data-icon="reset" title="Reset scene movement, including road and car"></button></div>
         <div id="motionDials"></div>
-        <div id="inspectOpen"><button id="skyOpen" data-icon="sky">Sky</button><button id="roadOpen" data-icon="road">Road</button><button id="carOpen" data-icon="car">El Camino</button></div>
-        <hr>
-        <div class="section"><b>Mountain Wiggle</b><small id="heldMotion" hidden title="Older project · Adjust amplitude or frequency to switch to smooth movement">Stepped</small><button id="resetWiggle" class="mini" data-icon="reset" title="Reset wiggle on all panels"></button></div>
-        <div id="wiggleDials"></div>
-      </section>
+        <div id="elementGroup"><hr><div class="section"><b>Artwork Elements</b><span id="mountainActions"><small id="heldMotion" hidden>Stepped</small><button id="resetWiggle" class="mini" data-icon="reset" title="Reset wiggle on all panels"></button></span></div>
+<div id="inspectOpen"><button id="skyOpen" data-drawer="skyDials">Sky</button><button id="mountainOpen" data-drawer="wiggleDials">Mountains</button><button id="roadOpen" data-drawer="roadDials">Road</button><button id="carOpen" data-drawer="carDials">El Camino</button></div>
+<div id="skyDials"></div><div id="wiggleDials" hidden></div><div id="roadDials" hidden></div><div id="carDials" hidden></div></div>
+</section>
       <section id="surface" role="tabpanel" hidden>
-        <div class="section"><b>Surface</b><button id="materials" aria-label="Independent mountain textures" title="Switch between unified and independent mountain textures"><span>Unified</span><span id="modeText">Independent</span></button><button class="mini" id="resetSurface" data-icon="reset" title="Reset textures and print rate"></button></div>
+        <div class="section"><b>Surface</b><button class="mini" id="resetSurface" data-icon="reset" title="Reset textures and print rate"></button></div>
+        <div id="materials" role="group" aria-label="Texture Scope">
+          <button title="Use shared texture settings on the entire artwork">Whole Artwork</button>
+          <button id="modeText" title="Click a collage piece to adjust its texture separately">Per Piece</button>
+        </div>
         <div id="masterDial"></div>
         <hr>
+        <div id="textures"><b>Textures</b></div><hr>
         <div class="surfaceMatrix">
           <div id="materialDials"><b>Amount</b></div>
           <div id="scaleDials"><b>Scale</b></div>
@@ -145,23 +190,24 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
         <div class="typeBar"><div id="typeSource"></div><div id="typePlace"></div><button id="typeEye" data-icon="eye" class="mini" title="Show or hide the type layer"></button></div>
         <div class="lineEdit"><input type="text" id="line" maxlength="120" aria-label="Text on the sun" placeholder="Type a line…" autocomplete="off"></div>
         <div id="patterns"></div>
-        <div id="sizeDials"></div>
-        <button id="bloomPhrase" hidden aria-pressed="false" title="Hold the verse and animate the chorus">Motion on chorus</button>
-        <div id="fixedOptions" class="toolRow" hidden><b>Fixed</b><button id="fixedWords" aria-pressed="false">Highlight word</button><button id="fixedFade" aria-pressed="false">Crossfade</button></div>
-        <div id="letterFlow">
-         <div class="toolRow"><b>Animation</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
-         <div id="lyricMotion"></div>
-         <div id="motionDetail"></div></div>
         <div id="fontShelf">
           <div id="faceDock">
-            <div class="section"><b>Typefaces</b><span id="activeFace"></span><button id="importFont" data-icon="add" class="mini" title="Load a local font"></button></div>
+            <div class="section"><b>Typefaces</b><span id="activeFace"></span><input id="fontQuery" type="search" placeholder="Search fonts" aria-label="Search typefaces" autocomplete="off"><select id="fontMenu" aria-label="Filter typefaces" data-native><option value="">All</option></select><button id="fontStars" aria-label="Show favorite fonts" aria-pressed="false"></button><button id="importFont" data-icon="add" class="mini" title="Load a local font"></button></div>
             <div id="axisStage">
               <div id="variations" role="group" aria-label="Typeface adjustments"></div>
               <span id="specimen" aria-hidden="true"></span>
             </div>
           </div>
           <div id="faces" role="group" aria-label="Typefaces"></div>
-        </div></section>
+        </div>
+        <div id="sizeDials"></div>
+        <button id="bloomPhrase" hidden aria-pressed="false" title="Hold the verse and animate the chorus">Motion on chorus</button>
+        <div id="fixedOptions" class="toolRow" hidden><b>Fixed</b><button id="fixedWords" aria-pressed="false">Highlight word</button><button id="fixedFade" aria-pressed="false">Crossfade</button></div>
+        <div id="letterFlow">
+         <div class="toolRow"><b>Lyric Motion</b><span id="motionName"></span><button id="openFlow47" class="mini" title="Edit Lyric Flow" hidden>Lyric Flow</button><button id="normalizeLyrics" aria-pressed="true" data-icon="meterEase" title="Keep words in time and smooth motion through short cues">Normalize</button><button id="wordAlert" class="review" title="Review estimated word timing" aria-label="Review estimated word timing" hidden></button><button id="resetWords" data-icon="reset" title="Reset lyric motion" class="revert"></button></div>
+         <div id="sampleLine"></div><div id="lyricMotion"></div>
+         <div id="lyricHint"></div><div id="motionDetail"></div><div id="timing18"></div></div><div id="type18"></div>
+</section>
       <section id="lyrics" role="tabpanel" hidden>
         <div id="flow47"></div><hr><div class="section" id="lyricHead"><b id="matchCount">Lyrics</b><button id="scan" data-icon="wave" title="Scan English vocals locally">Scan</button><button id="sheetOpen" data-icon="folder" title="Import a lyric sheet"></button></div>
         <div id="paste"><textarea id="sheet" rows="3" placeholder="[Verse 1]&#10;Paste lyrics to align automatically" aria-label="Lyric sheet"></textarea>
@@ -223,13 +269,12 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
       <div class="track bandHead"><button class="trackName" data-icon="structure" id="newSection" title="New section · Shift M">Sections</button><button class="mini" data-icon="add" id="addSection" title="Define a song section"></button></div>
       <div class="track bandHead"><button class="trackName" data-icon="markCue" id="addMarker" title="Mark this moment · M">Markers</button><button class="mini" data-icon="noteCue" id="addNote" title="Client Note"></button></div>
       <div class="track">
-        <button id="audioOpen"  title="Open audio or drop it anywhere" class="trackName" data-icon="wave"><span><b id="audioName">Night Bloom</b><small id="audioInfo">Demo</small></span></button>
-        <button class="mini" id="demo" data-icon="reset" title="Open Night Bloom (00:40)" hidden></button>
+        <button id="audioOpen"  title="Open audio or drop it anywhere" class="trackName" data-icon="wave"><span><b id="audioName"></b><small id="audioInfo">Demo</small></span></button>
         <button class="mini" id="browse" data-icon="folder" title="Import Audio"></button>
       </div>
       <div class="track">
         <button id="looksOpen" class="trackName" data-icon="layers" title="Open Looks"><span><b>Looks</b><small id="count"></small></span></button>
-        <button class="mini" id="restore" data-icon="reset" title="Restore Night Bloom Looks · Undo to reverse" hidden></button>
+        <button class="mini" id="restore" data-icon="reset" title="Restore Looks · Undo to reverse" hidden></button>
         <button class="mini" id="clear" data-icon="clear" title="Clear changes and keep first look · Undo to restore"></button>
       </div>
       <div class="track"><button class="trackName" id="lyricsOpen" data-icon="lyrics">Lyrics</button><button class="mini" id="quickLyrics" title="Show Lyrics on Artwork"></button><button data-icon="add" class="mini" id="plusLyric" title="Add lyric here"></button></div>
@@ -250,7 +295,7 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
     </div></div>
   </div>
 </section>
-<input id="projectFile" type="file" accept=".avs,.zip" hidden><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<input id="projectFile" type="file" accept="audio/*,.wav,.flac,.mp3,.aiff,.m4a,.ogg,.opus,.avs,.zip" hidden><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
 <input id="sheetFile" type="file" accept=".txt,.lrc,.srt,.vtt,.pdf,.docx,.md" hidden>
 <input id="audioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" hidden>
 <input id="fontFile" type="file" accept=".woff2,.ttf,.otf,.woff" hidden>
@@ -262,6 +307,5 @@ body.bloom .pad .patch{padding:0;background:#0a0b1b;overflow:hidden}body.bloom .
 if(location.protocol==='file:') document.getElementById('busy').textContent='Double-click Launch Studio.bat in the extracted folder to open Studio.';
 </script>
 <dialog id="sheetDialog" aria-labelledby="sheetTitle"><div class="section"><h2 id="sheetTitle"></h2><button id="sheetClose" data-icon="close" title="Close"></button></div><div id="sheetContent"></div></dialog>
-<script type="module" src="./src/main.js"></script>
 </body>
 </html>

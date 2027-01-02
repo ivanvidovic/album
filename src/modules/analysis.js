@@ -85,11 +85,19 @@ export function loopFeatures(source,start,count){
  if(bank.size>=4)bank.delete(bank.keys().next().value);
  bank.set(key,cycle);return cycle
 }
-export function plot(ctx,W,H,kind,features,frame,gain=100,light=false,flower=false){
+export function plotPalette(light,s={}){
+ const theme=light?{stage:'#efe9d6',main:'#252626',ember:'#a83f1d',core:'#222625',signal:'#ba4016',blue:'#25538d',mint:'#006656'}:{stage:'#161817',main:'#e0e4e0',ember:'#f37b47',core:'#edf0e9',signal:'#ff793f',blue:'#80baff',mint:'#90efc2'};
+ const color=n=>'#'+n.toString(16).padStart(6,'0')
+ if(s.visPaper>=0)theme.stage=color(s.visPaper)
+ if(s.visInk>=0)theme.main=theme.core=theme.mint=theme.blue=color(s.visInk)
+ if(s.visAccent>=0)theme.ember=theme.signal=color(s.visAccent)
+ return theme
+}
+export function plot(ctx,W,H,kind,features,frame,gain=100,light=false,flower=false,settings){
  if(!features||!kind)return;
  const {N,xy,bands,levels,cyclic}=features,t=mod(frame,N);
  const history=i=>cyclic?mod(i,N):Math.max(0,i);
- const theme=light?{stage:'#efe9d6',main:'#252626',ember:'#a83f1d',core:'#222625',signal:'#ba4016',blue:'#25538d',mint:'#006656'}:{stage:'#161817',main:'#e0e4e0',ember:'#f37b47',core:'#edf0e9',signal:'#ff793f',blue:'#80baff',mint:'#90efc2'};
+ const theme=plotPalette(light,settings)
  const a=(j,k)=>cap((levels[mod(k,N)*5+j]||0)*gain*.01);
  const hz=(k,b)=>cap((bands[mod(k,N)*80+b]||0)*gain*.01);
  if(!Number.isInteger(kind)||kind>=signals.length||kind<0){

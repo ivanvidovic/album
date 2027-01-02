@@ -2,7 +2,7 @@ import {bindContextRange} from './context-range.js'
 import {flows,dials,recipe,flowSpec,difficult} from '../modules/flow.js'
 const $=id=>document.getElementById(id)
 const on=(el,v)=>el.setAttribute('aria-pressed',String(!!v))
-const labels=['Balance dense passages and held notes.','Use a wider window for gentler changes.','Keep each word closer to the center.','Even out travel through each phrase.','Introduce the next words earlier.','Linger longer and catch up in pauses.']
+const labels=['Balance dense passages and held notes.','Use a wider window for gentler changes.','Follow the vocal closely.','Keep a consistent tempo across phrases.','Prepare for the next phrase sooner.','Linger longer and catch up in pauses.']
 const marks=[[0,.48,1.34,2.78,4.44,5.48,6],[0,.68,1.64,3,4.36,5.32,6],[0,1.72,2.44,3,3.56,4.28,6],[0,1,2,3,4,5,6],[0,.48,1.12,1.9,3.04,4.38,6],[0,1.62,2.96,4.1,4.88,5.52,6]]
 function emblem(i){
  const points=marks[i]
@@ -53,9 +53,8 @@ export function makeFlow({activate,state,clock,activeId,slider,before,save,mark,
  function ensure(){
   if(!reference)reference=snapshot()
   const s=state().settings
-  Object.assign(s,{lyricMode:true,lyricMotion:'crawl',normalizeLyrics:true,caption:true})
-  const row=state().lines.find(l=>l.frame>=clock.frame)||state().lines[0]
-  if(!clock.playing&&row&&!state().lines.some(l=>l.frame<=clock.frame&&l.end>clock.frame))seek(row.frame,true)
+  Object.assign(s,{lyricMode:true,normalizeLyrics:true,caption:true})
+
  }
  function set(id,reset=false){
   previewFormat();before();ensure()
@@ -84,17 +83,21 @@ export function makeFlow({activate,state,clock,activeId,slider,before,save,mark,
   sliders.set(key,r)
  }
  function display(){
-  const s=state().settings,q=current(),active=s.lyricMode&&s.lyricMotion==='crawl'&&s.normalizeLyrics!==false&&saved()
+  const s=state().settings,q=current(),active=s.lyricMode&&s.normalizeLyrics!==false&&saved()
   const p=flows.find(v=>v.id===q.id)
   const changed=dials.some(([key])=>p[key]!==q[key])
   $('fitName').textContent=active?changed?'Custom':q.name:''
   buttons.forEach((b,i)=>{on(b,active&&q.id===flows[i].id);b.disabled=!state().lines.length})
-  $('flowInfo').textContent=!state().lines.length?'Add timed lyrics to use flow.':!active?'Choose a preset to scroll timed lyrics.':!s.caption?'Lyrics are hidden.':scope&&!own()?'Linked to '+(scope===2&&saved()?.formats?.[activeId()]?'format':'master'):labels[flows.indexOf(p)]
+  $('flowInfo').textContent=!state().lines.length?'Add timed lyrics to use flow.':!active?'Choose pacing for the current lyric motion.':!s.caption?'Lyrics are hidden.':scope&&!own()?'Linked to '+(scope===2&&saved()?.formats?.[activeId()]?'format':'master'):labels[flows.indexOf(p)]
   $('link47').disabled=!scope||!own()
   $('flowReset').disabled=!changed
   $('inspectFlow').disabled=!active||!s.caption
   $('difficult47').disabled=!state().lines.length
   $('timing47').hidden=!active
+  const moving=s.lyricMotion==='crawl'
+  for(const id of ['word47','speed47'])$(id).hidden=!moving
+  const zone=sliders.get('zone')
+  zone.parentElement.hidden=!moving
   if(!active||!s.caption){compare=false;peek=false}
   on($('inspectFlow'),compare);$('onion47').hidden=!compare
   if(compare)describe()

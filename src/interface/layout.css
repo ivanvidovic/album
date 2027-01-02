@@ -42,10 +42,6 @@ main aside .dial input.instrument[type=range],#deck #zoom[type=range],#palette .
 #composeTools .surfaceMatrix{display:block}
 #surface #scaleDials{border-top:1px solid var(--rule);padding-top:11px;margin-top:7px}
 #surface #exposure{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
-#surface #exposure .switch{width:100%;flex-basis:100%}
-.materialSamples{margin-top:14px;border-top:1px solid var(--rule);padding-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
-#surface .materialSamples button{height:90px;border-radius:3px;background-size:cover}
-#surface .materialSamples button:hover{box-shadow:inset 0 0 0 1px var(--fg)}
 #type .typeBar{display:flex;gap:7px}
 #type .typeBar .choices{flex:1}
 #type .typeBar #typeEye{width:29px;flex:none}
@@ -64,14 +60,6 @@ main aside .dial input.instrument[type=range],#deck #zoom[type=range],#palette .
 #composeTools #cuts #cutType svg{width:24px;height:24px}
 #composeTools :is(#cuts #cutType,#lyricMotion) button[aria-pressed=true]{color:var(--invert);background:var(--fg)}
 @media(max-width:1100px){#composeTools #cuts #cutType{grid-template-columns:repeat(4,minmax(0,1fr))}}
-#looks .pads{gap:10px}
-#looks .pad{height:auto;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0;background:none;box-shadow:none;color:var(--fg);overflow:visible}
-#looks .pad .patch{height:auto;aspect-ratio:1.66;width:100%;flex:none;border-radius:5px;overflow:hidden}
-#looks .pad .patch canvas{width:100%;height:100%;object-fit:cover}
-#looks .pad .bottom{padding:0 5px;height:22px;font-size:12px;gap:8px}
-#looks .pad:is(.active,:hover) .patch{outline:1.5px solid var(--fg)}
-#looks .pad.active::after{content:'✓';position:absolute;inset:6px 6px auto auto;background:#f5f5f1;color:#161616;font:bold 12px/16px Arial;border-radius:3px;width:16px;height:16px;text-align:center;pointer-events:none}
-#looks .pad.active .bottom svg{display:none}
 #looks #bank{grid-template-columns:repeat(4,minmax(0,1fr))}
 #looks #bank button{min-width:0;overflow:hidden}
 #looks #bank button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -97,7 +85,6 @@ main aside .dial input.instrument[type=range],#deck #zoom[type=range],#palette .
 #sheetContent.projects .projectWall:not([data-view=list]) .openTile :is(small,b){padding-inline:4px;text-align:left}
 #sheetContent.projects .projectWall:not([data-view=list]) .isCurrent:not(.picked28) .openTile{outline:0;box-shadow:none}
 #sheetContent.projects .isCurrent:not(.picked28) .openTile :is(canvas,img){outline:2px solid var(--fg);outline-offset:-2px}
-#sheetContent.projects .projectWall:not(.painting) .isCurrent [data-project="night-bloom"]::after{content:'✓';position:absolute;right:8px;top:8px;color:var(--invert);background:var(--fg);width:19px;height:19px;text-align:center;border-radius:4px}
 @media(min-width:760px){
  #sheetContent.projects .projectWall[data-view=medium]{grid-template-columns:repeat(4,minmax(0,1fr))}
  #sheetContent.projects .projectWall[data-view=large]{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -165,9 +152,6 @@ main aside .dial input.instrument[type=range],#deck #zoom[type=range],#palette .
 #deck .event.current:not(.selected){box-shadow:inset 0 0 0 1.3px var(--fg)}
 
 
-#surface .materialSamples button{padding:0;overflow:hidden;min-width:0;position:relative}
-#surface .materialSamples button canvas{height:100%;width:100%;object-fit:cover}
-#surface .materialSamples button:hover canvas{outline:2px solid var(--fg);outline-offset:-2px}
 #type #axisStage #specimen{flex:none;line-height:48px}
 #type #faces button{scroll-margin-top:calc(86px + var(--axis-count,0)*37px)}
 @media(max-height:650px){#type #faceDock{position:static}}
@@ -184,10 +168,48 @@ main aside .dial input.instrument[type=range],#deck #zoom[type=range],#palette .
 .mapSourceMenu .mapSources button[aria-pressed=true]{background:var(--on)}
 #sheetTitle .mapClock{margin-left:auto;color:var(--muted);font:12px DM,monospace}
 @media(max-width:550px){#sheetTitle .mapClock{display:none}#sheetDialog:has(.songIndex) #sheetTitle{font-size:16px;gap:6px}.mapSourceMenu{padding-left:6px}.mapSourceMenu .mapSources{left:-45px}}
-#surface #materials{background:var(--well);width:auto;gap:0;padding:2px;height:30px}
-#surface #materials span{padding:4px 6px;border-radius:4px}
-#surface #materials[aria-pressed=false] span:first-child,#surface #materials[aria-pressed=true] span:last-child{background:var(--on);color:var(--fg)}
 #deck #parts button{padding:0 1px;border:0}
 #deck #parts button .tag26{width:100%;min-width:0;border-radius:4px}
 #deck #parts button.isFocus .tag26{outline:1px solid var(--fg);outline-offset:-1px}
 #deck .event canvas{border-radius:3px;object-fit:cover}
+/* Shared inspector tile geometry. Keep every border inside the hit area. */
+#composeTools{--tile-gap:6px;--tile-radius:5px}
+#composeTools :where(#looks .pads,#bank,#surface .materialSamples,#cuts #cutType,#motion #inspectOpen,#letterFlow #lyricMotion){
+ display:grid;gap:var(--tile-gap);grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch
+}
+#composeTools #looks .pads{align-items:stretch;grid-auto-rows:1fr;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#composeTools #looks .pad,#composeTools #looks #bank button,#composeTools #surface .materialSamples button{
+ position:relative;display:grid;align-items:center;justify-items:center;align-content:center;grid-template-columns:minmax(0,1fr);grid-template-rows:42px 16px;gap:3px;
+ width:100%;min-width:0;height:72px;padding:5px;border:0;border-radius:var(--tile-radius);background:var(--shelf);color:var(--fg);font:600 12px/16px Albert,sans-serif;box-shadow:none;overflow:hidden
+}
+#composeTools :is(#looks .pad,#looks #bank button,#surface .materialSamples button):hover{background:color-mix(in srgb,var(--fg) 8%,var(--shelf))}
+#composeTools :is(#looks .pad.active,#looks .pad.picked28,#looks #bank button:is(.active,.on,[aria-pressed=true]),#surface .materialSamples button.focused){background:color-mix(in srgb,var(--fg) 10%,var(--shelf));box-shadow:inset 0 0 0 1.5px var(--fg)}
+#composeTools :is(.pad,#bank button,.materialSamples button,.motionTile):focus-visible{outline:1.5px solid var(--fg);outline-offset:1px}
+#composeTools #looks .pad{height:auto;align-self:stretch;grid-template-rows:auto 18px}
+#composeTools #looks .pad .patch{border-radius:3px;padding:0;width:100%;height:auto;aspect-ratio:1.68;overflow:hidden}
+#looks .pad .patch canvas{display:block;width:100%;height:100%;object-fit:cover}
+#looks .pad .bottom{display:flex;width:100%;justify-content:center;align-items:center;padding:0 2px;gap:5px;height:18px;font:inherit;white-space:nowrap;overflow:hidden;text-align:center;text-overflow:ellipsis}
+#looks .pad .bottom .num{font:10px DM,monospace;color:var(--muted)}
+#looks .lookTitle{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#composeTools #looks #bank button canvas{width:100%;height:41px;object-fit:cover;border-radius:3px}
+#composeTools #looks #bank button span{font-size:11px;line-height:16px}
+#surface #materials:not([hidden]){width:100%;height:auto;margin:6px 0 10px;display:grid;grid-template-columns:1fr 1fr;padding:3px;gap:3px;background:var(--well);border-radius:6px}
+#surface #materials button{height:31px;background:none;color:var(--muted);font-weight:600;border-radius:4px}
+#surface #materials button[aria-pressed=true]{color:var(--fg);background:var(--on)}
+#surface #materials button:hover{color:var(--fg)}
+#surface #textures>b{font-size:15px}
+#surface .materialSamples{margin-top:9px}
+#surface .materialSamples button canvas{width:min(48px,100%);height:41px;object-fit:cover;border-radius:3px;pointer-events:none}
+#surface .materialSamples button span{white-space:nowrap;font-size:clamp(10px, .73vw + 2px,12px)}
+#surface #exposure{display:grid;grid-template-columns:auto 25px 1fr;gap:5px}
+#surface #exposure .switch{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+#surface #exposure .switch button{width:100%;min-width:0}
+#surface .dial .dialName{white-space:nowrap}
+#surface #resetSurface{margin-left:auto}
+
+#surface #materials{background:var(--well)}
+#looks .pads .blankPad{grid-column:1/-1}
+#composeTools #looks .pad .bottom .lookTitle{font-size:12px}
+#composeTools #looks #bank{gap:6px}
+#composeTools #looks #otherPads .bottom{display:block;line-height:18px}
+#composeTools #surface .materialSamples{gap:6px}

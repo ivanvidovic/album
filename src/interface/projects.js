@@ -38,7 +38,7 @@ export function projectPanel(api,initial=''){
   if(help)label(b,help);
   host.append(b);return b
  };
- const open=add(tools,'Open','folder',()=>api.pick('projectFile'),'Open an .avs project');
+ const open=add(tools,'Open','folder',()=>api.pick('projectFile'),'Open audio, AVS or ZIP');
  open.id='openProject';
  const save=add(tools,'Save','save',api.save,'Save project copy · Ctrl S');save.id='saveProject';
  add(tools,'Save As','exportFile',()=>ask('saveAs'),'Name a separate project and download a copy').id='saveAs';
@@ -46,6 +46,8 @@ export function projectPanel(api,initial=''){
  add(tools,'Template','layers',()=>ask('template'),'Save a protected template from this project').id='makeTemplate';
  const history=add(tools,'Versions','clock',toggleHistory,'Open a saved version as a new copy');history.id='showVersions';
  history.setAttribute('aria-pressed','false');
+ if(!id){heading.hidden=true;tools.replaceChildren(open)}
+ else add(heading,'Close Project','close',api.closeProject).classList.add('closeCurrent')
  function ask(action){
   const [title,suffix]=({saveAs:['Save As',''],duplicate:['Duplicate',' copy'],template:['Make template',' template']})[action];
   if(!title)return;
@@ -67,7 +69,7 @@ export function projectPanel(api,initial=''){
  const trigger=add(wrap,'Import','folder',()=>showOptions(options.hidden))
  function showOptions(open){options.hidden=!open;trigger.setAttribute('aria-expanded',String(open))}
  trigger.id='importMedia';trigger.setAttribute('aria-controls','importItems')
- options.id='importItems';showOptions(false);wrap.append(options);body.append(wrap)
+ options.id='importItems';showOptions(false);wrap.append(options);if(id)body.append(wrap)
  body.onpointerdown=e=>{if(!wrap.contains(e.target))showOptions(false)}
  wrap.onkeydown=e=>{if(e.key==='Escape'&&!options.hidden){e.preventDefault();e.stopPropagation();showOptions(false);trigger.focus()}}
  wrap.onfocusout=e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))showOptions(false)}
@@ -75,7 +77,7 @@ export function projectPanel(api,initial=''){
   add(options,title,glyph,()=>api.pick(control),help)
  }
  if(api.hasArt)add(options,api.cover?'Restore Artwork':'Show Imported Cover',api.cover?'layers':'looks',api.toggleArt);
- let batch=[],rows=[],page=api.isEdition(id)?1:0,brush=false
+ let batch=[],rows=[],page=initial==='examples'||api.isEdition(id)?1:0,brush=false
  const bar=el('div','browserTools'),search=el('input'),actions=el('div','batchActions')
  search.type='search';search.placeholder='Find a Project';search.setAttribute('aria-label',search.placeholder)
  function menu(title,items,initial=0){
@@ -157,12 +159,11 @@ export function projectPanel(api,initial=''){
   if(item.example){node.width=node.height=1}
   else{node.alt='';node.decoding='async'}
   function load(){
-   if(item.example)node.replaceWith(exampleProof(item))
+   if(item.example)item.prepare().then(()=>{if(node.isConnected)node.replaceWith(exampleProof(item))}).catch(api.warn)
    else api.preview(item).then(src=>{if(node.isConnected&&src)node.src=src}).catch(()=>{})
   }
   if(observer){previews.set(node,load);observer.observe(node)}
-  else if(item.example)return exampleProof(item)
-  else load()
+  else queueMicrotask(load)
   return node
  }
  function exampleProof(item){
@@ -234,15 +235,14 @@ export function projectPanel(api,initial=''){
     if(confirm('Restore this example and replace your edits?'))api.openEdition(id,true).catch(api.warn)
    }))
   }
-  filter.disabled=page!==0;paint.disabled=page===2
+  filter.disabled=page!==0;search.placeholder=page===1?'Find by name, style or technique':'Find a Project';paint.disabled=page===2
   const records=library.recent(page===2).filter(x=>!api.isEdition(x.id))
   // Only the factory ID belongs to Examples. User copies and templates
   // retain their original IDs and stay in Projects, even under the same name.
-  const bloom=records.find(x=>x.id===api.bloomId)||{id:api.bloomId,name:'Night Bloom',artist:'Soft Relay',frames:960,hasLyrics:true}
-  const list=page===1?[bloom,...api.examples]:page===2?records:records.filter(x=>x.id!==api.bloomId&&!api.bundledTests.includes(x.id))
-  rows=list.filter(x=>[true,api.listed(x.id),x.pinned,x.hasLyrics,x.hasAudio===false][filter.selectedIndex]&&[x.name,x.by,x.artist,x.source].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
+  const list=page===1?api.examples:page===2?records:records.filter(x=>x.id!==api.bloomId&&!api.bundledTests.includes(x.id))
+  rows=list.filter(x=>[true,api.listed(x.id),x.pinned,x.hasLyrics,x.hasAudio===false][filter.selectedIndex]&&[x.name,x.by,x.artist,x.source,x.tags,x.method].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
   rows.sort((a,b)=>[()=>page===1?0:Number(!!b.pinned)-Number(!!a.pinned)||(b.at||0)-(a.at||0),()=>a.name.localeCompare(b.name),()=>(a.frames||960)-(b.frames||960),()=>String(a.artist||a.by||'').localeCompare(b.artist||b.by||'')][sort.selectedIndex]())
-  if(page===1&&rows.includes(bloom))rows.unshift(...rows.splice(rows.indexOf(bloom),1))
+
   for(const [index,item] of rows.entries()){
    const active=item.id===id,locked=item.template
    const tile=el('div','projectTile'+(active?' isCurrent':''))
@@ -252,6 +252,7 @@ export function projectPanel(api,initial=''){
    const img=thumbnail(item)
    const meta=[item.by||item.artist,active?'Current':item.template?'Template':item.id===api.home?'Default':'',lengthOf(item.frames||960)].filter(Boolean)
    btn.append(img,el('b','',item.name),el('small','',meta.join(' · ')),el('small','listDetail',[item.at?time(item.at):'',item.hasAudio===false?'Awaiting Audio':'',item.hasLyrics||item.lines?.length?'Lyrics':'',!locked&&!item.example&&api.listed(item.id)?'In Records':''].filter(Boolean).join(' · ')))
+   if(active)api.playbackBadge(btn.querySelector("b"))
    tile.append(btn)
    if(!page){
     if(!locked){

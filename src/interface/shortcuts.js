@@ -21,7 +21,7 @@ const sections=[
   ['nudgeLL','Nudge left ten frames','Alt+Shift+ArrowLeft'],['nudgeRR','Nudge right ten frames','Alt+Shift+ArrowRight'],
   ['back','Back one frame','ArrowLeft'],['ahead','Forward one frame','ArrowRight'],
   ['rewind','Back ten frames','Shift+ArrowLeft'],['skip','Forward ten frames','Shift+ArrowRight'],
-  ['audition','Audition transition','KeyA'],['selection','Loop Selection','Shift+KeyL'],['outputPlay','Play output range','Shift+KeyA']
+  ['selection','Loop Selection','Shift+KeyL'],['outputPlay','Play output range','Shift+KeyA']
  ]],
  ['Timeline',[
   ['fit','Fit Song','Digit0'],['fitPick','Fit selection','Shift+Digit0'],
@@ -97,7 +97,7 @@ export function shortcuts({issue,run}){
  index();
  function format(id){return (assigned[id]||[]).map(display).join('  /  ')}
  function hint(el){
-  const id=({backFit:'fitView',viewScale:'actual',inspect:'frame',viewPlus:'bigger',viewMinus:'smaller',listenCut:'audition',rangeTitle:'outputPlay'})[el.id]||el.id;
+  const id=({backFit:'fitView',viewScale:'actual',inspect:'frame',viewPlus:'bigger',viewMinus:'smaller',rangeTitle:'outputPlay'})[el.id]||el.id;
   const tip=el.dataset.tip||'';
   if(!Object.hasOwn(assigned,id))return tip;
   const key=format(id);

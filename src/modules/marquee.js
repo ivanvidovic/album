@@ -1,3 +1,4 @@
+import {joinCues} from './continuity.js'
 import {levelAt} from '../engine/scene.js';
 
 // Position a continuous strip in artwork coordinates. Each phrase crosses
@@ -40,7 +41,8 @@ export function marqueeRuns(lines,f,gate,pace,gap,measure,clearCenter=false,wind
    // the skyline for a few frames around the midpoint, even between ticks.
    // The same strip moves continuously. No visibility toggle or fade.
    const beyond=clearCenter?(gate+Math.max(outgoing,incoming))*1.045+3:0;
-   deltas.set(j,Math.max(travel,beyond));
+   const delta=Math.max(travel,beyond)
+   deltas.set(j,joinCues(lines[j],lines[j+1])?Math.min(delta,outgoing+incoming+1.45*gate):delta);
    // Keep the requested reading speed at the apex. Ease the additional
    // distance into the handoff instead of racing through the words.
    rates.set(j,travel/span)

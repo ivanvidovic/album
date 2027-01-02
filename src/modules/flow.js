@@ -230,3 +230,18 @@ export function difficult(lines,strip,gate=552){
  }
  return rows
 }
+
+// Reading pressure is sampled at the cue, never integrated over playback.
+// Only the visual envelope may occupy an unused gap. Vocal anchors stay fixed.
+export function phrasePace(spec,lines,index,f,range){
+ const line=lines[index]
+ if(!spec||!line||f<line.frame||range&&(f<range[0]||f>=range[1]||line.end<=range[0]))return null
+ const p=recipe(atSection(spec,line.frame)),span=Math.max(1,line.end-line.frame)
+ const density=smooth((line.text.trim().length*24/span-7)/14)
+ const near=lines[index+1],gap=(near?.frame??Infinity)-line.end
+ const lead=near?smooth(1-Math.max(0,gap)/(1+p.ahead*24)):0
+ const pressure=p.id==='steady'?0:density*.35+lead*p.ahead*.16
+ const rate=clamp(1.42-p.ease*.005-p.zone*.004-p.hold*.2+pressure,.57,1.72)
+ const tail=line.locked||p.id==='steady'&&p.hold===0?0:Math.min(20,Math.max(0,gap),Math.round(24*p.hold*(.45+.55*density)+p.rest*.06*density))
+ return {line:f<line.end+tail?line:null,rate,tail,tracking:p.tracking*density,scale:1-(100-p.scale)*density/100}
+}

@@ -1,0 +1,40 @@
+:where(#idleVinyl,.nowVinyl){position:absolute;will-change:transform;aspect-ratio:1;left:0;top:0;box-sizing:border-box}
+:where(#idleVinyl,.nowVinyl)[hidden]{display:none}
+:where(#idleVinyl,.nowVinyl) :is(.record,.face,.rotor,.jewel){position:absolute;inset:0;border-radius:50%;pointer-events:none}
+:where(#idleVinyl,.nowVinyl) .record{background:#100f0f;box-shadow:0 .05em .12em rgb(0 0 0/var(--shadow)),0 0 0 .026em #fff4,0 0 calc(var(--radius)*1.9) color-mix(in srgb,var(--led) calc(100% * var(--halo)*var(--spill)*var(--power)),transparent)}
+:where(#idleVinyl,.nowVinyl) .face{inset:4%;background:conic-gradient(from var(--angle),#b9afa0,#202023 19%,#080809 32%,#6b6259 52%,#131316 73%,#161516 87%,#b9afa0);opacity:var(--e)}
+:where(#idleVinyl,.nowVinyl) .rotor{will-change:transform;color:#a19b92}
+:where(#idleVinyl,.nowVinyl) .rotor svg{display:block;width:100%;height:100%}
+:where(#idleVinyl,.nowVinyl) .jewel{margin:auto;width:var(--core);aspect-ratio:1;background:radial-gradient(circle at 45% 45%,color-mix(in srgb,var(--led),#fff2 15%) 10%,var(--led) 48%,color-mix(in srgb,var(--led),#470603 48%) 80%);box-shadow:0 0 0 .033em #090707,0 0 calc(var(--radius)*.46) color-mix(in srgb,var(--led) calc(90% * var(--inner)),transparent),0 0 var(--radius) .056em color-mix(in srgb,var(--led) calc(99% * var(--halo)),transparent);opacity:var(--power)}
+:where(#idleVinyl,.nowVinyl) .jewel:after{content:'';position:absolute;inset:37%;border-radius:50%;background:#1a0f0c}
+:where(#idleVinyl,.nowVinyl) .jewel:before{content:'';position:absolute;inset:4%;border-radius:50%;background:radial-gradient(ellipse at 35% 16%,#ffefd4a8,transparent 33%);opacity:var(--lens)}
+:where(#idleVinyl,.nowVinyl) .d1 .jewel{outline:.022em solid #ffcc8666}
+:where(#idleVinyl,.nowVinyl) .d2 .jewel:before{display:none}
+
+:where(#idleVinyl,.nowVinyl) .receiver{position:absolute;inset:0;pointer-events:none;clip-path:inset(-20em calc(-1 * var(--rr)) calc(-1 * var(--rr)) -20em)}
+:where(#idleVinyl,.nowVinyl) .receiver>:is(b,i){display:block;position:absolute;inset:0;border-radius:50%;transform:translate(var(--dx),var(--dy)) scale(var(--spread));background:#160f09;opacity:var(--drop);filter:blur(var(--pen))}
+:where(#idleVinyl,.nowVinyl) .record{--shadow:var(--foot)}
+:where(#idleVinyl,.nowVinyl){transform-origin:0 0;transform-style:preserve-3d;display:block;pointer-events:none;border-radius:0}
+:where(#idleVinyl,.nowVinyl)>.record,:where(#idleVinyl,.nowVinyl)>.receiver{inset:auto 4% 4% auto;width:1em;height:1em}
+:where(#idleVinyl,.nowVinyl)>.record{transform:translateZ(var(--height))}
+:where(#idleVinyl,.nowVinyl)>.receiver{clip-path:inset(var(--near) calc(-1 * var(--rr)) calc(-1 * var(--rr)) var(--near))}
+
+.nowVinyl{
+ --led:#39ff86;--core:32%;--lens:.66;--inner:2;--spill:2;--power:.975;--radius:.308em;
+ --height:.8em;--foot:.00032;--spread:1.03;--near:-8em;--rr:.41em;
+ --dx:0em;--dy:.48em;--pen:.105em;--angle:0rad;
+ --drop:0;--e:.18;--halo:1.4;
+}
+:where(#idleVinyl,.nowVinyl) .rotor svg{stroke:none;fill:none}
+.nowVinyl.nowVinyl{position:relative;display:inline-block;vertical-align:middle;flex:none;font-size:18px;width:1em;height:1em}
+.nowVinyl.nowVinyl>.record,.nowVinyl.nowVinyl>.receiver{right:0;bottom:0}
+#shelves .sleeveFace>.nowVinyl,#jacket>.nowVinyl{position:absolute;z-index:3;left:auto;top:auto;bottom:4%;right:4%;font-size:clamp(14.3px,9.75cqi,25.35px);perspective:66em;perspective-origin:-4em -4em}
+#shelves .sleeveFace{container-type:inline-size}
+:root[data-theme=light] .nowVinyl{--halo:.38;--drop:.20;--e:.57}
+#stage .nowVinyl{--halo:calc(.38 + var(--shadeMix,1) * 1.02);--drop:calc(.2 - var(--shadeMix,1) * .2);--e:calc(.57 - var(--shadeMix,1) * .39)}
+.mapSourceMenu .nowVinyl,.openTile .nowVinyl{margin-inline-start:7px}
+/* Shared Studio and Records attention layer */
+i.attention23:not([hidden]){margin:0!important;max-width:none;max-height:none;display:block;box-sizing:border-box;position:fixed;z-index:100008;pointer-events:none;
+ border:1px solid color-mix(in srgb,var(--fg,#eee) 72%,transparent)!important;
+ background:color-mix(in srgb,var(--fg,#eee) 9%,transparent)!important;box-shadow:none!important}
+i.attention23[hidden]{display:none!important}

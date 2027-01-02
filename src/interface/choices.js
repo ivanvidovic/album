@@ -52,8 +52,8 @@ export function choices(host,name,rows,style='',index=0){
   b.addEventListener('click',()=>{
    if(b.disabled)return;value=i;partial=[];refresh();host.dispatchEvent(new Event('change',{bubbles:true}))
   });
-  if(rows===cuts)transitionIcon(b,key)
-  if(rows===motion)lyricIcon(b,key)
+  if(rows===cuts&&host.id!=='cutType')transitionIcon(b,key)
+  if(rows===motion&&host.id!=='lyricMotion')lyricIcon(b,key)
   host.append(b);return b
  });
  function refresh(){

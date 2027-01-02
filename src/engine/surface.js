@@ -96,9 +96,9 @@ function lookup(img){
 }
 export function cpuSurface(stock,press,grain){
  let materials;
- return (g,e,zones,display=null,hold=null)=>{
+ return (g,e,zones,display=null,hold=null,job=null)=>{
   if(!e.levels.some(Boolean)&&(!zones||!e.material.levels.some(Boolean))){
-   if(display)display.drawImage(g.canvas,0,0);
+   if(job)job.publish();else if(display)display.drawImage(g.canvas,0,0);
    return
   }
   materials??=[stock,press,grain].map(lookup);
@@ -107,10 +107,20 @@ export function cpuSurface(stock,press,grain){
   // move keep the emulsion stationary and redraw the live layers under it.
   const plate=hold?.createImageData(W,H),ink=plate?.data
   const [ox,oy,inv,tall]=e.geom,[chipsF,fiberF,inkF,filmF]=e.pitch;
-  const grainFilm=e.levels[3],ds=e.material.xy,strength=e.material.levels,map=zones?.ids;
+  const grainFilm=e.levels[3],ds=e.material.xy,strength=e.material.levels,map=job?zones?.ids?.slice():zones?.ids;
   const mw=tall?1080:1920,mh=tall?1920:1080,sx=stock.width/1920,sy=stock.height/1080,bx=press.width/1920,by=press.height/1080;
-  let i=0;
-  for(let y=0;y<H;y++){
+  // Only a live, reusable paper overlay may yield. The frame and material
+  // map are snapshots, so a seek never changes pixels inside this batch.
+  let i=0,y=0
+  function rows(){
+   if(job&&!job.current())return
+   const end=job?performance.now()+4:Infinity
+   for(;y<H;y++){
+    if(job&&!(y%4)&&performance.now()>=end){
+     if(globalThis.requestIdleCallback)requestIdleCallback(rows,{timeout:24})
+     else setTimeout(rows,8)
+     return
+    }
    const v=(y+.5-oy)*inv,row=Math.min(mh-1,Math.max(0,v|0))*mw;
    for(let x=0;x<W;x++,i+=4){
     const u=(x+.5-ox)*inv,id=map?map[row+Math.min(mw-1,Math.max(0,u|0))]:0;
@@ -140,6 +150,9 @@ export function cpuSurface(stock,press,grain){
    }
   }
   if(plate)hold.putImageData(plate,0,0);
-  (display||g).putImageData(buf,0,0);
+  if(job)job.publish()
+  else (display||g).putImageData(buf,0,0)
+  }
+  rows()
  };
 }

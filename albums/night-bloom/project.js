@@ -1,8 +1,6 @@
-// A separate project identity lets a new installation start on the single
-// without changing imported records or an artist's edits.
+// Legacy artwork identifiers for opening collected projects.
 export const bloomId='night-bloom'
 export const isBloom=s=>s?.artwork===bloomId
-export const bloomURL=new URL('../../assets/audio/night-bloom.mp3',import.meta.url)
 export const names=['Anemone','Glass','Ember','Iris','Lumen','Pollen']
 export const petals=['Outer fan','Inner fan','Crown','Heart','Spectrum','Dust']
 export const bloomLooks=names.map((name,i)=>({name,values:i===5?[2,4,0,2,3,1]:Array(6).fill(i)}))
